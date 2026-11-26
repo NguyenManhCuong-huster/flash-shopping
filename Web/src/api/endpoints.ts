@@ -1,18 +1,18 @@
 import { http, postStream, request, tokens } from './client';
 import type {
-  AiAction, AiConversation, AiMessage, AiSuggestion, AuditLog, Food, FridgeItem, FridgeSummary, Group, IngredientStatus,
-  Location, MealName, MealPlan, Named, Notification, Paged, Recipe, RecipeSuggestion, ShoppingSession as ShoppingSession, StatsReport, StockEvent, User,
+  AiAction, AiConversation, DietProfile, DietProfileBrief, DietRecipeEvaluation, FamilyDietMember, AiMessage, AiSuggestion, AuditLog, Food, FridgeItem, FridgeSummary, Group, IngredientStatus,
+  Location, MealName, MealPlan, Named, Notification, Paged, Recipe, RecipeSuggestion, ShoppingItem, ShoppingSession, StatsReport, StockEvent, User,
 } from './types';
 
 /** Một hàm cho mỗi API của backend, nhóm theo nghiệp vụ. */
 
 export const authApi = {
-  async login(email: string, password: string) {
-    const r = await http.post<{ user: User; accessToken: string; refreshToken: string }>('/user/login', { email, password });
+  async login(username: string, password: string) {
+    const r = await http.post<{ user: User; accessToken: string; refreshToken: string }>('/user/login', { username, password });
     tokens.save(r.data.accessToken, r.data.refreshToken);
     return r.data.user;
   },
-  register: (b: { email: string; password: string; name: string }) =>
+  register: (b: { username: string; email: string; password: string; name: string }) =>
     http.post<{ confirmToken: string }>('/user', { ...b, language: 'vi', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }).then((r) => r.data.confirmToken),
   sendCode: (email: string) => http.post<{ confirmToken?: string }>('/user/send-verification-code', { email }).then((r) => r.data?.confirmToken ?? null),
   verify: (code: string, token: string) => http.post('/user/verify-email', { code, token }),
@@ -74,8 +74,13 @@ export const fridgeApi = {
     http.post<{ item: FridgeItem | null; remaining: number; depleted: boolean }>('/fridge/consume', b),
 };
 
+/** Backend luôn trả assignedTo là object (id = null khi chưa giao) => chuẩn hóa về null. */
+const normSession = (s: ShoppingSession): ShoppingSession => ({ ...s, assignedTo: s.assignedTo?.id ? s.assignedTo : null });
+
+// Backend đọc sessionId/itemId từ body (không đọc từ URL) nên gửi kèm cả hai.
 export const shoppingApi = {
   sessions: (p: { status?: 'open' | 'done'; assignedToMe?: boolean; page?: number }) =>
+<<<<<<< HEAD
     http.get<{ sessions: ShoppingSession[] } & Paged>('/shopping/sessions', { status: p.status, assignedToMe: p.assignedToMe ? 'true' : undefined, page: p.page }),
   get: (id: number) => http.get<{ session: ShoppingSession }>(`/shopping/sessions/${id}`).then((d) => d.session),
   create: (b: { name: string; assignToUsername?: string; note?: string }) => http.post<{ sessionId: number }>('/shopping/sessions', b),
@@ -100,6 +105,27 @@ export const shoppingApi = {
   /** Gửi lại cùng idempotencyKey khi thử lại => backend không cộng tồn kho lần 2. */
   purchase: (sessionId: number, items: unknown[], idempotencyKey: string) =>
     http.post<{ replayed: boolean }>(`/shopping/sessions/${sessionId}/purchases`, { items }, { 'Idempotency-Key': idempotencyKey }),
+=======
+    http
+      .get<{ sessions: ShoppingSession[] } & Paged>('/shopping/sessions', { status: p.status, assignedToMe: p.assignedToMe ? 'true' : undefined, page: p.page })
+      .then((d) => ({ ...d, sessions: d.sessions.map(normSession) })),
+  get: (id: number) => http.get<{ session: ShoppingSession }>(`/shopping/sessions/${id}`).then((d) => normSession(d.session)),
+  create: (b: { name: string; assignToUsername?: string; note?: string }) => http.post<{ sessionId: number }>('/shopping/sessions', b),
+  update: (sessionId: number, b: { newName?: string; newAssignToUsername?: string; newNote?: string }) =>
+    http.patch(`/shopping/sessions/${sessionId}`, { sessionId, ...b }),
+  remove: (sessionId: number) => http.del(`/shopping/sessions/${sessionId}`, { sessionId }),
+  addItem: (sessionId: number, b: { foodId: number; quantity: number; note?: string }) =>
+    http.post<{ item: ShoppingItem }>(`/shopping/sessions/${sessionId}/items`, { sessionId, ...b }),
+  updateItem: (sessionId: number, itemId: number, b: { newFoodName?: string; newQuantity?: number }) =>
+    http.patch(`/shopping/sessions/${sessionId}/items/${itemId}`, { itemId, ...b }),
+  removeItem: (sessionId: number, itemId: number) => http.del(`/shopping/sessions/${sessionId}/items/${itemId}`, { itemId }),
+  /** UC04 - xác nhận đã mua. Gửi lại cùng idempotencyKey khi thử lại => backend không ghi nhận 2 lần. */
+  purchase: (sessionId: number, items: { itemId: number; purchasedQuantity?: number; note?: string }[], idempotencyKey: string) =>
+    http.post<{ replayed: boolean }>(`/shopping/sessions/${sessionId}/purchases`, { sessionId, items }, { 'Idempotency-Key': idempotencyKey }),
+  /** Nhập các mặt hàng đã mua vào tủ lạnh (bước riêng sau khi mua). */
+  toFridge: (sessionId: number, items: { itemId: number; useWithin: string; location: Location; note?: string }[], idempotencyKey: string) =>
+    http.post<{ replayed: boolean }>('/fridge/items/from-purchase', { sessionId, items }, { 'Idempotency-Key': idempotencyKey }),
+>>>>>>> dc8589c (Web: sync with new backend API and add diet page)
 };
 
 export const mealApi = {
@@ -160,4 +186,16 @@ export const aiApi = {
   refreshSuggestions: () => http.post<{ suggestions: AiSuggestion[] }>('/ai/suggestion/refresh').then((r) => r.data.suggestions),
   accept: (suggestionId: number) => http.post<{ conversationId: number }>('/ai/suggestion/accept', { suggestionId }).then((r) => r.data.conversationId),
   dismiss: (suggestionId: number) => http.post('/ai/suggestion/dismiss', { suggestionId }),
+};
+
+export const dietApi = {
+  profiles: () => http.get<{ profiles: DietProfileBrief[] }>('/diet/profiles').then((d) => d.profiles),
+  profile: (code: string) => http.get<{ profile: DietProfile }>(`/diet/profiles/${encodeURIComponent(code)}`).then((d) => d.profile),
+  me: () => http.get<{ profiles: string[]; note: string | null }>('/diet/me'),
+  saveMe: (profiles: string[], note: string) => http.put('/diet/me', { profiles, note: note || null }),
+  family: () => http.get<{ members: FamilyDietMember[]; profilesInUse: string[] }>('/diet/family'),
+  recipes: (profiles: string[]) =>
+    http.get<{ profiles: { code: string; name: string }[]; recipes: DietRecipeEvaluation[]; note: string }>('/diet/recipes', {
+      profiles: profiles.length ? profiles.join(',') : undefined,
+    }),
 };
