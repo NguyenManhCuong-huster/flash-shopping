@@ -80,32 +80,6 @@ const normSession = (s: ShoppingSession): ShoppingSession => ({ ...s, assignedTo
 // Backend đọc sessionId/itemId từ body (không đọc từ URL) nên gửi kèm cả hai.
 export const shoppingApi = {
   sessions: (p: { status?: 'open' | 'done'; assignedToMe?: boolean; page?: number }) =>
-<<<<<<< HEAD
-    http.get<{ sessions: ShoppingSession[] } & Paged>('/shopping/sessions', { status: p.status, assignedToMe: p.assignedToMe ? 'true' : undefined, page: p.page }),
-  get: (id: number) => http.get<{ session: ShoppingSession }>(`/shopping/sessions/${id}`).then((d) => d.session),
-  create: (b: { name: string; assignToUsername?: string; note?: string }) => http.post<{ sessionId: number }>('/shopping/sessions', b),
-  update: (sessionId: number, b: { newName?: string; newAssignToUsername?: string; newNote?: string }) => http.patch(`/shopping/sessions/${sessionId}`, b),
-  remove: (sessionId: number) => http.del(`/shopping/sessions/${sessionId}`),
-  /** Backend thêm từng món một; gom kết quả để giao diện báo món nào lỗi. */
-  addTasks: async (sessionId: number, tasks: { foodName: string; quantity: number }[]) => {
-    const created: unknown[] = [];
-    const failed: { foodName: string; message: string }[] = [];
-    for (const t of tasks) {
-      try {
-        created.push((await http.post(`/shopping/sessions/${sessionId}/items`, t)).data);
-      } catch (e) {
-        failed.push({ foodName: t.foodName, message: (e as Error).message });
-      }
-    }
-    return { data: { created, failed } };
-  },
-  updateTask: (sessionId: number, itemId: number, b: { newFoodName?: string; newQuantity?: number; newNote?: string }) =>
-    http.patch(`/shopping/sessions/${sessionId}/items/${itemId}`, b),
-  removeTask: (sessionId: number, itemId: number) => http.del(`/shopping/sessions/${sessionId}/items/${itemId}`),
-  /** Gửi lại cùng idempotencyKey khi thử lại => backend không cộng tồn kho lần 2. */
-  purchase: (sessionId: number, items: unknown[], idempotencyKey: string) =>
-    http.post<{ replayed: boolean }>(`/shopping/sessions/${sessionId}/purchases`, { items }, { 'Idempotency-Key': idempotencyKey }),
-=======
     http
       .get<{ sessions: ShoppingSession[] } & Paged>('/shopping/sessions', { status: p.status, assignedToMe: p.assignedToMe ? 'true' : undefined, page: p.page })
       .then((d) => ({ ...d, sessions: d.sessions.map(normSession) })),
@@ -125,7 +99,6 @@ export const shoppingApi = {
   /** Nhập các mặt hàng đã mua vào tủ lạnh (bước riêng sau khi mua). */
   toFridge: (sessionId: number, items: { itemId: number; useWithin: string; location: Location; note?: string }[], idempotencyKey: string) =>
     http.post<{ replayed: boolean }>('/fridge/items/from-purchase', { sessionId, items }, { 'Idempotency-Key': idempotencyKey }),
->>>>>>> dc8589c (Web: sync with new backend API and add diet page)
 };
 
 export const mealApi = {

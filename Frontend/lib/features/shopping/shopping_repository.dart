@@ -2,7 +2,9 @@ import '../../core/model_common.dart';
 import 'shopping.dart';
 import '../../core/api_client.dart';
 
-/// UC03, UC04: danh sách mua sắm, nhiệm vụ mua, xác nhận mua.
+/// UC03, UC04: phiên mua sắm, mặt hàng cần mua, xác nhận mua, nhập tủ lạnh.
+/// API REST: /shopping/sessions[/:sessionId[/items[/:itemId]|/purchases]].
+/// Lưu ý: backend đọc sessionId / itemId từ BODY nên gửi kèm cả trong body lẫn URL.
 class ShoppingRepository {
   ShoppingRepository(this._api);
   final ApiClient _api;
@@ -55,7 +57,7 @@ class ShoppingRepository {
     ),
   );
 
-  /// assignToUsername = '' để bỏ giao.
+  /// Backend không cho bỏ giao bằng chuỗi rỗng => chỉ gửi khi có người mới.
   Future<ShoppingSession> updateSession(
     int sessionId, {
     String? name,
@@ -75,6 +77,7 @@ class ShoppingRepository {
   Future<void> deleteSession(int sessionId) =>
       _api.delete('/shopping/sessions/$sessionId');
 
+  /// Thêm MỘT mặt hàng. Thực phẩm chưa có trong nhóm: gửi foodName + categoryId + unitId để backend tạo luôn.
   Future<ItemBatchResult> addItem({
     required int sessionId,
     required int? foodId,

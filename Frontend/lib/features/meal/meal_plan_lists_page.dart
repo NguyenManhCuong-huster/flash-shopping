@@ -12,7 +12,6 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
-import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
 import 'create_meal_plan_modal.dart';
 import 'meal_plan_view_model.dart';
@@ -169,7 +168,10 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
               return GestureDetector(
                 onTap: () => vm.select(day),
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppThemeColors.primary.resolve(context)
@@ -184,10 +186,13 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         FormatUtils.formatWeekday(day),
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        softWrap: false,
                         style: TextStyle(
                           color: isSelected
                               ? AppColor.white

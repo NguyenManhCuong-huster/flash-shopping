@@ -378,7 +378,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
           InfoRow(
             label: 'Định lượng cần',
             value: FormatUtils.formatQuantityUnit(
-              ingredient.requiredQuantity!,
+              ingredient.requiredQuantity,
               ingredient.unit,
             ),
           ),

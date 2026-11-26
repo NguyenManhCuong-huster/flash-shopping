@@ -171,11 +171,7 @@ export function ShoppingDetail() {
                   <>
                     <button className="small ghost" onClick={() => editQty(t)}>Sửa SL</button>
                     <button className="small ghost" onClick={async () => {
-<<<<<<< HEAD
-                      if (await confirm(`Xóa ${t.food.name} khỏi danh sách?`)) { await run(() => shoppingApi.removeTask(s.id, t.id), 'Đã xóa'); reload(); }
-=======
                       if (await confirm(`Xóa ${t.food.name} khỏi danh sách?`)) { await run(() => shoppingApi.removeItem(id, t.id), 'Đã xóa'); reload(); }
->>>>>>> dc8589c (Web: sync with new backend API and add diet page)
                     }}>Xóa</button>
                   </>
                 )}

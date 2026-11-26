@@ -3,6 +3,7 @@ import '../user/user.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
+import '../../core/widgets/widgets_common.dart';
 
 /// Form nhập username thành viên cần thêm: chỉ thu thập dữ liệu và trả về [InviteMemberSubmitData].
 class InviteMemberModal extends StatefulWidget {
@@ -61,6 +62,8 @@ class _InviteMemberModalState extends State<InviteMemberModal> {
             label: 'Thêm vào nhóm',
             onPressed: _submit,
           ),
+          const SizedBox(height: 16),
+          PrimaryButton(saving: false, label: 'Thêm vào nhóm', onPressed: _submit),
         ],
       ),
     );

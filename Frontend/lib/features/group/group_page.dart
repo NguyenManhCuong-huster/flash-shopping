@@ -333,7 +333,7 @@ class _GroupView extends StatelessWidget {
             },
             backgroundColor: AppColor.amber50,
             labelColor: AppColor.amber500,
-            label: 'Tham gia nhóm bằng mã',
+            label: 'Tham gia nhóm có sẵn',
           ),
         ],
       ),
