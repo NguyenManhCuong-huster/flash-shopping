@@ -127,6 +127,7 @@ export const http = {
   get: <T = any>(path: string, query?: Query) => request<T>('GET', path, { query }).then((r) => r.data),
   post: <T = any>(path: string, body?: unknown, headers?: Record<string, string>) => request<T>('POST', path, { body, headers }),
   put: <T = any>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
+  patch: <T = any>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
   del: <T = any>(path: string, body?: unknown) => request<T>('DELETE', path, { body }),
 };
 

@@ -12,6 +12,7 @@ import { GroupPage, ProfilePage } from './pages/Account';
 import { NotificationsPage } from './pages/Notifications';
 import { AiPage } from './pages/Ai';
 import { AdminPage } from './pages/Admin';
+import { DietPage } from './pages/Diet';
 
 const MAIN = [
   { to: '/', icon: '🏠', label: 'Trang chủ' },
@@ -22,6 +23,7 @@ const MAIN = [
 const MORE = [
   { to: '/recipes', icon: '📖', label: 'Công thức' },
   { to: '/suggestions', icon: '✨', label: 'Gợi ý món' },
+  { to: '/diet', icon: '🥗', label: 'Thực đơn đặc biệt' },
   { to: '/foods', icon: '🥕', label: 'Thực phẩm' },
   { to: '/stats', icon: '📊', label: 'Thống kê' },
   { to: '/ai', icon: '🤖', label: 'Trợ lý AI' },
@@ -70,6 +72,7 @@ export default function App() {
           <Route path="/recipes" element={<RecipesPage />} />
           <Route path="/recipes/:id" element={<RecipeDetail />} />
           <Route path="/suggestions" element={<SuggestionsPage />} />
+          <Route path="/diet" element={<DietPage />} />
           <Route path="/foods" element={<FoodsPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/group" element={<GroupPage />} />

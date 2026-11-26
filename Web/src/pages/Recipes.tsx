@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { recipeApi } from '../api/endpoints';
 import type { Food, Recipe } from '../api/types';
-import { Async, Field, FoodPicker, Img, Modal, Pill, useAction, useConfirm, useLoad, useToast } from '../components/ui';
-import { htmlToSteps, parseQty, qtyUnit, stepsToHtml } from '../lib/format';
+import { Async, Field, FoodPicker, Modal, Pill, useAction, useConfirm, useLoad, useToast } from '../components/ui';
+import { parseQty, qtyUnit } from '../lib/format';
 import { useSession } from '../lib/session';
 
 /** UC07 - danh sách & tìm kiếm công thức. */
@@ -21,7 +21,7 @@ export function RecipesPage() {
     <>
       <div className="page-head">
         <h1>Công thức nấu ăn</h1>
-        <input style={{ maxWidth: 280 }} placeholder="🔍 Tên món, mô tả, nguyên liệu chính" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input style={{ maxWidth: 280 }} placeholder="🔍 Tên món, mô tả" value={q} onChange={(e) => setQ(e.target.value)} />
         <Link to="/suggestions" className="btn" style={{ background: 'transparent', color: 'var(--primary)', border: '1px solid var(--line)' }}>✨ Gợi ý từ tủ lạnh</Link>
         <button onClick={() => setAdding(true)}>+ Thêm công thức</button>
       </div>
@@ -29,11 +29,11 @@ export function RecipesPage() {
         <div className="list">
           {data?.recipes.map((r) => (
             <Link key={r.id} to={`/recipes/${r.id}`} className="item click" style={{ color: '#000' }}>
-              <Img src={r.food.imageUrl} />
+              <span>📖</span>
               <div className="grow">
                 <div className="title">{r.name}</div>
                 <div className="sub">{r.description}</div>
-                <div className="sub">Nguyên liệu chính: {r.food.name}{r.ingredients?.length ? ` + ${r.ingredients.length} nguyên liệu` : ''}</div>
+                {r.ingredients.length > 0 && <div className="sub">Nguyên liệu: {r.ingredients.map((i) => i.foodName).join(', ')}</div>}
               </div>
             </Link>
           ))}
@@ -52,7 +52,7 @@ export function RecipeDetail() {
   const { run } = useAction();
   const [editing, setEditing] = useState(false);
   const { data: r, loading, error, reload } = useLoad(() => recipeApi.get(id), [id]);
-  const canEdit = !!r && (r.createdBy?.id === s.user?.id || s.isLeader);
+  const canEdit = !!r && (r.createdById === s.user?.id || s.isLeader);
   return (
     <Async loading={loading} error={error} empty={!r} onRetry={reload}>
       {r && (
@@ -69,20 +69,27 @@ export function RecipeDetail() {
             )}
           </div>
           <p>{r.description}</p>
-          {r.createdBy && <p className="muted">Người tạo: {r.createdBy.name}</p>}
+          {r.createdByName && <p className="muted">Người tạo: {r.createdByName}</p>}
           <div className="grid-2">
             <div>
               <h2>Nguyên liệu</h2>
               <div className="list">
-                <div className="item"><span>⭐</span><div className="grow">{r.food.name} <span className="muted">(nguyên liệu chính)</span></div></div>
-                {r.ingredients?.map((i) => (
-                  <div key={i.food.id} className="item"><span>•</span><div className="grow">{i.food.name}</div>{i.quantity != null && <span className="num">{qtyUnit(i.quantity, i.food.unit)}</span>}</div>
+                {r.ingredients.length === 0 && <div className="item muted">Chưa khai báo nguyên liệu.</div>}
+                {r.ingredients.map((i) => (
+                  <div key={i.foodId} className="item"><span>•</span><div className="grow">{i.foodName}</div>{i.quantity != null && <span className="num">{qtyUnit(i.quantity, i.unit)}</span>}</div>
                 ))}
               </div>
             </div>
             <div>
               <h2>Cách làm</h2>
-              <div className="card" style={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>{htmlToSteps(r.htmlContent)}</div>
+              <div className="list">
+                {r.steps.map((st) => (
+                  <div key={st.stepNumber} className="item">
+                    <b>{st.stepNumber}.</b>
+                    <div className="grow"><div className="title">{st.title}</div><div className="sub" style={{ whiteSpace: 'pre-line' }}>{st.description}</div></div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
           {editing && <RecipeForm recipe={r} onClose={(saved) => { setEditing(false); if (saved) reload(); }} />}
@@ -92,37 +99,43 @@ export function RecipeDetail() {
   );
 }
 
+type StepRow = { key: number; title: string; description: string };
+
 function RecipeForm({ recipe, onClose }: { recipe?: Recipe; onClose: (id?: number) => void }) {
   const toast = useToast();
-  const [main, setMain] = useState<string | null>(recipe?.food.name ?? null);
-  const [f, setF] = useState({ name: recipe?.name ?? '', description: recipe?.description ?? '', steps: htmlToSteps(recipe?.htmlContent) });
-  const [ings, setIngs] = useState(recipe?.ingredients?.map((i) => ({ name: i.food.name, unit: i.food.unit, qty: i.quantity == null ? '' : String(i.quantity) })) ?? []);
+  const [f, setF] = useState({ name: recipe?.name ?? '', description: recipe?.description ?? '' });
+  const [steps, setSteps] = useState<StepRow[]>(
+    recipe?.steps.length ? recipe.steps.map((st, i) => ({ key: i + 1, title: st.title, description: st.description })) : [{ key: 1, title: '', description: '' }],
+  );
+  const [ings, setIngs] = useState(
+    recipe?.ingredients.map((i) => ({ foodId: i.foodId, name: i.foodName, unit: i.unit, qty: i.quantity == null ? '' : String(i.quantity) })) ?? [],
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const updStep = (k: number, patch: Partial<StepRow>) => setSteps(steps.map((x) => (x.key === k ? { ...x, ...patch } : x)));
 
   async function save() {
     const e: Record<string, string> = {};
     if (!f.name.trim()) e.name = 'Tên món không được để trống';
-    if (!main) e.main = 'Hãy chọn nguyên liệu chính';
     if (!f.description.trim()) e.description = 'Mô tả không được để trống';
-    if (!f.steps.trim()) e.steps = 'Cách làm không được để trống';
+    const filled = steps.filter((x) => x.title.trim() || x.description.trim());
+    if (!filled.length) e.steps = 'Cần ít nhất một bước';
+    else if (filled.some((x) => !x.title.trim() || !x.description.trim())) e.steps = 'Mỗi bước cần có cả tiêu đề và mô tả';
     if (ings.some((i) => i.qty.trim() && !(parseQty(i.qty) > 0))) e.ings = 'Định lượng phải là số lớn hơn 0 hoặc để trống';
     setErrors(e);
     if (Object.keys(e).length) return;
-    const ingredients = ings.map((i) => ({ foodName: i.name, quantity: i.qty.trim() ? parseQty(i.qty) : null }));
+    const stepBody = filled.map((x, i) => ({ stepNumber: i + 1, title: x.title.trim(), description: x.description.trim() }));
+    const ingredients = ings.map((i) => ({ foodId: i.foodId, quantity: i.qty.trim() ? parseQty(i.qty) : null }));
     setBusy(true);
     try {
       const r = recipe
-        ? await recipeApi.update({
-            recipeId: recipe.id, newName: f.name.trim(), newDescription: f.description.trim(), newHtmlContent: stepsToHtml(f.steps), newIngredients: ingredients,
-            ...(main !== recipe.food.name ? { newFoodName: main } : {}),
-          })
-        : await recipeApi.create({ foodName: main, name: f.name.trim(), description: f.description.trim(), htmlContent: stepsToHtml(f.steps), ingredients });
+        ? await recipeApi.update({ recipeId: recipe.id, newName: f.name.trim(), newDescription: f.description.trim(), newSteps: stepBody, newIngredients: ingredients })
+        : await recipeApi.create({ name: f.name.trim(), description: f.description.trim(), steps: stepBody, ingredients });
       toast({ text: 'Đã lưu công thức' });
       onClose(r.data.recipe.id);
     } catch (err) {
-      const ae = err as { message: string; data?: { foodName?: string; reason?: string } };
-      toast({ text: ae.data?.reason ? `${ae.message}: ${ae.data.foodName ?? ''} ${ae.data.reason}` : ae.message, error: true });
+      const ae = err as { message: string; data?: { reason?: string } };
+      toast({ text: ae.data?.reason ? `${ae.message}: ${ae.data.reason}` : ae.message, error: true });
     } finally {
       setBusy(false);
     }
@@ -132,27 +145,36 @@ function RecipeForm({ recipe, onClose }: { recipe?: Recipe; onClose: (id?: numbe
     <Modal title={recipe ? 'Sửa công thức' : 'Thêm công thức'} onClose={() => onClose()} wide>
       <div className="stack">
         <Field label="Tên món" error={errors.name}><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Nguyên liệu chính" error={errors.main}>
-          <FoodPicker value={main ? ({ name: main, unit: { name: '' } } as Food) : null} onChange={(x) => setMain(x.name)} />
-        </Field>
         <Field label="Mô tả ngắn" error={errors.description}><input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-        <Field label="Cách làm (mỗi dòng một bước)" error={errors.steps}>
-          <textarea rows={6} value={f.steps} onChange={(e) => setF({ ...f, steps: e.target.value })} />
-        </Field>
-        <Field label={`Nguyên liệu khác (${ings.length})`} error={errors.ings}>
+        <Field label={`Nguyên liệu (${ings.length})`} error={errors.ings}>
           <div className="stack">
             {ings.map((i, idx) => (
-              <div key={i.name} className="row" style={{ flexWrap: 'nowrap' }}>
+              <div key={i.foodId} className="row" style={{ flexWrap: 'nowrap' }}>
                 <span style={{ flex: 2 }}>{i.name}</span>
                 <input style={{ flex: 1 }} className="num-input" placeholder="tùy ý" value={i.qty} onChange={(e) => setIngs(ings.map((x, k) => (k === idx ? { ...x, qty: e.target.value } : x)))} />
                 <span className="muted" style={{ width: 36 }}>{i.unit}</span>
                 <button className="icon" onClick={() => setIngs(ings.filter((_, k) => k !== idx))}>✕</button>
               </div>
             ))}
-            <FoodPicker value={null} placeholder="+ Thêm nguyên liệu..." onChange={(x) => {
-              if (ings.some((i) => i.name.toLowerCase() === x.name.toLowerCase())) return toast({ text: `${x.name} đã có trong danh sách`, error: true });
-              setIngs([...ings, { name: x.name, unit: x.unit.name, qty: '' }]);
+            <FoodPicker value={null} placeholder="+ Thêm nguyên liệu..." onChange={(x: Food) => {
+              if (ings.some((i) => i.foodId === x.id)) return toast({ text: `${x.name} đã có trong danh sách`, error: true });
+              setIngs([...ings, { foodId: x.id, name: x.name, unit: x.unit.name, qty: '' }]);
             }} />
+          </div>
+        </Field>
+        <Field label="Cách làm" error={errors.steps}>
+          <div className="stack">
+            {steps.map((st, idx) => (
+              <div key={st.key} className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+                <b style={{ paddingTop: 8 }}>{idx + 1}.</b>
+                <div className="stack" style={{ flex: 1, gap: 4 }}>
+                  <input placeholder="Tiêu đề bước, ví dụ: Sơ chế" value={st.title} onChange={(e) => updStep(st.key, { title: e.target.value })} />
+                  <textarea rows={2} placeholder="Mô tả chi tiết" value={st.description} onChange={(e) => updStep(st.key, { description: e.target.value })} />
+                </div>
+                <button className="icon" disabled={steps.length === 1} onClick={() => setSteps(steps.filter((x) => x.key !== st.key))}>✕</button>
+              </div>
+            ))}
+            <button className="link" onClick={() => setSteps([...steps, { key: Date.now(), title: '', description: '' }])}>+ Thêm bước</button>
           </div>
         </Field>
       </div>

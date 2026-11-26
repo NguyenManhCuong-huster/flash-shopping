@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { mealApi, recipeApi, shoppingApi } from '../api/endpoints';
-import type { Food, MealName, MealPlan } from '../api/types';
+import type { MealName, MealPlan } from '../api/types';
 import { MEALS } from '../api/types';
-import { Async, Field, FoodPicker, Modal, NeedGroup, useAction, useConfirm, useLoad } from '../components/ui';
+import { Async, Field, Modal, NeedGroup, useAction, useConfirm, useLoad } from '../components/ui';
 import { addDays, fmtDate, fmtWeekday, isoDate, qtyUnit, today } from '../lib/format';
 import { useSession } from '../lib/session';
 
@@ -55,14 +55,13 @@ export function MealsPage() {
                 <div key={p.id} className="item">
                   <span>🍲</span>
                   <div className="grow">
-                    <div className="title">{p.recipe?.name ?? p.food.name}</div>
-                    <div className="sub">{p.recipe ? `Công thức · nguyên liệu chính: ${p.food.name}` : 'Thực phẩm'}</div>
+                    <div className="title">{p.recipe?.name ?? 'Công thức đã bị xóa'}</div>
                   </div>
                   <button className="small ghost" onClick={() => setCheck({ plan: p })}>Nguyên liệu</button>
                   {p.recipe && <Link className="btn small" to={`/recipes/${p.recipe.id}`} style={{ background: 'transparent', color: 'var(--primary)' }}>Công thức</Link>}
                   {s.isLeader && (
                     <button className="small ghost" onClick={async () => {
-                      if (await confirm(`Xóa ${p.recipe?.name ?? p.food.name} khỏi bữa ${m}?`)) { await run(() => mealApi.remove(p.id), 'Đã xóa'); reload(); }
+                      if (await confirm(`Xóa ${p.recipe?.name ?? 'món này'} khỏi bữa ${m}?`)) { await run(() => mealApi.remove(p.id), 'Đã xóa'); reload(); }
                     }}>Xóa</button>
                   )}
                 </div>
@@ -83,13 +82,11 @@ function MealForm({ date, onClose }: { date: Date; onClose: (ok: boolean) => voi
   const recipes = useLoad(() => recipeApi.list().then((r) => r.recipes), []);
   const [d, setD] = useState(isoDate(date));
   const [meal, setMeal] = useState<MealName>('tối');
-  const [byRecipe, setByRecipe] = useState(true);
   const [recipeId, setRecipeId] = useState('');
-  const [food, setFood] = useState<Food | null>(null);
   const [err, setErr] = useState('');
   async function save() {
-    if (byRecipe ? !recipeId : !food) return setErr(byRecipe ? 'Hãy chọn một công thức' : 'Hãy chọn thực phẩm');
-    const ok = await run(() => mealApi.create(byRecipe ? { recipeId: Number(recipeId), timestamp: d, name: meal } : { foodName: food!.name, timestamp: d, name: meal }), 'Đã thêm vào kế hoạch');
+    if (!recipeId) return setErr('Hãy chọn một công thức');
+    const ok = await run(() => mealApi.create({ recipeId: Number(recipeId), timestamp: d, name: meal }), 'Đã thêm vào kế hoạch');
     if (ok) onClose(true);
   }
   return (
@@ -99,20 +96,12 @@ function MealForm({ date, onClose }: { date: Date; onClose: (ok: boolean) => voi
         <Field label="Bữa">
           <div className="seg">{MEALS.map((m) => <button key={m} className={meal === m ? 'on' : ''} onClick={() => setMeal(m)}>Bữa {m}</button>)}</div>
         </Field>
-        <div className="seg">
-          <button className={byRecipe ? 'on' : ''} onClick={() => setByRecipe(true)}>Theo công thức</button>
-          <button className={!byRecipe ? 'on' : ''} onClick={() => setByRecipe(false)}>Theo thực phẩm</button>
-        </div>
-        {byRecipe ? (
-          <Field label="Công thức" error={err}>
-            <select value={recipeId} onChange={(e) => setRecipeId(e.target.value)}>
-              <option value="">— Chọn công thức —</option>
-              {recipes.data?.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.food.name})</option>)}
-            </select>
-          </Field>
-        ) : (
-          <Field label="Thực phẩm / món" error={err}><FoodPicker value={food} onChange={setFood} /></Field>
-        )}
+        <Field label="Công thức" error={err} hint={recipes.data?.length === 0 ? 'Chưa có công thức nào — hãy thêm ở mục Công thức' : undefined}>
+          <select value={recipeId} onChange={(e) => setRecipeId(e.target.value)}>
+            <option value="">— Chọn công thức —</option>
+            {recipes.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </Field>
       </div>
       <div className="row end">
         <button className="ghost" onClick={() => onClose(false)}>Hủy</button>
@@ -135,7 +124,7 @@ function Ingredients({ plan, date, onClose }: { plan?: MealPlan; date?: string; 
     if (r?.data.sessionId) nav(`/shopping/${r.data.sessionId}`);
   }
   return (
-    <Modal title={`Nguyên liệu: ${plan ? plan.recipe?.name ?? plan.food.name : `ngày ${fmtDate(date!)}`}`} onClose={onClose} wide>
+    <Modal title={`Nguyên liệu: ${plan ? plan.recipe?.name ?? '' : `ngày ${fmtDate(date!)}`}`} onClose={onClose} wide>
       <Async loading={loading} error={error} empty={!data?.ingredients.length} onRetry={reload} emptyText="Không có nguyên liệu nào cần kiểm tra.">
         {data && (
           <>
@@ -159,7 +148,7 @@ function Ingredients({ plan, date, onClose }: { plan?: MealPlan; date?: string; 
               <div className="row end">
                 <select value={target} onChange={(e) => setTarget(e.target.value)} style={{ width: 'auto' }}>
                   <option value="new">Tạo danh sách mới</option>
-                  {lists.data?.map((l) => <option key={l.id} value={l.id}>{l.name} ({fmtDate(l.date)})</option>)}
+                  {sessions.data?.map((l) => <option key={l.id} value={l.id}>{l.name} ({fmtDate(l.createdAt)})</option>)}
                 </select>
                 <button onClick={addMissing} disabled={busy}>🛒 Thêm phần thiếu vào danh sách mua</button>
               </div>

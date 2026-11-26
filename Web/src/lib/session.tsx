@@ -11,7 +11,7 @@ interface Session {
   isAdmin: boolean;
   unread: number;
   expiredMessage: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (u: User) => void;
@@ -76,8 +76,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       isAdmin: user?.systemRole === 'admin',
       unread,
       expiredMessage,
-      login: async (email, password) => {
-        await authApi.login(email.trim(), password);
+      login: async (username, password) => {
+        await authApi.login(username.trim(), password);
         setExpired(null);
         await refresh();
       },

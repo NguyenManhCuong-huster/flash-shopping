@@ -81,7 +81,7 @@ export function Dashboard() {
                     {data.meals.map((m) => (
                       <div key={m.id} className="item">
                         <span>🍲</span>
-                        <div className="grow"><div className="title">{m.recipe?.name ?? m.food.name}</div><div className="sub">Bữa {m.mealName}</div></div>
+                        <div className="grow"><div className="title">{m.recipe?.name ?? "Công thức đã bị xóa"}</div><div className="sub">Bữa {m.mealName}</div></div>
                       </div>
                     ))}
                   </div>
@@ -91,8 +91,8 @@ export function Dashboard() {
                     {data.sessions.map((l) => (
                       <Link key={l.id} to={`/shopping/${l.id}`} className="item click" style={{ color: '#000' }}>
                         <span>🛒</span>
-                        <div className="grow"><div className="title">{l.name}</div><div className="sub">Ngày {fmtDate(l.date)}</div></div>
-                        <span className="num">{l.progress.bought}/{l.progress.total}</span>
+                        <div className="grow"><div className="title">{l.name}</div><div className="sub">Tạo {fmtDate(l.createdAt)}</div></div>
+                        <span className="num">{l.progress.purchased}/{l.progress.total}</span>
                       </Link>
                     ))}
                   </div>
