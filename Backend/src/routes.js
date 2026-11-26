@@ -12,6 +12,7 @@ import * as Food from './modules/food/food.service.js';
 import * as Fridge from './modules/fridge/fridge.service.js';
 import * as Shopping from './modules/shopping/shopping.service.js';
 import * as Meal from './modules/meal/meal.service.js';
+import * as Diet from './modules/diet/diet.service.js';
 import * as Recipe from './modules/recipe/recipe.service.js';
 import * as Stats from './modules/stats/stats.service.js';
 import * as Notification from './modules/notification/notification.service.js';
@@ -96,6 +97,14 @@ r.post('/shopping/sessions/:sessionId/items', auth, h((req) => Shopping.createSh
 r.patch('/shopping/sessions/:sessionId/items/:itemId', auth, h((req) => Shopping.updateShoppingItem(req.ctx, req.params.sessionId, req.params.itemId, req.body)));
 r.delete('/shopping/sessions/:sessionId/items/:itemId', auth, h((req) => Shopping.deleteShoppingItem(req.ctx, req.params.sessionId, req.params.itemId)));
 r.post('/shopping/sessions/:sessionId/purchases', auth, h((req) => Shopping.confirmShoppingPurchase(req.ctx, req.params.sessionId, req.body, req.get('Idempotency-Key'))));
+
+// ===== Thực đơn đặc biệt (skill diet) =====
+r.get('/diet/profiles', auth, h(() => Diet.listDietProfiles()));
+r.get('/diet/profiles/:code', auth, h((req) => Diet.getDietProfile(req.params.code)));
+r.get('/diet/me', auth, h((req) => Diet.getMyDiet(req.ctx)));
+r.put('/diet/me', auth, h((req) => Diet.setMyDiet(req.ctx, req.body)));
+r.get('/diet/family', auth, h((req) => Diet.listFamilyDiets(req.ctx)));
+r.get('/diet/recipes', auth, h((req) => Diet.evaluateRecipes(req.ctx, req.query)));
 
 // ===== UC08 Kế hoạch bữa ăn =====
 r.get('/meal', auth, h((req) => Meal.listPlans(req.ctx, req.query)));

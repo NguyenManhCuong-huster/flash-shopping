@@ -8,6 +8,7 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 
 COPY src ./src
 COPY db ./db
+COPY skills ./skills
 
 RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
 USER node

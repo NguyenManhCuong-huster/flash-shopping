@@ -1,0 +1,152 @@
+{
+  "code": "an_chay",
+  "name": "Ăn chay (có trứng, sữa)",
+  "kind": "lifestyle",
+  "summary": "Không ăn thịt, cá, hải sản và các sản phẩm từ động vật bị giết mổ; vẫn dùng trứng, sữa.",
+  "guideline": "an_chay.md",
+  "indicators": [
+    {
+      "key": "protein",
+      "label": "Chất đạm",
+      "target": "≥ 0,8 g/kg cân nặng/ngày",
+      "note": "Kết hợp đậu đỗ + ngũ cốc trong ngày để đủ axit amin thiết yếu.",
+      "source": "NIH / Institute of Medicine (RDA người trưởng thành)"
+    },
+    {
+      "key": "iron",
+      "label": "Sắt",
+      "target": "Gấp khoảng 1,8 lần khuyến nghị thông thường",
+      "note": "Sắt từ thực vật hấp thu kém hơn; ăn kèm thực phẩm giàu vitamin C, tránh uống trà ngay sau bữa.",
+      "source": "NIH Office of Dietary Supplements"
+    },
+    {
+      "key": "b12",
+      "label": "Vitamin B12",
+      "target": "2,4 µg/ngày",
+      "note": "Có trong trứng, sữa; người ăn ít trứng sữa nên hỏi bác sĩ về bổ sung.",
+      "source": "NIH Office of Dietary Supplements"
+    },
+    {
+      "key": "calcium",
+      "label": "Canxi",
+      "target": "1000 mg/ngày (người 19-50 tuổi)",
+      "note": "Sữa, sữa chua, đậu phụ, rau lá xanh đậm.",
+      "source": "NIH Office of Dietary Supplements"
+    }
+  ],
+  "rules": [
+    {
+      "level": "avoid",
+      "categories": [
+        "Thịt",
+        "Cá & hải sản"
+      ],
+      "reason": "Thịt, cá, hải sản không dùng trong chế độ ăn chay",
+      "unless": [
+        "chay",
+        "đậu nành",
+        "hạnh nhân",
+        "yến mạch",
+        "dừa",
+        "thực vật",
+        "óc chó"
+      ]
+    },
+    {
+      "level": "avoid",
+      "keywords": [
+        "thịt",
+        "bò",
+        "heo",
+        "lợn",
+        "gà",
+        "vịt",
+        "ngan",
+        "ngỗng",
+        "dê",
+        "cừu",
+        "xúc xích",
+        "giăm bông",
+        "lạp xưởng",
+        "chả",
+        "giò",
+        "xương",
+        "gan",
+        "tim",
+        "cật",
+        "lòng",
+        "óc",
+        "cá",
+        "tôm",
+        "cua",
+        "ghẹ",
+        "mực",
+        "bạch tuộc",
+        "nghêu",
+        "ngao",
+        "sò",
+        "hến",
+        "ốc",
+        "ruốc",
+        "tóp mỡ",
+        "gelatin"
+      ],
+      "reason": "Nguyên liệu có nguồn gốc từ thịt, cá hoặc hải sản",
+      "unless": [
+        "chay"
+      ],
+      "except": [
+        "lòng đỏ",
+        "lòng trắng",
+        "óc chó",
+        "quả bơ",
+        "bơ quả",
+        "tim sen",
+        "trứng gà",
+        "trứng vịt",
+        "trứng ngỗng",
+        "trứng cút",
+        "sữa bò",
+        "sữa dê",
+        "nấm gà"
+      ]
+    },
+    {
+      "level": "avoid",
+      "keywords": [
+        "nước mắm",
+        "mắm",
+        "dầu hào",
+        "mỡ",
+        "nước dùng xương",
+        "hạt nêm"
+      ],
+      "inSteps": true,
+      "reason": "Gia vị từ động vật (thay bằng nước tương, nấm, hạt nêm chay)",
+      "unless": [
+        "chay"
+      ]
+    },
+    {
+      "level": "prefer",
+      "keywords": [
+        "đậu phụ",
+        "đậu hũ",
+        "đậu",
+        "đỗ",
+        "nấm",
+        "lạc",
+        "đậu phộng",
+        "vừng",
+        "mè",
+        "hạt",
+        "trứng",
+        "sữa",
+        "sữa chua",
+        "rau",
+        "cải"
+      ],
+      "reason": "Nguồn đạm, sắt, canxi tốt cho người ăn chay"
+    }
+  ]
+}

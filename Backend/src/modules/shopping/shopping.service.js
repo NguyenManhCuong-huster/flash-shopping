@@ -319,6 +319,9 @@ export async function createShoppingItem(ctx, rawSessionId, body = {}) {
     });
 
     return ins.rows[0].id;
+  }).catch((err) => {
+    if (err.code === '23505') throw new AppError('00151'); // mặt hàng đã có trong phiên
+    throw err;
   });
 
   const item = (await query(`${ITEM_SELECT} WHERE si.id = $1`, [itemId])).rows[0];

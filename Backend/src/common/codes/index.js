@@ -10,6 +10,7 @@ import { notificationCodes } from "./notification_code.js";
 import { recipeCodes } from "./recipe_code.js";
 import { shoppingCodes } from "./shopping_code.js";
 import { stockCodes } from "./stock_code.js";
+import { dietCodes } from "./diet_code.js";
 
 export const responseCodes = {
   ...commonCodes,
@@ -24,6 +25,7 @@ export const responseCodes = {
   ...aiAgentCodes,
   ...stockCodes,
   ...notificationCodes,
+  ...dietCodes,
 };
 
 
