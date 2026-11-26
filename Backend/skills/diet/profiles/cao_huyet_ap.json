@@ -1,0 +1,127 @@
+{
+  "code": "cao_huyet_ap",
+  "name": "Cao huyết áp (tăng huyết áp)",
+  "kind": "medical",
+  "summary": "Ăn nhạt: giảm muối và đồ chế biến sẵn; tăng rau, trái cây, đậu đỗ, sữa ít béo (chế độ DASH).",
+  "guideline": "cao_huyet_ap.md",
+  "indicators": [
+    {
+      "key": "salt",
+      "label": "Muối",
+      "target": "< 5 g muối/ngày (natri < 2000 mg)",
+      "note": "Khoảng 1 thìa cà phê muối cho cả ngày, tính cả nước mắm, xì dầu, hạt nêm.",
+      "source": "WHO - Sodium reduction fact sheet"
+    },
+    {
+      "key": "dash_sodium",
+      "label": "Natri theo DASH",
+      "target": "≤ 2300 mg/ngày, tốt hơn 1500 mg/ngày",
+      "note": "",
+      "source": "NHLBI - DASH Eating Plan"
+    },
+    {
+      "key": "potassium",
+      "label": "Kali",
+      "target": "≥ 3510 mg/ngày từ thực phẩm",
+      "note": "Rau, trái cây, đậu. Người bệnh thận hoặc dùng một số thuốc huyết áp phải hỏi bác sĩ trước khi tăng kali.",
+      "source": "WHO - Guideline: Potassium intake (2012)"
+    },
+    {
+      "key": "bp_target",
+      "label": "Huyết áp mục tiêu (tham khảo)",
+      "target": "< 130/80 mmHg với nhiều người lớn",
+      "note": "Mục tiêu riêng do bác sĩ đặt.",
+      "source": "ACC/AHA Hypertension Guideline (2017)"
+    }
+  ],
+  "rules": [
+    {
+      "level": "avoid",
+      "keywords": [
+        "dưa muối",
+        "cà muối",
+        "mắm tôm",
+        "mắm tép",
+        "cá khô",
+        "mực khô",
+        "tôm khô",
+        "thịt muối",
+        "trứng muối",
+        "mì gói",
+        "mì tôm",
+        "mắm nêm",
+        "mắm cá"
+      ],
+      "unless": [
+        "giảm muối",
+        "ít muối"
+      ],
+      "reason": "Rất nhiều muối"
+    },
+    {
+      "level": "limit",
+      "categories": [
+        "Đồ hộp"
+      ],
+      "reason": "Đồ hộp thường nhiều muối - chọn loại ít muối, tráng qua nước"
+    },
+    {
+      "level": "limit",
+      "keywords": [
+        "xúc xích",
+        "giăm bông",
+        "lạp xưởng",
+        "thịt xông khói",
+        "chả",
+        "giò",
+        "pate",
+        "ruốc",
+        "phô mai",
+        "snack",
+        "bim bim",
+        "khoai tây chiên"
+      ],
+      "reason": "Đồ chế biến sẵn nhiều muối"
+    },
+    {
+      "level": "limit",
+      "keywords": [
+        "muối",
+        "nước mắm",
+        "xì dầu",
+        "nước tương",
+        "hạt nêm",
+        "bột canh",
+        "mì chính",
+        "bột ngọt",
+        "dầu hào",
+        "tương ớt",
+        "mắm"
+      ],
+      "inSteps": true,
+      "reason": "Nêm mặn - giảm một nửa lượng gia vị mặn, dùng chanh, tỏi, gừng, rau thơm tạo vị"
+    },
+    {
+      "level": "prefer",
+      "keywords": [
+        "rau",
+        "cải",
+        "chuối",
+        "khoai lang",
+        "bí đỏ",
+        "cà chua",
+        "đậu",
+        "đỗ",
+        "yến mạch",
+        "gạo lứt",
+        "sữa chua",
+        "cá",
+        "đậu phụ",
+        "cam",
+        "bưởi",
+        "dưa hấu"
+      ],
+      "reason": "Giàu kali / chất xơ, phù hợp chế độ DASH"
+    }
+  ]
+}

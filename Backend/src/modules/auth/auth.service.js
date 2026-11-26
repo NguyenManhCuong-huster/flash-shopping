@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { query, withTx } from '../../db/pool.js';
 import { AppError, result } from '../../common/errors.js';
-import { cleanString, ensure, isEmail, isPresent } from '../../common/validate.js';
+import { cleanString, ensure, isEmail, isPresent, USERNAME_RE } from '../../common/validate.js';
 import { isValidTimeZone } from '../../common/time.js';
 import { audit } from '../../common/audit.js';
 import { toUserDto } from '../user/user.mapper.js';

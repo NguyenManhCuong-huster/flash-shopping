@@ -82,7 +82,7 @@ export async function summary(ctx, q = {}) {
 
   const shopping = (
     await query(
-      `SELECT count(DISTINCT sl.id)::int AS sessions,
+      `SELECT count(DISTINCT ss.id)::int AS sessions,
               count(t.id)::int AS items,
               count(t.id) FILTER (WHERE t.status IN ('bought', 'in_fridge'))::int AS purchased_items
          FROM shopping_sessions ss LEFT JOIN shopping_items t ON t.session_id = ss.id

@@ -6,7 +6,7 @@ import {
   cleanString, ensure, isPresent, LOCATIONS, maybeJson, optionalNote, pageMeta, parsePage, positiveNumber, toId,
 } from '../../common/validate.js';
 import { requireLeader, requireMember } from '../../common/permissions.js';
-import { audit } from '../../common/audisi.js';
+import { audit } from '../../common/audit.js';
 import { findFoodByName } from '../food/food.repo.js';
 import { recordStockEvent } from '../stock/stock.repo.js';
 import { parseUseWithin } from '../fridge/fridge.service.js';
@@ -74,7 +74,7 @@ async function getSessionsWithItems(sessions) {
   return sessions.map((s) => mapShoppingSessionToDto(s, bySession.get(s.id) ?? []));
 }
 
-export async function getShoppingSessionById(groupId, sessionId) {
+export async function loadShoppingSession(groupId, sessionId) {
   const { rows } = await query(`${SESSION_SELECT} WHERE ss.id = $1 AND ss.group_id = $2`, [sessionId, groupId]);
   return rows[0] ? (await getSessionsWithItems(rows))[0] : null;
 }
@@ -109,7 +109,7 @@ export async function createShoppingSession(ctx, body = {}) {
     await audit(db, ctx, 'shopping.create_session', 'shopping_session', rows[0].id, { name, assignee });
     return rows[0].id;
   });
-  return result('00249', { sessionId: id, session: await getShoppingSessionById(groupId, id) });
+  return result('00249', { sessionId: id, session: await loadShoppingSession(groupId, id) });
 }
 
 /** PATCH shopping/sessions/:sessionId - Sửa tên/người được giao/ghi chú. newAssignToUsername = "" để bỏ giao. */
@@ -149,7 +149,7 @@ export async function updateShoppingSession(ctx, body = {}) {
       newName, newAssignToUsername: body.newAssignToUsername, newNote: newNote?.value,
     });
   });
-  return result('00266', { session: await getShoppingSessionById(groupId, sessionId) });
+  return result('00266', { session: await loadShoppingSession(groupId, sessionId) });
 }
 
 /** DELETE shopping/sessions/:sessionId */
@@ -198,7 +198,7 @@ export async function getShoppingSessionById(ctx, rawId) {
   ensure(rawId !== undefined, '00022');
   ensure(sessionId, '00022');
   const groupId = requireMember(ctx, '00096');
-  const session = await getShoppingSessionById(groupId, sessionId);
+  const session = await loadShoppingSession(groupId, sessionId);
   ensure(session, '00260');
   return result('00570', { session });
 }
@@ -275,6 +275,9 @@ export async function createShoppingItem(ctx, body = {}) {
     });
 
     return ins.rows[0].id;
+  }).catch((err) => {
+    if (err.code === '23505') throw new AppError('00151'); // mặt hàng đã có trong phiên
+    throw err;
   });
 
   const item = (await query(`${ITEM_SELECT} WHERE si.id = $1`, [itemId])).rows[0];
@@ -285,7 +288,7 @@ export async function createShoppingItem(ctx, body = {}) {
 
 /** PATCH shopping/sessions/:sessionId/items/:itemId - Cập nhật mặt hàng chưa mua */
 export async function updateShoppingItem(ctx, body = {}) {
-  ensure(body && Objecsi.keys(body).length, '00005');
+  ensure(body && Object.keys(body).length, '00005');
   const itemId = toId(body.itemId);
   ensure(itemId, '00294');
   ensure(isPresent(body.newFoodName) || isPresent(body.newQuantity), '00005');
@@ -327,7 +330,7 @@ export async function updateShoppingItem(ctx, body = {}) {
 }
 /** DELETE shopping/sessions/:sessionId/items/:itemId - Xóa mặt hàng */
 export async function deleteShoppingItem(ctx, body = {}) {
-  ensure(body && Objecsi.keys(body).length, '00005');
+  ensure(body && Object.keys(body).length, '00005');
   const itemId = toId(body.itemId);
   ensure(itemId, '00294');
   const groupId = requireLeader(ctx, '00096', '00104');
@@ -411,20 +414,20 @@ export async function confirmShoppingPurchase(ctx, body = {}, idempotencyKey) {
         FOR UPDATE OF si`,
       [sessionId, items.map((item) => item.itemId)],
     );
-    const byId = new Map(dbItems.map((t) => [si.id, si]));
+    const byId = new Map(dbItems.map((si) => [si.id, si]));
 
     const results = [];
-    for (const item of items) {
-      const item = byId.get(item.itemId);
-      ensure(item, '00513', { itemId: item.itemId, reason: 'Nhiệm vụ không thuộc danh sách' });
-      ensure(item.status === 'pending', '00514', { itemId: item.itemId });
-      const qty = item.purchasedQuantity ?? item.quantity;
+    for (const req of items) {
+      const item = byId.get(req.itemId);
+      ensure(item, '00513', { itemId: req.itemId, reason: 'Mặt hàng không thuộc phiên mua sắm' });
+      ensure(item.status === 'pending', '00514', { itemId: req.itemId });
+      const qty = req.purchasedQuantity ?? item.quantity;
       await db.query(
         `UPDATE shopping_items SET status = 'bought', purchased_quantity = $2, purchased_by = $3, purchased_at = now() WHERE id = $1`,
         [item.id, qty, ctx.userId],
       );
       await recordStockEvent(db, {
-        groupId, food: item, type: 'purchase', quantity: qty, actorUserId: ctx.userId, shoppingItemId: item.id, note: item.note,
+        groupId, food: item, type: 'purchase', quantity: qty, actorUserId: ctx.userId, shoppingItemId: item.id, note: req.note,
       });
       results.push({ itemId: item.id, foodName: item.food_name, purchasedQuantity: qty, unit: item.unit_name });
     }
@@ -463,7 +466,7 @@ export async function confirmShoppingPurchase(ctx, body = {}, idempotencyKey) {
   });
 
   if (!out.replayed) triggerExpiryScan(groupId);
-  return result('00510', { ...out.response, replayed: out.replayed, session: await getShoppingSessionById(groupId, sessionId) });
+  return result('00510', { ...out.response, replayed: out.replayed, session: await loadShoppingSession(groupId, sessionId) });
 }
 
 /** POST fridge/items/from-purchase - Nhập từng item đã mua vào tủ lạnh. */
@@ -497,18 +500,19 @@ export async function addPurchasedItemsToFridge(ctx, body = {}, idempotencyKey) 
       return { response: prev.response, replayed: true };
     }
     const { rows: dbItems } = await db.query(
-      `SELECT si.*, f.name AS food_name, un.name AS unit_name, ss.completed_at
+      `SELECT si.*, f.name AS food_name, un.name AS unit_name, c.name AS category_name, ss.completed_at
        FROM shopping_items si
        JOIN shopping_sessions ss ON ss.id = si.session_id
        JOIN foods f ON f.id = si.food_id JOIN units un ON un.id = f.unit_id
-       WHERE si.session_id = $1 AND si.group_id = $2 AND si.id = ANY($3::bigint[]) FOR UPDATE OF t`,
+       JOIN categories c ON c.id = f.category_id
+       WHERE si.session_id = $1 AND si.group_id = $2 AND si.id = ANY($3::bigint[]) FOR UPDATE OF si`,
       [sessionId, groupId, items.map((item) => item.itemId)],
     );
-    const byId = new Map(dbItems.map((item) => [si.id, item]));
+    const byId = new Map(dbItems.map((si) => [si.id, si]));
     const results = [];
-    for (const item of items) {
-      const item = byId.get(si.itemId);
-      ensure(item && item.status === 'bought', '00514', { itemId: si.itemId });
+    for (const req of items) {
+      const item = byId.get(req.itemId);
+      ensure(item && item.status === 'bought', '00514', { itemId: req.itemId });
       const inserted = await db.query(
         `INSERT INTO fridge_items (
            group_id, food_id, shopping_item_id, batch_code, quantity, use_within, location, note, purchased_at
@@ -516,12 +520,12 @@ export async function addPurchasedItemsToFridge(ctx, body = {}, idempotencyKey) 
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING id, quantity, use_within`,
         [groupId, item.food_id, item.id, `shopping-session:${sessionId}`, item.purchased_quantity ?? item.quantity,
-          item.useWithin, item.location, item.note, item.purchased_at ?? item.completed_at],
+          req.useWithin, req.location, req.note, item.purchased_at ?? item.completed_at],
       );
       await db.query(`UPDATE shopping_items SET status = 'in_fridge' WHERE id = $1`, [item.id]);
       await recordStockEvent(db, {
         groupId, food: item, type: 'add', quantity: item.purchased_quantity ?? item.quantity,
-        actorUserId: ctx.userId, shoppingItemId: item.id, note: item.note,
+        actorUserId: ctx.userId, shoppingItemId: item.id, note: req.note,
       });
       results.push({
         itemId: item.id, fridgeItemId: inserted.rows[0].id, foodName: item.food_name,
@@ -534,5 +538,5 @@ export async function addPurchasedItemsToFridge(ctx, body = {}, idempotencyKey) 
     return { response, replayed: false };
   });
   if (!out.replayed) triggerExpiryScan(groupId);
-  return result('00202', { ...out.response, replayed: out.replayed, session: await getShoppingSessionById(groupId, sessionId) });
+  return result('00202', { ...out.response, replayed: out.replayed, session: await loadShoppingSession(groupId, sessionId) });
 }

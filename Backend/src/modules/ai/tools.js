@@ -11,6 +11,8 @@ import * as Shopping from '../shopping/shopping.service.js';
 import * as Meal from '../meal/meal.service.js';
 import * as Recipe from '../recipe/recipe.service.js';
 import * as Stats from '../stats/stats.service.js';
+import * as Diet from '../diet/diet.service.js';
+import { listProfiles as dietProfiles } from '../diet/diet.skill.js';
 
 /**
  * Tool Registry. Chính sách:
@@ -54,12 +56,32 @@ const cShoppingSession = (ss) => ({
   assignedTo: ss.assignedTo?.username ?? null,
   items: ss.items.map((t) => ({ itemId: t.id, food: t.food.name, quantity: t.quantity, unit: t.food.unit.name, status: t.status })),
 });
-const cPlan = (p) => ({ date: p.date, meal: p.mealName, food: p.food.name, recipe: p.recipe?.name ?? null });
+const cPlan = (p) => ({ date: p.date, meal: p.mealName, recipe: p.recipe?.name ?? null });
+/** Ghép các bước nấu thành văn bản cho AI: "1. Tiêu đề: mô tả". */
+const instructionsFromSteps = (steps = []) =>
+  steps.map((s) => `${s.stepNumber}. ${s.title ? `${s.title}: ` : ''}${s.description}`).join('\n');
+
 const cRecipe = (r) => ({
 
   name: r.name, description: r.description,
   ingredients: (r.ingredients ?? []).map((i) => ({ food: i.foodName, quantity: i.quantity, unit: i.unit })),
   steps: (r.steps ?? []).map((s) => ({ stepNumber: s.stepNumber, title: s.title, description: s.description })),
+});
+
+// ---------- Skill thực đơn đặc biệt ----------
+const dietCode = { type: 'string', enum: dietProfiles().map((p) => p.code), description: 'Mã chế độ ăn (xem list_diet_profiles)' };
+const dietCodes = { type: 'array', minItems: 1, maxItems: 6, items: dietCode, description: 'Bỏ trống = dùng mọi chế độ ăn đang có trong gia đình' };
+const VERDICT = { ok: 'phù hợp', limit: 'dùng hạn chế / cần điều chỉnh', avoid: 'không phù hợp' };
+const cDietEval = (r) => ({
+  name: r.recipe.name,
+  verdict: VERDICT[r.verdict],
+  problems: r.byProfile.filter((p) => p.verdict !== 'ok').map((p) => ({
+    diet: p.name,
+    verdict: VERDICT[p.verdict],
+    issues: p.issues.map((i) => ({ food: i.food ?? '(trong cách nấu)', level: VERDICT[i.level], matched: i.keywords, reason: i.reason })),
+  })),
+  goodIngredients: r.prefers,
+  fridge: { ingredientsAvailable: `${r.availability.available}/${r.availability.total}`, canCookNow: r.availability.canCook },
 });
 
 // ---------- Tra cứu theo tên trong phạm vi nhóm của người dùng ----------
@@ -231,6 +253,59 @@ const TOOLS = [
     run: (ctx, a) => Stats.summary(ctx, { from: a.fromDate, to: a.toDate }),
     compact: (d) => ({ from: d.from, to: d.to, totals: d.totals, wasteRate: d.wasteRate, shopping: d.shopping, byFood: d.byFood.slice(0, 30) }),
     summary: () => 'Xem thống kê',
+  },
+
+  // ----- Skill: thực đơn đặc biệt (ăn chay, bệnh lý) - chỉ XEM; người dùng tự khai báo chế độ ăn trong ứng dụng -----
+  {
+    name: 'list_diet_profiles', risk: 'read', requires: 'user',
+    description: 'Mở skill "Thực đơn đặc biệt": quy trình tư vấn + danh sách chế độ ăn hỗ trợ (ăn chay, thuần chay, tiểu đường, cao huyết áp, gout, mỡ máu cao). Gọi trước khi tư vấn món ăn cho người ăn chay / người bệnh.',
+    schema: obj({}),
+    run: () => Diet.listDietProfiles(),
+    compact: (d) => ({ instructions: d.instructions, profiles: d.profiles }),
+    summary: () => 'Mở skill thực đơn đặc biệt',
+  },
+  {
+    name: 'get_diet_guideline', risk: 'read', requires: 'user',
+    description: 'Hướng dẫn chi tiết của một chế độ ăn: chỉ số tham khảo (có nguồn), nên ăn / hạn chế / tránh, thực đơn mẫu, khi nào cần đi khám.',
+    schema: obj({ profile: dietCode }, ['profile']),
+    run: (_ctx, a) => Diet.getDietProfile(a.profile),
+    compact: (d) => ({ name: d.profile.name, indicators: d.profile.indicators, guideline: d.profile.guideline }),
+    summary: (a) => `Đọc hướng dẫn chế độ ăn ${a.profile}`,
+  },
+  {
+    name: 'get_family_diets', risk: 'read', requires: 'member',
+    description: 'Chế độ ăn đặc biệt mà từng thành viên trong gia đình đã khai báo (vd ai ăn chay, ai bị tiểu đường).',
+    schema: obj({}),
+    run: (ctx) => Diet.listFamilyDiets(ctx),
+    compact: (d) => ({
+      members: d.members.map((m) => ({ name: m.name, username: m.username, diets: m.profiles.map((p) => `${p.name} [${p.code}]`), note: m.note })),
+      dietsInUse: d.profilesInUse,
+    }),
+    summary: () => 'Xem chế độ ăn của gia đình',
+  },
+  {
+    name: 'check_recipe_diet', risk: 'read', requires: 'member',
+    description: 'Kiểm tra một công thức của gia đình có hợp chế độ ăn không: từng nguyên liệu / gia vị cần tránh hoặc hạn chế và lý do.',
+    schema: obj({ recipeName: str(), profiles: dietCodes }, ['recipeName']),
+    run: async (ctx, a) => Diet.evaluateRecipes(ctx, { recipeId: await recipeIdByName(ctx, a.recipeName), profiles: a.profiles }),
+    compact: (d) => ({ diets: d.profiles.map((p) => p.name), result: d.recipes[0] ? cDietEval(d.recipes[0]) : null, note: d.note }),
+    summary: (a) => `Kiểm tra "${a.recipeName}" theo chế độ ăn`,
+  },
+  {
+    name: 'suggest_diet_recipes', risk: 'read', requires: 'member',
+    description: 'Xếp hạng công thức của gia đình theo chế độ ăn (phù hợp trước, nhiều nguyên liệu tốt, nấu được ngay từ tủ lạnh).',
+    schema: obj({ profiles: dietCodes, onlyCompatible: { type: 'boolean', description: 'Chỉ lấy món không có nguyên liệu cần tránh' } }),
+    run: async (ctx, a) => {
+      const r = await Diet.evaluateRecipes(ctx, { profiles: a.profiles });
+      if (a.onlyCompatible) r.data.recipes = r.data.recipes.filter((x) => x.verdict !== 'avoid');
+      return r;
+    },
+    compact: (d) => ({
+      diets: d.profiles.map((p) => p.name),
+      recipes: d.recipes.slice(0, 15).map(cDietEval),
+      note: d.note,
+    }),
+    summary: () => 'Gợi ý món theo chế độ ăn',
   },
 
   // ===================== TẠO =====================

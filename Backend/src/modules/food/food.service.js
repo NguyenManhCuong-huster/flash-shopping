@@ -32,7 +32,9 @@ export async function listFoods(ctx, q = {}) {
 /** GET food/{id} - Thông tin chi tiết thực phẩm. */
 export async function getFood(ctx, id) {
   const groupId = requireMember(ctx, '00096');
-  const food = await findFoodById(null, groupId, id);
+  const foodId = toId(id);
+  ensure(foodId, '00167');
+  const food = await findFoodById(null, groupId, foodId);
   ensure(food, '00167');
   return result('00161', { food: mapFoodToDto(food) });
 }

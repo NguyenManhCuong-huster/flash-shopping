@@ -7,7 +7,7 @@ import { addDays, daysBetween, localDate, zonedDateTimeToUtc } from '../../commo
 import { requireLeader, requireMember } from '../../common/permissions.js';
 import { audit } from '../../common/audit.js';
 import { compareWithStock, loadFridgeStock, loadRecipeRequirements, mergeRequirements } from '../recipe/ingredients.js';
-import { getShoppingSessionById } from '../shopping/shopping.service.js';
+import { loadShoppingSession } from '../shopping/shopping.service.js';
 
 const DEFAULT_TIME = { 'sáng': [7, 0], 'trưa': [11, 30], 'tối': [18, 30] };
 
@@ -162,6 +162,16 @@ export async function listPlans(ctx, q = {}) {
   return result('00348', { from, to, plans: rows.map((r) => toPlanDto(r, ctx.timezone)) });
 }
 
+/** GET meal/:planId - Chi tiết một kế hoạch bữa ăn. */
+export async function getPlanById(ctx, rawId) {
+  const groupId = requireMember(ctx, '00096');
+  const planId = toId(rawId);
+  ensure(planId, '00324');
+  const { rows } = await query(`${PLAN_SELECT} WHERE mp.group_id = $1 AND mp.id = $2`, [groupId, planId]);
+  ensure(rows[0], '00325');
+  return result('00348', { plan: toPlanDto(rows[0], ctx.timezone) });
+}
+
 /** Nhu cầu nguyên liệu của các kế hoạch: theo công thức nếu có, ngược lại là chính thực phẩm của bữa. */
 async function analyse(groupId, planRows) {
   const db = { query };
@@ -251,5 +261,5 @@ export async function addMissingToShopping(ctx, body = {}) {
     await audit(db, ctx, 'meal.missing_to_shopping', 'shopping_session', id, { foods: missing.map((m) => m.food.name) });
     return id;
   });
-  return result('00536', { sessionId, missing, session: await getShoppingSessionById(groupId, sessionId) });
+  return result('00536', { sessionId, missing, session: await loadShoppingSession(groupId, sessionId) });
 }
