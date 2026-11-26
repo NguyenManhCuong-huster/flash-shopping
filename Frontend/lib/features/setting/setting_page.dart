@@ -16,6 +16,7 @@ import '../user/profile_page.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../stats/stats_page.dart';
 import '../auth/login_page.dart';
+import '../diet/diet_page.dart';
 
 class SettingPage extends StatelessWidget {
   const SettingPage({super.key});
@@ -273,6 +274,17 @@ class SettingPage extends StatelessWidget {
                   LucideIcons.squareSparkles,
                   'Gợi ý món từ tủ lạnh',
                   const SuggestionsPage(),
+                ),
+                const Divider(
+                  height: 17,
+                  thickness: 1,
+                  color: AppColor.gray200,
+                ),
+                _buildSettingItem(
+                  context,
+                  LucideIcons.salad,
+                  'Thực đơn đặc biệt',
+                  const DietPage(),
                 ),
               ],
             ),

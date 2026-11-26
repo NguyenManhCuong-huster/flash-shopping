@@ -8,7 +8,6 @@ import 'meal_plan.dart';
 import 'meal_plan_detail_page.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
@@ -34,10 +33,7 @@ class _MealView extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<MealPlanViewModel>();
     final session = context.watch<SessionService>();
-    // final dayPlans = vm.plansOf(vm.selectedDate);
-    final mealPlans = MockData.getMealPlansByDate(
-      vm.selectedDate,
-    ); // Sử dụng dữ liệu giả lập
+    final mealPlans = vm.plansOf(vm.selectedDate);
     return Scaffold(
       backgroundColor: AppColor.transparent,
       extendBody: true,
@@ -51,6 +47,7 @@ class _MealView extends StatelessWidget {
                   subtitle: FormatUtils.formatWeekdayWithDate(vm.selectedDate),
                   child: CreateMealPlanModal(date: vm.selectedDate),
                 );
+                vm.load(); // modal có ViewModel riêng => tải lại tuần
               },
               child: Container(
                 margin: const EdgeInsets.only(bottom: 76),
@@ -155,26 +152,21 @@ class _MealView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: vm.days.length,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 0,
-              childAspectRatio: 0.75,
-            ),
-            itemCount: vm.days.length,
-            itemBuilder: (context, index) {
+          // Hàng 7 ô cao theo nội dung (không cố định tỉ lệ) để không tràn khi cỡ chữ hệ thống lớn
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var index = 0; index < vm.days.length; index++) ...[
+                if (index > 0) const SizedBox(width: 6),
+                Expanded(child: Builder(builder: (context) {
               final day = vm.days[index];
               final isSelected = day == vm.selectedDate;
               final isToday = day == FormatUtils.dateOnly(DateTime.now());
-              final hasPlan = MockData.getMealPlansByDate(day).isNotEmpty;
-              // final hasPlan = vm.plansOf(day).isNotEmpty;
+              final hasPlan = vm.plansOf(day).isNotEmpty;
               return GestureDetector(
                 onTap: () => vm.select(day),
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColor.primary
@@ -189,10 +181,13 @@ class _MealView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         FormatUtils.formatWeekday(day),
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        softWrap: false,
                         style: TextStyle(
                           color: isSelected ? AppColor.white : AppColor.gray600,
                           fontSize: 12,
@@ -221,7 +216,9 @@ class _MealView extends StatelessWidget {
                   ),
                 ),
               );
-            },
+                })),
+              ],
+            ],
           ),
         ],
       ),

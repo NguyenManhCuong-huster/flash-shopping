@@ -14,7 +14,7 @@ class MealPlanRepository {
     required String to,
   }) async {
     final r = await _api.get('/meal', query: {'from': from, 'to': to});
-    return asList(r.map['mealPlans']).map(MealPlan.fromJson).toList();
+    return asList(r.map['plans']).map(MealPlan.fromJson).toList();
   }
 
   Future<MealPlan> mealPlan(int id) async {
@@ -29,15 +29,14 @@ class MealPlanRepository {
   }) async {
     final r = await _api.post(
       '/meal',
-      data: {'recipeId': recipeId, 'timestamp': date, 'period': period},
+      data: {'recipeId': recipeId, 'timestamp': date, 'name': period},
     );
     return MealPlan.fromJson(asJson(r.map['plan']));
   }
 
   Future<MealPlan> updateMealPlan(
     int mealPlanId, {
-    String? name,
-    String? foodName,
+    int? recipeId,
     String? date,
     String? meal,
   }) async {
@@ -45,8 +44,7 @@ class MealPlanRepository {
       '/meal',
       data: {
         'planId': mealPlanId,
-        if (name != null) 'newName': name,
-        if (foodName != null) 'newFoodName': foodName,
+        if (recipeId != null) 'newRecipeId': recipeId,
         if (date != null) 'newTimestamp': date,
         if (meal != null) 'newName': meal,
       },
@@ -55,7 +53,7 @@ class MealPlanRepository {
   }
 
   Future<void> deleteMealPlan(int mealPlanId) =>
-      _api.delete('/meal', data: {'mealPlanId': mealPlanId});
+      _api.delete('/meal', data: {'planId': mealPlanId});
 
   Future<List<MealIngredient>> ingredients({int? planId, String? date}) async {
     final r = await _api.get(
@@ -86,8 +84,9 @@ class MealPlanRepository {
     }
 
     final r = await _api.post('/meal/missing-to-shopping', data: data);
-    return r.map['list'] == null
+    // Không thiếu gì => backend trả 00537 và không có session
+    return r.map['session'] == null
         ? null
-        : ShoppingSession.fromJson(asJson(r.map['list']));
+        : ShoppingSession.fromJson(asJson(r.map['session']));
   }
 }

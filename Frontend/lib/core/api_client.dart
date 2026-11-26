@@ -65,6 +65,7 @@ class ApiClient {
   Future<ApiResponse> post(String path, {Object? data, Map<String, String>? headers}) =>
       _request('POST', path, data: () => data, headers: headers);
   Future<ApiResponse> put(String path, {Object? data}) => _request('PUT', path, data: () => data);
+  Future<ApiResponse> patch(String path, {Object? data}) => _request('PATCH', path, data: () => data);
   Future<ApiResponse> delete(String path, {Object? data}) => _request('DELETE', path, data: () => data);
 
   /// Gửi multipart (trường text + một ảnh tùy chọn ở trường `image`).
@@ -77,6 +78,21 @@ class ApiClient {
       if (image != null) map['image'] = MultipartFile.fromFileSync(image.path, filename: image.path.split(Platform.pathSeparator).last);
       return FormData.fromMap(map);
     });
+  }
+
+  /// Kiểm tra máy chủ có phản hồi không (GET /health, không cần đăng nhập, timeout ngắn).
+  /// Trả null nếu kết nối được, ngược lại là thông báo lỗi dễ hiểu.
+  Future<String?> ping() async {
+    try {
+      final res = await _dio.get<dynamic>(
+        '$baseUrl/health',
+        options: Options(sendTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)),
+      );
+      final ok = res.statusCode == 200 && res.data is Map && (res.data as Map)['status'] == 'ok';
+      return ok ? null : 'Địa chỉ $baseUrl không phải máy chủ Đi chợ tiện lợi (mã ${res.statusCode}).';
+    } on DioException catch (e) {
+      return _networkMessage(e);
+    }
   }
 
   Map<String, dynamic>? _clean(Map<String, dynamic>? q) {

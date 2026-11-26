@@ -6,7 +6,6 @@ import './shopping_service.dart';
 import './shopping.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
 import '../../core/widgets/buttons/outline_button.dart';
@@ -417,7 +416,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
           const SizedBox(height: 8),
           Row(
             children: [
-              if (MockData.currentUser.groupRole == 'admin') ...[
+              if (context.read<SessionService>().isLeader) ...[
                 Expanded(
                   child: OutlineButton(
                     onPressed: () {},

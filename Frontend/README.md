@@ -43,7 +43,7 @@ flutter run                          # hoặc: flutter run --release
 ```
 
 **Cách 2 – Wi‑Fi:** điện thoại và máy tính cùng mạng. Ở màn hình đăng nhập bấm dòng "Máy chủ: ..." và nhập
-`http://192.168.0.101:3001` (IP LAN hiện tại của máy tính – xem lại bằng `ipconfig`). Nếu không kết nối được,
+`http://<IP máy tính>:3001` (IP Wi‑Fi hiện tại của máy tính – xem bằng `ipconfig`, IP đổi khi đổi mạng). Nếu không kết nối được,
 mở cổng trên tường lửa Windows (PowerShell quyền Administrator):
 
 ```powershell
@@ -51,7 +51,7 @@ New-NetFirewallRule -DisplayName "Di cho API 3001" -Direction Inbound -LocalPort
 ```
 
 **Cài file APK:** `flutter build apk --release` → `build/app/outputs/flutter-apk/app-release.apk`.
-Đặt sẵn địa chỉ máy chủ khi build: `flutter build apk --release --dart-define=API_BASE_URL=http://192.168.0.101:3001`.
+Đặt sẵn địa chỉ máy chủ khi build: `flutter build apk --release --dart-define=API_BASE_URL=http://<IP máy tính>:3001`.
 
 ## Dùng thử
 

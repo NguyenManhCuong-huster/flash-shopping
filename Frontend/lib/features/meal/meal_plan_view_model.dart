@@ -23,7 +23,7 @@ class MealPlanViewModel extends BaseViewModel {
   List<DateTime> get days =>
       List.generate(7, (i) => weekStart.add(Duration(days: i)));
   List<MealPlan> plansOf(DateTime day) => plans
-      .where((p) => p.date == FormatUtils.formatIsoDate(day.toString()))
+      .where((p) => FormatUtils.dateOnly(p.date) == FormatUtils.dateOnly(day))
       .toList();
 
   Future<void> load() =>

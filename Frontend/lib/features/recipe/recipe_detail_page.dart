@@ -5,7 +5,6 @@ import '../auth/session_service.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/buttons/primary_button.dart';
@@ -39,8 +38,7 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
   Widget build(BuildContext context) {
     final vm = context.watch<RecipeDetailViewModel>();
     final session = context.watch<SessionService>();
-    // final r = vm.recipe;
-    final recipe = MockData.recipes.firstWhere((r) => r.id == vm.recipe.id, orElse: () => vm.recipe);
+    final recipe = vm.recipe;
     // Người tạo hoặc trưởng nhóm được sửa/xóa (backend kiểm tra lại)
     final canEdit = recipe.createdById == session.user?.id || session.isLeader;
     return Scaffold(
@@ -269,12 +267,11 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                 itemCount: ingredients.length,
                 itemBuilder: (context, index) {
                   final ingredient = ingredients[index];
-                  final food = MockData.getFoodById(ingredient.foodId);
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        food.name,
+                        ingredient.foodName ?? '',
                         style: const TextStyle(
                           color: AppColor.gray800,
                           fontSize: 16,
@@ -284,7 +281,7 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                       Text(
                         FormatUtils.formatQuantityUnit(
                           ingredient.quantity,
-                          food.unit.name,
+                          ingredient.unit ?? '',
                         ),
                         style: const TextStyle(
                           color: AppColor.emerald500,

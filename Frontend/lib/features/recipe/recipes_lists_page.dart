@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/buttons/outline_button.dart';
@@ -47,7 +46,7 @@ class _RecipesViewState extends State<_RecipesView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<RecipesViewModel>();
-    final filteredRecipes = _filteredRecipes(MockData.recipes);
+    final filteredRecipes = _filteredRecipes(vm.recipes);
     return Scaffold(
       backgroundColor: AppColor.emerald50,
       floatingActionButton: GestureDetector(

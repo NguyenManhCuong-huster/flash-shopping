@@ -116,11 +116,11 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
     double? quantity,
     String? note,
   }) => runSave(
-    () => _shopping.updateItem(shoppingItemId, quantity: quantity, note: note),
+    () => _shopping.updateItem(shoppingSessionId, shoppingItemId, quantity: quantity),
   );
 
   Future<void> deleteItem(int itemId) => runSave(() async {
-    await _shopping.deleteItem(itemId);
+    await _shopping.deleteItem(shoppingSessionId, itemId);
     _session = await _shopping.getSession(shoppingSessionId);
   });
 
@@ -140,7 +140,7 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
     _session = await _shopping.addPurchasedToFridge(_session!, [
       {
         'itemId': item.id,
-        'useWithin': useWithin.toIso8601String(),
+        'useWithin': isoDate(useWithin),
         'location': location.code,
         'note': note,
       },

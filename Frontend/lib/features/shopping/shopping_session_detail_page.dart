@@ -56,10 +56,13 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
           context: context,
           title: 'Thêm món cần mua',
           icon: LucideIcons.filePlusCorner,
-          child: const CreatePendingItemModal(
-            shoppingSessionId: 0,
-          ), // TODO: pass the actual session ID
-        ),
+          child: CreatePendingItemModal(
+            shoppingSessionId: context.read<ShoppingSessionDetailViewModel>().shoppingSessionId,
+          ),
+        ).then((_) {
+          // Modal dùng ViewModel riêng => tải lại phiên để thấy món vừa thêm
+          if (mounted) context.read<ShoppingSessionDetailViewModel>().load();
+        }),
       );
     }
   }
@@ -88,7 +91,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                 child: CreatePendingItemModal(
                   shoppingSessionId: shoppingSession.id,
                 ),
-              ),
+              ).then((_) => vm.load()),
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(

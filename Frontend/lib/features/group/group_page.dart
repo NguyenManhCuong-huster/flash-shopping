@@ -11,7 +11,6 @@ import './invite_member_modal.dart';
 
 import '../../core/api_client.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/base_view_model.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/widgets/badge_widget.dart';
@@ -133,7 +132,7 @@ class _GroupView extends StatelessWidget {
                       _buildCreateOrJoinGroupSection(context, vm)
                     else ...[
                       const SizedBox(height: 16),
-                      _buildGroupCard(context),
+                      if (vm.group != null) _buildGroupCard(context, vm),
                       const SizedBox(height: 16),
                       _buildMemberSection(context, vm),
                     ],
@@ -302,20 +301,23 @@ class _GroupView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           OutlineButton(
-            onPressed: () {},
+            // Chưa có mã mời: trưởng nhóm thêm thành viên theo tên người dùng
+            onPressed: () => showMessage(
+              context,
+              'Hãy gửi tên người dùng @${context.read<SessionService>().user?.username ?? ''} cho trưởng nhóm để được thêm vào nhóm.',
+            ),
             backgroundColor: AppColor.amber50,
             labelColor: AppColor.amber500,
-            label: 'Tham gia nhóm bằng mã',
+            label: 'Tham gia nhóm có sẵn',
           ),
         ],
       ),
     );
   }
 
-  Widget _buildGroupCard(BuildContext context) {
-    final Group group = MockData.getCurrentGroup();
-    final Member leader = group.members.firstWhere((m) => m.role == 'admin');
-    final User currentUser = MockData.getCurrentUser();
+  Widget _buildGroupCard(BuildContext context, GroupViewModel vm) {
+    final Group group = vm.group!;
+    final Member? leader = group.members.where((m) => m.role == 'admin').firstOrNull;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
@@ -428,13 +430,9 @@ class _GroupView extends StatelessWidget {
                   color: AppColor.gray200,
                   thickness: 1,
                 ),
-                InfoRow(label: 'Trưởng nhóm', value: leader.name),
+                InfoRow(label: 'Trưởng nhóm', value: leader?.name ?? '—'),
                 const SizedBox(height: 8),
-                InfoRow(label: 'Mã nhóm', value: '1A2B3C4D'),
-                const SizedBox(height: 8),
-                InfoRow(label: 'Ngày tạo', value: '11/11/2026'),
-                const SizedBox(height: 8),
-                if (currentUser.groupRole == 'admin') ...[
+                if (vm.isLeader) ...[
                   OutlineButton(
                     onPressed: () {
                       showBaseModalBottomSheet(
@@ -442,36 +440,10 @@ class _GroupView extends StatelessWidget {
                         title: 'Mời thành viên mới',
                         icon: LucideIcons.userPlus,
                         subtitle: 'Nhập tên người dùng của người bạn muốn mời.',
-                        child: InviteMemberModal(
-                          currentMemberIds: group.members
-                              .map((m) => m.id)
-                              .toList(),
-                        ),
+                        child: InviteMemberModal(onAdd: vm.add),
                       );
                     },
                     label: 'Thêm thành viên',
-                  ),
-                  const SizedBox(height: 8),
-                  OutlineButton(
-                    onPressed: () async {
-                      // 1. Lưu mã nhóm vào bộ nhớ tạm
-                      await Clipboard.setData(ClipboardData(text: '1A2B3C4D'));
-
-                      // 2. Kiểm tra context còn tồn tại trước khi hiện thông báo
-                      if (!context.mounted) return;
-
-                      // 3. Hiển thị thông báo xác nhận cho người dùng[cite: 5]
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Đã sao chép mã nhóm: 1A2B3C4D'),
-                          duration: const Duration(seconds: 3),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
-                    backgroundColor: AppColor.amber50,
-                    label: 'Sao chép mã nhóm',
-                    labelColor: AppColor.amber500,
                   ),
                 ],
               ],
@@ -483,8 +455,8 @@ class _GroupView extends StatelessWidget {
   }
 
   Widget _buildMemberSection(BuildContext context, GroupViewModel vm) {
-    // final group = vm.group;
-    final group = MockData.getCurrentGroup();
+    final group = vm.group;
+    if (group == null) return const SizedBox();
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(

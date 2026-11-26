@@ -11,8 +11,10 @@ import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
 import '../food/food.dart';
 import 'shopping_service.dart';
+import 'shopping.dart';
 import 'shopping_session_view_model.dart';
-import '../../core/utils/mock_data.dart';
+import '../../core/api_client.dart';
+import '../food/food_service.dart';
 
 class CreatePendingItemModal extends StatelessWidget {
   const CreatePendingItemModal({super.key, required this.shoppingSessionId});
@@ -46,6 +48,31 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
   NamedItem? _selectedUnit;
   Food? _selectedFood;
   List<Food> _searchResults = [];
+  List<Food> _foods = [];
+  List<NamedItem> _categories = [];
+  List<NamedItem> _units = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCatalog();
+  }
+
+  /// Thực phẩm của nhóm + danh mục, đơn vị dùng chung (để tạo thực phẩm mới ngay khi thêm món).
+  Future<void> _loadCatalog() async {
+    final food = context.read<FoodService>();
+    try {
+      final r = await Future.wait([food.listFoods(), food.categories(), food.units()]);
+      if (!mounted) return;
+      setState(() {
+        _foods = (r[0] as Paged<Food>).items;
+        _categories = r[1] as List<NamedItem>;
+        _units = r[2] as List<NamedItem>;
+      });
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message, error: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -70,7 +97,7 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
       });
       return;
     }
-    final results = MockData.foods
+    final results = _foods
         .where((f) => f.name.toLowerCase().contains(query.toLowerCase()))
         .toList();
     setState(() {
@@ -83,10 +110,7 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
       _selectedFood = food;
       _nameController.text = food.name;
       _searchResults = [];
-      _selectedUnit = MockData.units.firstWhere(
-        (u) => u.name == food.unit.name,
-        orElse: () => MockData.units.first,
-      );
+      _selectedUnit = _units.where((u) => u.name == food.unit.name).firstOrNull;
     });
   }
 
@@ -98,8 +122,14 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
         : _noteController.text.trim();
     if (foodName.isEmpty) return;
 
+    if (_selectedFood == null && (_selectedCategory == null || _selectedUnit == null)) {
+      showMessage(context, 'Thực phẩm mới: hãy chọn danh mục và đơn vị', error: true);
+      return;
+    }
     final vm = context.read<ShoppingSessionDetailViewModel>();
-    final r = await vm.addItem(
+    final ItemBatchResult r;
+    try {
+      r = await vm.addItem(
       sessionId: vm.shoppingSessionId,
       foodId: _selectedFood?.id,
       foodName: foodName,
@@ -108,6 +138,10 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
       quantity: quantity,
       note: note,
     );
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message, error: true);
+      return;
+    }
 
     if (!mounted) return;
     Navigator.pop(context);
@@ -134,7 +168,7 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
         children: [
           _buildFoodSearchSection(),
           const SizedBox(height: 16),
-          _buildCategorySection(MockData.categories),
+          _buildCategorySection(_categories),
           const SizedBox(height: 16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -159,7 +193,7 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
                 child: CustomDropdownField<NamedItem>(
                   hintText: 'Chọn đơn vị',
                   value: _selectedUnit,
-                  items: MockData.units,
+                  items: _units,
                   itemLabel: (unit) => unit.name,
                   onChanged: (unit) => setState(() => _selectedUnit = unit),
                 ),
@@ -215,7 +249,7 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final food in MockData.foods.take(6))
+                  for (final food in _foods.take(6))
                     ChoiceChip(
                       label: Text(food.name),
                       selected: _selectedFood?.id == food.id,
@@ -293,9 +327,9 @@ class _CreatePendingItemFormState extends State<_CreatePendingItemForm> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             separatorBuilder: (context, index) => const SizedBox(width: 8),
-            itemCount: MockData.categories.length,
+            itemCount: _categories.length,
             itemBuilder: (context, index) {
-              final category = MockData.categories[index];
+              final category = _categories[index];
               return _buildCategorySelector(category);
             },
           ),

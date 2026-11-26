@@ -8,7 +8,6 @@ import '../auth/session_service.dart';
 import '../food/food.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/base_view_model.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/outline_button.dart';
@@ -69,8 +68,7 @@ class _FridgeViewState extends State<_FridgeView> {
   Widget build(BuildContext context) {
     final vm = context.watch<FridgeViewModel>();
     final session = context.watch<SessionService>();
-    // final fridgeItems = vm.items;
-    final fridgeItems = MockData.fridgeItems;
+    final fridgeItems = vm.items;
     final filteredFridgeItems = _filterItems(fridgeItems);
     return Scaffold(
       backgroundColor: AppColor.transparent,
@@ -88,7 +86,7 @@ class _FridgeViewState extends State<_FridgeView> {
               const SizedBox(height: 8),
               _buildFilterBar(vm),
               const SizedBox(height: 16),
-              _buildStatsCardSection(),
+              _buildStatsCardSection(vm),
               const SizedBox(height: 16),
               _buildFridgeListSection(vm, filteredFridgeItems),
             ],
@@ -201,7 +199,7 @@ class _FridgeViewState extends State<_FridgeView> {
     );
   }
 
-  Widget _buildStatsCardSection() {
+  Widget _buildStatsCardSection(FridgeViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -211,7 +209,7 @@ class _FridgeViewState extends State<_FridgeView> {
               icon: LucideIcons.calendarClock,
               backgroundColor: AppColor.amber50,
               borderColor: AppColor.amber200,
-              value: '${MockData.getFridgeItemsExpiringSoon().length} món',
+              value: '${vm.summary.expiring} món',
               title: 'Sắp hết hạn',
               subtitle: 'Cần sử dụng ngay',
               color: AppColor.amber500,
@@ -224,7 +222,7 @@ class _FridgeViewState extends State<_FridgeView> {
               icon: LucideIcons.calendarX2,
               backgroundColor: AppColor.red50,
               borderColor: AppColor.red200,
-              value: '${MockData.getFridgeItemsExpired().length} món',
+              value: '${vm.summary.expired} món',
               title: 'Đã hết hạn',
               subtitle: 'Vui lòng loại bỏ ngay',
               color: AppColor.red500,

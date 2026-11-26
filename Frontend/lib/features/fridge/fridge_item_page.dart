@@ -11,7 +11,6 @@ import '../../core/utils/format.dart';
 import '../../core/base_view_model.dart';
 import '../../core/model_common.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/widgets_common.dart';
 import './fridge_item_modal.dart';
 import '../../core/widgets/badge_widget.dart';
@@ -42,10 +41,18 @@ class _FridgeItemView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<FridgeItemViewModel>();
-    // final fridgeItem = vm.fridgeItem;
-    final fridgeItem = MockData.fridgeItems.firstWhere(
-      (item) => item.id == vm.fridgeItemId,
-    );
+    final fridgeItem = vm.fridgeItem;
+    if (fridgeItem == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: vm.loading
+            ? const Center(child: CircularProgressIndicator())
+            : ErrorStateWidget(
+                message: vm.loadError ?? 'Mục tủ lạnh không tồn tại hoặc đã được dùng hết.',
+                onRetry: vm.load,
+              ),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColor.emerald50,
       body:
@@ -361,10 +368,7 @@ class _FridgeItemView extends StatelessWidget {
     FridgeItemViewModel vm, {
     required bool discard,
   }) async {
-    // final item = vm.fridgeItem!;
-    final item = MockData.fridgeItems.firstWhere(
-      (item) => item.id == vm.fridgeItemId,
-    );
+    final item = vm.fridgeItem!;
     final ctrl = TextEditingController(
       text: FormatUtils.formatQuantity(item.quantity).replaceAll(',', '.'),
     );

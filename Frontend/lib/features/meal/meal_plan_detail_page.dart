@@ -7,13 +7,12 @@ import 'meal_plan_view_model.dart';
 import '../recipe/recipe.dart';
 import '../recipe/recipe_form_page.dart';
 import '../recipe/recipe_service.dart';
-import '../food/food.dart';
+import '../auth/session_service.dart';
 import '../group/account_service.dart';
 import 'ingredients/add_missing_ingredient_modal.dart';
 import '../shopping/shopping_session_detail_page.dart';
 import '../shopping/shopping_service.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/badge_widget.dart';
@@ -57,11 +56,9 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
   Widget build(BuildContext context) {
     final mealPlan = widget.mealPlan;
     final vm = context.watch<MealPlanDetailViewModel>();
-    // final recipe = vm.recipe;
-    // final ingredients = vm.ingredients;
-    final recipe = MockData.getRecipeByMealPlanId(mealPlan.id);
-    final ingredients = MockData.getMealIngredientByMealId(mealPlan.id);
-    final isLeader = true; // Giả sử người dùng hiện tại là leader
+    final recipe = vm.recipe;
+    final ingredients = vm.ingredients;
+    final isLeader = context.watch<SessionService>().isLeader;
 
     return Scaffold(
       backgroundColor: AppColor.emerald50,
@@ -276,8 +273,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               itemCount: ingredients.length,
               itemBuilder: (context, index) {
                 final ingredient = ingredients[index];
-                final food = MockData.getFoodById(ingredient.foodId);
-                return _buildIngredientCard(ingredient, food);
+                return _buildIngredientCard(ingredient);
               },
             ),
           ),
@@ -325,7 +321,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
     );
   }
 
-  Widget _buildIngredientCard(MealIngredient ingredient, Food food) {
+  Widget _buildIngredientCard(MealIngredient ingredient) {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -347,7 +343,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                food.name,
+                ingredient.foodName,
                 style: const TextStyle(
                   color: AppColor.gray800,
                   fontSize: 20,
@@ -370,7 +366,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
             label: 'Định lượng cần',
             value: FormatUtils.formatQuantityUnit(
               ingredient.requiredQuantity,
-              food.unit.name,
+              ingredient.unit,
             ),
           ),
           const SizedBox(height: 4),
@@ -378,7 +374,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
             label: 'Định lượng có',
             value: FormatUtils.formatQuantityUnit(
               ingredient.availableQuantity,
-              food.unit.name,
+              ingredient.unit,
             ),
           ),
         ],

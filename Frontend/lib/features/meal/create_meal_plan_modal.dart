@@ -9,7 +9,6 @@ import '../../core/api_client.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/empty_state_widget.dart';
@@ -40,21 +39,21 @@ class _MealPlanFormState extends State<_MealPlanForm> {
   late final TextEditingController _dateController = TextEditingController(
     text: FormatUtils.formatDate(widget.date),
   );
-  DateTime _date = DateTime.now();
+  late DateTime _date = widget.date;
   MealPeriod _mealPeriod = MealPeriod.breakfast;
-  Recipe _recipe = MockData.recipes.first;
+  Recipe? _recipe;
   bool _saving = false;
 
   Future<void> _submit() async {
-    setState(() => _saving = true);
-    if (_nameController.text.trim().isEmpty) {
-      return showMessage(context, 'Hãy nhập tên bữa ăn', error: true);
+    if (_recipe == null) {
+      return showMessage(context, 'Hãy chọn một món (công thức)', error: true);
     }
+    setState(() => _saving = true);
 
     final vm = context.read<CreateMealPlanModalViewModel>();
     try {
       await vm.createMealPlan(
-        recipe: _recipe,
+        recipe: _recipe!,
         date: _date,
         period: _mealPeriod,
       );
@@ -76,6 +75,8 @@ class _MealPlanFormState extends State<_MealPlanForm> {
           retry: e.network ? _submit : null,
         );
       }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -178,8 +179,7 @@ class _MealPlanFormState extends State<_MealPlanForm> {
   }
 
   Widget _buildRecipeSection(CreateMealPlanModalViewModel vm) {
-    // final List<Recipe> recipes = vm.recipes;
-    final List<Recipe> recipes = MockData.recipes;
+    final List<Recipe> recipes = vm.recipes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -227,7 +227,7 @@ class _MealPlanFormState extends State<_MealPlanForm> {
   }
 
   Widget _buildRecipeCard(Recipe recipe) {
-    final isSelected = _recipe == recipe;
+    final isSelected = _recipe?.id == recipe.id;
     return GestureDetector(
       onTap: () {
         setState(() {

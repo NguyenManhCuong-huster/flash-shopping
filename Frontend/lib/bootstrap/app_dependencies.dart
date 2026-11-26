@@ -22,6 +22,8 @@ import '../features/meal/meal_plan_repository.dart';
 import '../features/recipe/recipe_repository.dart';
 import '../features/notifications/misc_repository.dart';
 import '../features/shopping/shopping_repository.dart';
+import '../features/diet/diet_repository.dart';
+import '../features/diet/diet_service.dart';
 
 /// Điểm lắp ráp đối tượng: tạo ApiClient, kho lưu phiên, repository, service rồi cung cấp cho cây widget.
 /// Không chứa quy tắc nghiệp vụ. View/ViewModel chỉ nhận Service (tầng nghiệp vụ), không nhận Repository.
@@ -60,5 +62,6 @@ Future<List<SingleChildWidget>> createDependencies() async {
     Provider<RecipeService>.value(value: RecipeService(RecipeRepository(api))),
     Provider<AdminService>.value(value: AdminService(AdminRepository(api))),
     Provider<AiService>.value(value: AiService(AiRepository(api))),
+    Provider<DietService>.value(value: DietService(DietRepository(api))),
   ];
 }

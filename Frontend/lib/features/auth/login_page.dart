@@ -38,20 +38,34 @@ class _LoginViewState extends State<_LoginView> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
+  bool _checking = false;
 
   @override
   void initState() {
     super.initState();
     final expired = context.read<SessionService>().expiredMessage;
-    if (expired != null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => showMessage(context, expired, error: true),
-      );
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (expired != null && mounted) showMessage(context, expired, error: true);
+      _checkConnection();
+    });
+  }
+
+  /// Kiểm tra máy chủ trước khi cho đăng nhập (hiển thị trạng thái dưới dòng "Máy chủ").
+  Future<bool> _checkConnection() async {
+    if (!mounted) return false;
+    setState(() => _checking = true);
+    final ok = await context.read<SessionService>().checkConnection();
+    if (mounted) setState(() => _checking = false);
+    return ok;
   }
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    if (!await _checkConnection()) {
+      if (mounted) showMessage(context, 'Không kết nối được máy chủ. Kiểm tra mạng hoặc địa chỉ máy chủ.', error: true);
+      return;
+    }
+    if (!mounted) return;
     final vm = context.read<AuthViewModel>();
     try {
       final r = await vm.login(_username.text, _password.text);
@@ -89,6 +103,7 @@ class _LoginViewState extends State<_LoginView> {
     if (url != null) {
       await vm.setServerUrl(url);
       setState(() {});
+      await _checkConnection();
     }
   }
 
@@ -170,8 +185,35 @@ class _LoginViewState extends State<_LoginView> {
               onPressed: _editServer,
               label: 'Máy chủ: ${vm.serverUrl}',
             ),
+            _buildConnectionStatus(context.watch<SessionService>().connectionError),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildConnectionStatus(String? error) {
+    final Color color;
+    final IconData icon;
+    final String text;
+    if (_checking) {
+      (color, icon, text) = (AppColor.gray500, LucideIcons.loaderCircle, 'Đang kiểm tra kết nối...');
+    } else if (error == null) {
+      (color, icon, text) = (AppColor.success, LucideIcons.circleCheck, 'Đã kết nối máy chủ');
+    } else {
+      (color, icon, text) = (AppColor.danger, LucideIcons.wifiOff, error);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13), textAlign: TextAlign.center)),
+          if (error != null && !_checking)
+            TextButton(onPressed: _checkConnection, child: const Text('Thử lại')),
+        ],
       ),
     );
   }

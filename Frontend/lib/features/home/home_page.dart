@@ -18,7 +18,6 @@ import '../ai/ai_conversations_page.dart';
 import '../notifications/notifications_page.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/badge_widget.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
@@ -53,15 +52,9 @@ class _HomeView extends StatelessWidget {
     final vm = context.watch<HomeViewModel>();
     final unread = context.watch<InsightService>().unread;
     final user = session.user;
-    final suggestions = MockData.getAiSuggestions();
-    final today = DateTime(
-      DateTime.now().year,
-      DateTime.now().month,
-      DateTime.now().day,
-    );
-    final mealPlans = MockData.getMealPlansByDate(today);
-    final shoppingItems = MockData.getPendingShoppingItems();
-    // final user = MockData.getCurrentUser();
+    final suggestions = vm.suggestions;
+    final mealPlans = vm.todayMeals;
+    final shoppingItems = vm.pendingItems;
     return Scaffold(
       // extendBody: true,
       backgroundColor: AppColor.transparent,
@@ -76,9 +69,9 @@ class _HomeView extends StatelessWidget {
               const SizedBox(height: 16),
               _buildWelcomeCard(context, user),
               const SizedBox(height: 16),
-              _buildExpiringFoodWarningCard(),
+              _buildExpiringFoodWarningCard(vm),
               const SizedBox(height: 16),
-              _buildStatsCardSection(),
+              _buildStatsCardSection(vm),
               const SizedBox(height: 16),
               _buildAiSuggestionsSection(vm, suggestions),
               // _buildExpiringFoodsSection(),
@@ -177,7 +170,7 @@ class _HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildExpiringFoodWarningCard() {
+  Widget _buildExpiringFoodWarningCard(HomeViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(8),
@@ -221,7 +214,7 @@ class _HomeView extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      MockData.getFridgeItemsExpiringSoon().length.toString(),
+                      (vm.summary.expiring + vm.summary.expired).toString(),
                       style: const TextStyle(
                         color: AppColor.secondary,
                         fontSize: 16,
@@ -230,7 +223,7 @@ class _HomeView extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     const Text(
-                      'thực phẩm sắp hết hạn.',
+                      'món sắp hoặc đã hết hạn.',
                       style: TextStyle(
                         color: AppColor.gray800,
                         fontSize: 12,
@@ -255,7 +248,7 @@ class _HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildStatsCardSection() {
+  Widget _buildStatsCardSection(HomeViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -263,7 +256,7 @@ class _HomeView extends StatelessWidget {
           Expanded(
             child: StatCard(
               icon: LucideIcons.shoppingCart,
-              value: '${MockData.getPendingShoppingItems().length} món',
+              value: '${vm.pendingItems.length} món',
               title: 'Cần mua',
               subtitle: 'Vui lòng mua ngay',
               color: AppColor.blue500,
@@ -274,8 +267,7 @@ class _HomeView extends StatelessWidget {
           Expanded(
             child: StatCard(
               icon: LucideIcons.cookingPot,
-              value:
-                  '${MockData.getMealPlansByDate(DateTime.now()).length} món',
+              value: '${vm.todayMeals.length} món',
               title: 'Bữa ăn hôm nay',
               subtitle: 'Xem chi tiết bữa ăn dự kiến',
               color: AppColor.amber500,
