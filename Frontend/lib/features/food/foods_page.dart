@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -8,84 +7,18 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'food_service.dart';
 import '../auth/session_service.dart';
 import '../../core/utils/validators.dart';
-import '../../core/model_common.dart';
 import 'food.dart';
+import 'food_modal.dart';
+import 'food_view_model.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/base_view_model.dart';
 import '../../core/widgets/widgets_common.dart';
+import '../../core/utils/app_colors.dart';
+import '../../core/widgets/base_modal_bottom_sheet.dart';
+import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/confirm_dialog.dart';
 
-class FoodsViewModel extends BaseViewModel {
-  FoodsViewModel(this._pantry);
-  final FoodService _pantry;
-
-  List<Food> foods = [];
-  List<NamedItem> categories = [];
-  List<NamedItem> units = [];
-  NamedItem? category;
-  String query = '';
-  int _page = 1;
-  bool hasMore = false;
-
-  Future<void> load() => runLoad(() async {
-    categories = await _pantry.categories();
-    units = await _pantry.units();
-    _page = 1;
-    final r = await _pantry.foods(q: query, categoryId: category?.id);
-    foods = r.items;
-    hasMore = r.hasMore;
-  });
-
-  Future<void> loadMore() async {
-    if (!hasMore || loading) return;
-    final r = await _pantry.foods(
-      q: query,
-      categoryId: category?.id,
-      page: ++_page,
-    );
-    foods = [...foods, ...r.items];
-    hasMore = r.hasMore;
-    notifyListeners();
-  }
-
-  void setCategory(NamedItem? c) {
-    category = c;
-    load();
-  }
-
-  Future<void> save({
-    Food? existing,
-    required String name,
-    required String category,
-    required String unit,
-    File? image,
-  }) => runSave(() async {
-    if (existing == null) {
-      await _pantry.createFood(
-        name: name,
-        category: category,
-        unit: unit,
-        image: image,
-      );
-    } else {
-      await _pantry.updateFood(
-        existing,
-        newName: name,
-        newCategory: category,
-        newUnit: unit,
-        image: image,
-      );
-    }
-  });
-
-  Future<void> delete(Food f) => runSave(() async {
-    await _pantry.deleteFood(f);
-    foods.remove(f);
-  });
-}
-
-/// Danh sách thực phẩm của nhóm: thành viên được thêm, trưởng nhóm được sửa/xóa.
 class FoodsPage extends StatelessWidget {
   const FoodsPage({super.key});
 
@@ -103,132 +36,201 @@ class _FoodsView extends StatefulWidget {
 }
 
 class _FoodsViewState extends State<_FoodsView> {
-  Timer? _debounce;
+  Timer? _debounceSearch;
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _debounceSearch?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<FoodsViewModel>();
+    final foods = vm.foods;
     final isLeader = context.watch<SessionService>().isLeader;
     return Scaffold(
-      appBar: AppBar(title: const Text('Thực phẩm của nhóm')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(context, vm, null),
-        icon: const Icon(Icons.add),
-        label: const Text('Thêm thực phẩm'),
+      backgroundColor: AppColor.emerald50,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              const SizedBox(height: 16),
+              _buildHeader(context, vm),
+              const SizedBox(height: 16),
+              _buildSearchField(vm),
+              const SizedBox(height: 8),
+              _buildFilterBar(vm, vm.categories),
+              const SizedBox(height: 16),
+              _buildFoodsSection(vm, isLeader, foods),
+            ],
+          ),
+        ),
       ),
-      body: Column(
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, FoodsViewModel vm) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-            child: TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Tìm thực phẩm',
-              ),
-              onChanged: (v) {
-                _debounce?.cancel();
-                _debounce = Timer(const Duration(milliseconds: 400), () {
-                  vm.query = v;
-                  vm.load();
-                });
+          IconButtonWidget(
+            icon: LucideIcons.arrowLeft,
+            onTap: () {
+              Navigator.pop(context);
+            },
+          ),
+          const Text(
+            'Thực phẩm của nhóm',
+            style: TextStyle(
+              color: AppColor.gray800,
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+
+          IconButtonWidget(
+            icon: LucideIcons.plus,
+            onTap: () async {
+              final food = await showBaseModalBottomSheet<Food>(
+                context: context,
+                title: 'Thêm thực phẩm',
+                icon: LucideIcons.groceries,
+                subtitle: 'Thêm thực phẩm mới cho nhóm',
+                child: ChangeNotifierProvider.value(
+                  value: vm,
+                  child: FoodModal(),
+                ),
+              );
+              if (food != null) {
+                vm.load();
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchField(FoodsViewModel vm) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: TextField(
+        decoration: InputDecoration(
+          contentPadding: const EdgeInsets.all(8),
+          hintText: 'Tìm danh sách mua sắm...',
+          hintStyle: const TextStyle(
+            color: AppColor.gray400,
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
+          ),
+          prefixIcon: const Icon(
+            LucideIcons.search,
+            color: AppColor.gray600,
+            size: 16,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppColor.gray200),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppColor.primary),
+          ),
+          filled: true,
+          fillColor: AppColor.white,
+        ),
+        style: const TextStyle(
+          color: AppColor.gray800,
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+        ),
+        onChanged: (value) {
+          _debounceSearch?.cancel();
+          _debounceSearch = Timer(const Duration(milliseconds: 400), () {
+            vm.query = value;
+            vm.load();
+          });
+        },
+      ),
+    );
+  }
+
+  Widget _buildFilterBar(FoodsViewModel vm, List<NamedItem>? categories) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      height: 32,
+      child: ListView.separated(
+        shrinkWrap: true,
+        scrollDirection: Axis.horizontal,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemCount: (categories?.length ?? 0) + 1,
+        itemBuilder: (context, index) {
+          final category = index == 0 ? null : categories![index - 1];
+          return _buildFilterItem(category, vm);
+        },
+      ),
+    );
+  }
+
+  Widget _buildFilterItem(NamedItem? category, FoodsViewModel vm) {
+    final isSelected = vm.category == category;
+    return GestureDetector(
+      onTap: () => vm.setCategory(category),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColor.primary : AppColor.gray50,
+          border: Border.all(
+            color: isSelected ? AppColor.primary : AppColor.gray200,
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(
+          category?.name ?? 'Tất cả',
+          style: TextStyle(
+            color: isSelected ? AppColor.white : AppColor.gray600,
+            fontSize: 16,
+            fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFoodsSection(
+    FoodsViewModel vm,
+    bool isLeader,
+    List<Food> foods,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          SectionTitle(
+            'Danh sách thực phẩm',
+            subtitle: '${foods.length} thực phẩm',
+          ),
+          const SizedBox(height: 8),
+          AsyncSection(
+            loading: vm.loading,
+            error: vm.loadError,
+            isEmpty: foods.isEmpty,
+            onRetry: vm.load,
+            emptyText:
+                'Không có thực phẩm nào được tìm thấy. Vui lòng thử lại.',
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
+              itemCount: foods.length,
+              itemBuilder: (context, index) {
+                final food = foods[index];
+                return _buildFoodCard(vm, isLeader, food);
               },
-            ),
-          ),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: ChoiceChip(
-                    label: const Text('Tất cả'),
-                    selected: vm.category == null,
-                    onSelected: (_) => vm.setCategory(null),
-                  ),
-                ),
-                for (final c in vm.categories)
-                  Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: ChoiceChip(
-                      label: Text(c.name),
-                      selected: vm.category == c,
-                      onSelected: (_) => vm.setCategory(c),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: AsyncSection(
-              loading: vm.loading,
-              error: vm.loadError,
-              isEmpty: vm.foods.isEmpty,
-              onRetry: vm.load,
-              emptyText:
-                  'Chưa có thực phẩm nào. Thêm thực phẩm để dùng cho tủ lạnh, danh sách mua và công thức.',
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (n) {
-                  if (n.metrics.pixels > n.metrics.maxScrollExtent - 200)
-                    vm.loadMore();
-                  return false;
-                },
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 90),
-                  itemCount: vm.foods.length,
-                  itemBuilder: (_, i) {
-                    final f = vm.foods[i];
-                    return Card(
-                      child: ListTile(
-                        leading: NetImage(f.imageUrl),
-                        title: Text(f.name),
-                        subtitle: Text(
-                          '${f.category.name} · đơn vị: ${f.unit.name}',
-                        ),
-                        trailing: isLeader
-                            ? PopupMenuButton<String>(
-                                onSelected: (v) async {
-                                  if (v == 'edit') {
-                                    _openForm(context, vm, f);
-                                  } else if (await confirmDialog(
-                                        context: context,
-                                        icon: LucideIcons.trash2,
-                                        title: 'Xóa thực phẩm',
-                                        message:
-                                            'Xóa "${f.name}" sẽ xóa luôn mục tủ lạnh, nhiệm vụ mua, kế hoạch và công thức liên quan.',
-                                      ) &&
-                                      context.mounted) {
-                                    await runAction(
-                                      context,
-                                      () => vm.delete(f),
-                                      success: 'Đã xóa ${f.name}',
-                                    );
-                                  }
-                                },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Sửa'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Xóa'),
-                                  ),
-                                ],
-                              )
-                            : null,
-                      ),
-                    );
-                  },
-                ),
-              ),
             ),
           ),
         ],
@@ -236,160 +238,112 @@ class _FoodsViewState extends State<_FoodsView> {
     );
   }
 
-  Future<void> _openForm(
-    BuildContext context,
-    FoodsViewModel vm,
-    Food? food,
-  ) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => ChangeNotifierProvider.value(
-        value: vm,
-        child: _FoodForm(food: food),
+  Widget _buildFoodCard(FoodsViewModel vm, bool isLeader, Food food) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppColor.gray50,
+        border: Border.all(color: AppColor.gray200),
+        borderRadius: BorderRadius.circular(16),
       ),
-    );
-    if (saved == true) vm.load();
-  }
-}
-
-class _FoodForm extends StatefulWidget {
-  const _FoodForm({this.food});
-  final Food? food;
-  @override
-  State<_FoodForm> createState() => _FoodFormState();
-}
-
-class _FoodFormState extends State<_FoodForm> {
-  final _form = GlobalKey<FormState>();
-  late final TextEditingController _name = TextEditingController(
-    text: widget.food?.name,
-  );
-  String? _category;
-  String? _unit;
-  File? _image;
-
-  @override
-  void initState() {
-    super.initState();
-    _category = widget.food?.category.name;
-    _unit = widget.food?.unit.name;
-  }
-
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
-    final vm = context.read<FoodsViewModel>();
-    final f = widget.food;
-    if (f != null &&
-        _name.text.trim() == f.name &&
-        _category == f.category.name &&
-        _unit == f.unit.name &&
-        _image == null) {
-      Navigator.pop(context, false);
-      return;
-    }
-    final ok = await runAction(context, () async {
-      await vm.save(
-        existing: f,
-        name: _name.text,
-        category: _category!,
-        unit: _unit!,
-        image: _image,
-      );
-      return true;
-    }, success: f == null ? 'Đã thêm thực phẩm' : 'Đã cập nhật');
-    if (ok == true && mounted) Navigator.pop(context, true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.watch<FoodsViewModel>();
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        16,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.food == null ? 'Thêm thực phẩm' : 'Sửa thực phẩm',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: CategoryType.getCategoryTypeFromId(
+                food.category.id,
+              ).badgeColor,
+              borderRadius: BorderRadius.circular(8),
             ),
-            const SizedBox(height: 16),
-            Row(
+            child: Icon(
+              CategoryType.getCategoryTypeFromId(food.category.id).icon,
+              size: 20,
+              color: CategoryType.getCategoryTypeFromId(food.category.id).color,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GestureDetector(
-                  onTap: () async {
-                    final x = await ImagePicker().pickImage(
-                      source: ImageSource.gallery,
-                      maxWidth: 800,
-                      imageQuality: 85,
-                    );
-                    if (x != null) setState(() => _image = File(x.path));
-                  },
-                  child: _image != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.file(
-                            _image!,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      : NetImage(
-                          widget.food?.imageUrl,
-                          size: 64,
-                          icon: Icons.add_a_photo_outlined,
-                        ),
+                Text(
+                  food.name,
+                  style: const TextStyle(
+                    color: AppColor.gray800,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _name,
-                    decoration: const InputDecoration(
-                      labelText: 'Tên thực phẩm',
-                    ),
-                    validator: (v) =>
-                        Validators.required(v, 'Tên thực phẩm') ??
-                        Validators.maxLength(v, 150, 'Tên thực phẩm'),
+                const SizedBox(width: 4),
+                Text(
+                  'Đơn vị: ${food.unit.name}',
+                  style: const TextStyle(
+                    color: AppColor.gray600,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              decoration: const InputDecoration(labelText: 'Danh mục'),
-              items: [
-                for (final c in vm.categories)
-                  DropdownMenuItem(value: c.name, child: Text(c.name)),
-              ],
-              onChanged: (v) => setState(() => _category = v),
-              validator: (v) => v == null ? 'Hãy chọn danh mục' : null,
+          ),
+          if (isLeader) ...[
+            const SizedBox(width: 8),
+            IconButton(
+              onPressed: () async {
+                final submitData =
+                    await showBaseModalBottomSheet<FoodSubmitData>(
+                      context: context,
+                      title: 'Chỉnh sửa thực phẩm',
+                      icon: LucideIcons.groceries,
+                      subtitle: 'Chỉnh sửa thông tin thực phẩm',
+                      child: ChangeNotifierProvider.value(
+                        value: vm,
+                        child: FoodModal(food: food),
+                      ),
+                    );
+                if (submitData == null || !context.mounted) return;
+                final ok = await runAction(context, () async {
+                  await vm.updateFood(submitData);
+                  return true;
+                }, success: 'Đã cập nhật công thức');
+
+                if (ok == true) {
+                  vm.load();
+                }
+              },
+              icon: const Icon(
+                LucideIcons.squarePen,
+                size: 20,
+                color: AppColor.green500,
+              ),
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _unit,
-              decoration: const InputDecoration(labelText: 'Đơn vị đo'),
-              items: [
-                for (final u in vm.units)
-                  DropdownMenuItem(value: u.name, child: Text(u.name)),
-              ],
-              onChanged: (v) => setState(() => _unit = v),
-              validator: (v) => v == null ? 'Hãy chọn đơn vị đo' : null,
+            const SizedBox(width: 8),
+            IconButton(
+              onPressed: () async {
+                if (await confirmDialog(
+                      context: context,
+                      icon: LucideIcons.trash2,
+                      title: 'Xóa thực phẩm',
+                      message:
+                          'Xóa "${food.name}" sẽ xóa luôn mục tủ lạnh, nhiệm vụ mua, kế hoạch và công thức liên quan.',
+                    ) &&
+                    context.mounted) {
+                  await runAction(
+                    context,
+                    () => vm.deleteFood(food),
+                    success: 'Đã xóa ${food.name}',
+                  );
+                }
+              },
+              icon: const Icon(
+                LucideIcons.trash2,
+                size: 20,
+                color: AppColor.red500,
+              ),
             ),
-            const SizedBox(height: 20),
-            PrimaryButton(saving: vm.saving, onPressed: _submit),
           ],
-        ),
+        ],
       ),
     );
   }

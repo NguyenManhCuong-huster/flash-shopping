@@ -75,34 +75,7 @@ class _FridgeViewState extends State<_FridgeView> {
     return Scaffold(
       backgroundColor: AppColor.transparent,
       extendBody: true,
-      // floatingActionButton: GestureDetector(
-      //   onTap: () async {
-      //     if (await pushPage<bool>(context, const FridgeItemModal()) == true)
-      //       vm.load();
-      //   },
-      //   child: Container(
-      //     margin: const EdgeInsets.only(bottom: 76),
-      //     padding: const EdgeInsets.all(8),
-      //     decoration: BoxDecoration(
-      //       color: AppColor.primary,
-      //       borderRadius: BorderRadius.circular(8),
-      //       boxShadow: [
-      //         BoxShadow(
-      //           color: AppColor.gray400.withValues(alpha: 0.2),
-      //           blurRadius: 4,
-      //           offset: Offset(0, 4),
-      //         ),
-      //       ],
-      //     ),
-      //     child: Icon(
-      //       LucideIcons.filePlusCorner,
-      //       color: AppColor.white,
-      //       size: 24,
-      //     ),
-      //   ),
-      // ),
       body: SafeArea(
-        bottom: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 92),
           child: Column(

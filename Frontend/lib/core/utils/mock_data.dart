@@ -1,34 +1,29 @@
 import '../../features/ai/ai.dart';
 import '../model_common.dart';
 import '../../features/food/food.dart';
-import '../../features/meal/meal_recipe.dart';
+import '../../features/meal/meal_plan.dart';
+import '../../features/recipe/recipe.dart';
 import '../../features/notifications/misc.dart';
 import '../../features/shopping/shopping.dart';
 import '../../features/user/user.dart';
 
-/// Bộ dữ liệu giả lập (mock data) cho tất cả các model,
-/// dùng để gọi thử giao diện khi chưa kết nối API thực.
 class MockData {
-  // =========================================================================
-  // NAMED ITEM (danh mục / đơn vị)
-  // =========================================================================
-
   static final List<NamedItem> categories = [
-    NamedItem(1, 'Rau quả'),
-    NamedItem(2, 'Thịt'),
-    NamedItem(3, 'Hải sản'),
-    NamedItem(4, 'Đồ khô'),
-    NamedItem(5, 'Sữa & trứng'),
-    NamedItem(6, 'Gia vị'),
+    NamedItem(id: 1, name: 'Rau quả'),
+    NamedItem(id: 2, name: 'Thịt'),
+    NamedItem(id: 3, name: 'Hải sản'),
+    NamedItem(id: 4, name: 'Đồ khô'),
+    NamedItem(id: 5, name: 'Sữa & trứng'),
+    NamedItem(id: 6, name: 'Gia vị'),
   ];
 
   static final List<NamedItem> units = [
-    NamedItem(1, 'kg'),
-    NamedItem(2, 'quả'),
-    NamedItem(3, 'bó'),
-    NamedItem(4, 'gói'),
-    NamedItem(5, 'chai'),
-    NamedItem(6, 'cái'),
+    NamedItem(id: 1, name: 'kg'),
+    NamedItem(id: 2, name: 'quả'),
+    NamedItem(id: 3, name: 'bó'),
+    NamedItem(id: 4, name: 'gói'),
+    NamedItem(id: 5, name: 'chai'),
+    NamedItem(id: 6, name: 'cái'),
   ];
 
   // =========================================================================
@@ -255,11 +250,10 @@ class MockData {
     MealPlan(
       id: 1,
       name: 'Trứng ốp la',
-      date: DateTime.now(),
+      date: _planBaseDate,
       plannedAt: _planBaseDate.add(const Duration(hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      food: foodRefs[5],
-      recipeId: null,
+      recipeId: 1,
     ),
     MealPlan(
       id: 2,
@@ -267,7 +261,6 @@ class MockData {
       plannedAt: _planBaseDate.add(const Duration(hours: 12)),
       mealPeriod: MealPeriod.lunch,
       name: 'Gà xào cà rốt',
-      food: foodRefs[0],
       recipeId: 1,
     ),
     MealPlan(
@@ -276,8 +269,7 @@ class MockData {
       date: _planBaseDate,
       plannedAt: _planBaseDate.add(const Duration(hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      food: foodRefs[2],
-      recipeId: 2,
+      recipeId: 3,
     ),
     MealPlan(
       id: 4,
@@ -285,8 +277,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 1)),
       plannedAt: _planBaseDate.add(const Duration(days: 1, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      food: foodRefs[9],
-      recipeId: null,
+      recipeId: 1,
     ),
     MealPlan(
       id: 5,
@@ -294,7 +285,6 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 1)),
       plannedAt: _planBaseDate.add(const Duration(days: 1, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      food: foodRefs[1],
       recipeId: 3,
     ),
     MealPlan(
@@ -303,8 +293,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 1)),
       plannedAt: _planBaseDate.add(const Duration(days: 1, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      food: foodRefs[3],
-      recipeId: null,
+      recipeId: 4,
     ),
     MealPlan(
       id: 7,
@@ -312,8 +301,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 2)),
       plannedAt: _planBaseDate.add(const Duration(days: 2, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      food: foodRefs[10],
-      recipeId: null,
+      recipeId: 5,
     ),
     MealPlan(
       id: 8,
@@ -321,7 +309,6 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 2)),
       plannedAt: _planBaseDate.add(const Duration(days: 2, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      food: foodRefs[0],
       recipeId: 1,
     ),
     MealPlan(
@@ -330,8 +317,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 2)),
       plannedAt: _planBaseDate.add(const Duration(days: 2, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      food: foodRefs[6],
-      recipeId: null,
+      recipeId: 4,
     ),
     MealPlan(
       id: 10,
@@ -339,8 +325,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 3)),
       plannedAt: _planBaseDate.add(const Duration(days: 3, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      food: foodRefs[5],
-      recipeId: null,
+      recipeId: 1,
     ),
     MealPlan(
       id: 11,
@@ -348,8 +333,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 3)),
       plannedAt: _planBaseDate.add(const Duration(days: 3, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      food: foodRefs[5],
-      recipeId: null,
+      recipeId: 1,
     ),
     MealPlan(
       id: 12,
@@ -357,7 +341,6 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 3)),
       plannedAt: _planBaseDate.add(const Duration(days: 3, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      food: foodRefs[2],
       recipeId: 2,
     ),
     MealPlan(
@@ -366,8 +349,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 4)),
       plannedAt: _planBaseDate.add(const Duration(days: 4, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      food: foodRefs[9],
-      recipeId: null,
+      recipeId: 1,
     ),
     MealPlan(
       id: 14,
@@ -375,7 +357,6 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 4)),
       plannedAt: _planBaseDate.add(const Duration(days: 4, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      food: foodRefs[1],
       recipeId: 3,
     ),
     MealPlan(
@@ -384,8 +365,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 4)),
       plannedAt: _planBaseDate.add(const Duration(days: 4, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      food: foodRefs[7],
-      recipeId: null,
+      recipeId: 4,
     ),
     MealPlan(
       id: 16,
@@ -393,8 +373,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 5)),
       plannedAt: _planBaseDate.add(const Duration(days: 5, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      food: foodRefs[4],
-      recipeId: null,
+      recipeId: 1,
     ),
     MealPlan(
       id: 17,
@@ -402,8 +381,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 5)),
       plannedAt: _planBaseDate.add(const Duration(days: 5, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      food: foodRefs[4],
-      recipeId: null,
+      recipeId: 4,
     ),
     MealPlan(
       id: 18,
@@ -411,7 +389,6 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 5)),
       plannedAt: _planBaseDate.add(const Duration(days: 5, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      food: foodRefs[0],
       recipeId: 1,
     ),
     MealPlan(
@@ -420,8 +397,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 6)),
       plannedAt: _planBaseDate.add(const Duration(days: 6, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      food: foodRefs[9],
-      recipeId: null,
+      recipeId: 2,
     ),
     MealPlan(
       id: 20,
@@ -429,7 +405,6 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 6)),
       plannedAt: _planBaseDate.add(const Duration(days: 6, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      food: foodRefs[2],
       recipeId: 2,
     ),
     MealPlan(
@@ -438,8 +413,7 @@ class MockData {
       date: _planBaseDate.add(const Duration(days: 6)),
       plannedAt: _planBaseDate.add(const Duration(days: 6, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      food: foodRefs[5],
-      recipeId: null,
+      recipeId: 5,
     ),
   ];
 
@@ -448,91 +422,222 @@ class MockData {
   // =========================================================================
 
   static final List<RecipeIngredient> recipe1Ingredients = [
-    RecipeIngredient(foodRefs[0], 0.3),
-    RecipeIngredient(foodRefs[5], 0.2),
-    RecipeIngredient(foodRefs[8], 0.05),
-    RecipeIngredient(foodRefs[6], 0.1),
+    RecipeIngredient(foodId: 5, quantity: 0.2),
+    RecipeIngredient(foodId: 8, quantity: 0.05),
+    RecipeIngredient(foodId: 9, quantity: 0.02),
   ];
 
   static final List<RecipeIngredient> recipe2Ingredients = [
-    RecipeIngredient(foodRefs[2], 0.5),
-    RecipeIngredient(foodRefs[8], 0.03),
-    RecipeIngredient(foodRefs[7], 0.2),
+    RecipeIngredient(foodId: 0, quantity: 0.3),
+    RecipeIngredient(foodId: 5, quantity: 0.2),
+    RecipeIngredient(foodId: 8, quantity: 0.05),
+    RecipeIngredient(foodId: 6, quantity: 0.1),
   ];
 
   static final List<RecipeIngredient> recipe3Ingredients = [
-    RecipeIngredient(foodRefs[1], 0.4),
-    RecipeIngredient(foodRefs[11], 0.2),
-    RecipeIngredient(foodRefs[8], 0.05),
+    RecipeIngredient(foodId: 2, quantity: 0.5),
+    RecipeIngredient(foodId: 8, quantity: 0.03),
+    RecipeIngredient(foodId: 7, quantity: 0.2),
   ];
 
   static final List<RecipeIngredient> recipe4Ingredients = [
-    RecipeIngredient(foodRefs[3], 0.4),
-    RecipeIngredient(foodRefs[10], 1),
-    RecipeIngredient(foodRefs[6], 0.2),
-    RecipeIngredient(foodRefs[5], 0.1),
+    RecipeIngredient(foodId: 1, quantity: 0.4),
+    RecipeIngredient(foodId: 11, quantity: 0.2),
+    RecipeIngredient(foodId: 8, quantity: 0.05),
   ];
 
   static final List<RecipeIngredient> recipe5Ingredients = [
-    RecipeIngredient(foodRefs[4], 2),
-    RecipeIngredient(foodRefs[7], 0.3),
+    RecipeIngredient(foodId: 3, quantity: 0.4),
+    RecipeIngredient(foodId: 10, quantity: 1),
+    RecipeIngredient(foodId: 6, quantity: 0.2),
+    RecipeIngredient(foodId: 5, quantity: 0.1),
+  ];
+
+  static final List<RecipeIngredient> recipe6Ingredients = [
+    RecipeIngredient(foodId: 4, quantity: 2),
+    RecipeIngredient(foodId: 7, quantity: 0.3),
+  ];
+
+  static final List<RecipeStep> recipe1Steps = [
+    RecipeStep(
+      stepNumber: 1,
+      title: 'Đập trứng ra chảo.',
+      description:
+          'Làm nóng chảo với một ít dầu ăn. Đập trứng vào chảo, giữ lửa vừa để trứng không bị cháy.',
+    ),
+    RecipeStep(
+      stepNumber: 2,
+      title: 'Chiên trứng.',
+      description:
+          'Chiên trứng trong khoảng 2 den 3 phút cho đến khi lòng trắng chín và lòng đỏ vẫn còn mềm. Nêm một ít muối và tiêu.',
+    ),
+    RecipeStep(
+      stepNumber: 3,
+      title: 'Hoàn thành.',
+      description:
+          'Dùng thìa hoặc xẻng lấy trứng ra đĩa. Có thể trang trí với một ít hành lá cắt nhỏ trước khi thưởng thức.',
+    ),
+  ];
+
+  static final List<RecipeStep> recipe2Steps = [
+    RecipeStep(
+      stepNumber: 1,
+      title: 'Ướp gà 15 phút.',
+      description:
+          'Rửa sạch thịt gà, thái miếng vừa ăn. Ướp với nước mắm, hạt nêm, tiêu và một ít tỏi băm trong 15 phút để thịt thấm gia vị.',
+    ),
+    RecipeStep(
+      stepNumber: 2,
+      title: 'Xào cà rốt và hành lá.',
+      description:
+          'Gọt vỏ cà rốt, thái sợi hoặc lát mỏng. Phi thơm hành với dầu ăn, cho cà rốt vào xào khoảng 3 phút rồi thêm hành lá.',
+    ),
+    RecipeStep(
+      stepNumber: 3,
+      title: 'Cho gà vào xào chín.',
+      description:
+          'Cho thịt gà đã ướp vào chảo, đảo đều trên lửa vừa. Xào đến khi thịt gà chín hoàn toàn, thấm gia vị và có màu vàng đẹp mắt.',
+    ),
+  ];
+
+  static final List<RecipeStep> recipe3Steps = [
+    RecipeStep(
+      stepNumber: 1,
+      title: 'Muối cá 10 phút.',
+      description:
+          'Rửa sạch cá, để ráo nước rồi ướp với muối, tiêu và một ít nước mắm. Để khoảng 10 phút cho cá thấm gia vị.',
+    ),
+    RecipeStep(
+      stepNumber: 2,
+      title: 'Pha sốt chanh.',
+      description:
+          'Vắt nước cốt chanh vào bát, thêm một ít đường, muối, tiêu và dầu oliu. Khuấy đều cho hỗn hợp hòa quyện.',
+    ),
+    RecipeStep(
+      stepNumber: 3,
+      title: 'Nướng cá 20 phút.',
+      description:
+          'Làm nóng lò nướng ở 180°C. Phết một lớp sốt chanh lên cá, đặt cá vào khay và nướng khoảng 20 phút đến khi cá chín vàng.',
+    ),
+  ];
+
+  static final List<RecipeStep> recipe4Steps = [
+    RecipeStep(
+      stepNumber: 1,
+      title: 'Bảo hành thịt bò.',
+      description:
+          'Rửa sạch thịt bò, để ráo rồi thái thành lát mỏng ngang thớ. Ướp thịt với dầu hào, nước tương, tiêu và một ít tỏi băm khoảng 15 phút.',
+    ),
+    RecipeStep(
+      stepNumber: 2,
+      title: 'Xào nấm với dầu oliu.',
+      description:
+          'Rửa sạch nấm, cắt bỏ phần gốc và thái miếng vừa ăn. Làm nóng chảo với dầu oliu, cho nấm vào xào khoảng 3–4 phút.',
+    ),
+    RecipeStep(
+      stepNumber: 3,
+      title: 'Cho thịt vào xào.',
+      description:
+          'Cho thịt bò đã ướp vào chảo nấm, đảo nhanh trên lửa lớn đến khi thịt vừa chín tới. Nêm nếm lại gia vị và tắt bếp.',
+    ),
+  ];
+
+  static final List<RecipeStep> recipe5Steps = [
+    RecipeStep(
+      stepNumber: 1,
+      title: 'Luộc mì khô.',
+      description:
+          'Đun sôi một nồi nước, cho mì khô vào luộc theo thời gian hướng dẫn trên bao bì. Khi mì mềm, vớt ra để ráo và trộn với một ít dầu ăn.',
+    ),
+    RecipeStep(
+      stepNumber: 2,
+      title: 'Xào tôm và rau.',
+      description:
+          'Rửa sạch tôm, bóc vỏ và bỏ chỉ lưng. Rau củ rửa sạch, cắt nhỏ. Phi thơm tỏi, cho tôm vào xào đến khi chuyển màu rồi thêm rau củ vào đảo đều.',
+    ),
+    RecipeStep(
+      stepNumber: 3,
+      title: 'Trộn mì với tôm.',
+      description:
+          'Cho mì đã luộc vào chảo tôm và rau. Thêm nước tương, dầu hào và một ít tiêu, đảo đều khoảng 2–3 phút để mì thấm gia vị.',
+    ),
+  ];
+
+  static final List<RecipeStep> recipe6Steps = [
+    RecipeStep(
+      stepNumber: 1,
+      title: 'Trứng đánh chung.',
+      description:
+          'Đập trứng vào bát, thêm một ít muối, tiêu và nước mắm. Dùng đũa hoặc phới đánh đều cho lòng trắng và lòng đỏ hòa quyện.',
+    ),
+    RecipeStep(
+      stepNumber: 2,
+      title: 'Xào cà chua.',
+      description:
+          'Rửa sạch cà chua, bỏ cuống và thái múi cau. Phi thơm hành với dầu ăn, cho cà chua vào xào đến khi mềm và tiết ra nước sốt.',
+    ),
+    RecipeStep(
+      stepNumber: 3,
+      title: 'Cho trứng vào xào chín.',
+      description:
+          'Đổ trứng đã đánh vào chảo cà chua, đảo nhẹ tay để trứng kết hợp với cà chua. Xào đến khi trứng chín hoàn toàn, nêm nếm lại và thêm hành lá.',
+    ),
   ];
 
   static final List<Recipe> recipes = [
     Recipe(
       id: 1,
-      name: 'Gà xào cà rốt',
-      description: 'Món gà xào với cà rốt và rau củ.',
-      htmlContent:
-          '<p>1. Ướp gà 15 phút.</p><p>2. Xào cà rốt và hành lá.</p><p>3. Cho gà vào xào chín.</p>',
-      food: foodRefs[0],
-      createdById: 1,
-      createdByName: 'Người dùng',
-      ingredients: recipe1Ingredients,
-    ),
-    Recipe(
-      id: 2,
-      name: 'Cá hồi nướng sốt chanh',
-      description: 'Cá hồi nướng với sốt chanh.',
-      htmlContent:
-          '<p>1. Muối cá 10 phút.</p><p>2. Pha sốt chanh.</p><p>3. Nướng cá 20 phút.</p>',
-      food: foodRefs[2],
-      createdById: 1,
-      createdByName: 'Người dùng',
-      ingredients: recipe2Ingredients,
-    ),
-    Recipe(
-      id: 3,
-      name: 'Thịt bò xào nấm',
-      description: 'Thịt bò xào nấm shiitake.',
-      htmlContent:
-          '<p>1. Bảo hành thịt bò.</p><p>2. Xào nấm với dầu oliu.</p><p>3. Cho thịt vào xào.</p>',
-      food: foodRefs[1],
-      createdById: 1,
-      createdByName: 'Người dùng',
-      ingredients: recipe3Ingredients,
-    ),
-    Recipe(
-      id: 4,
-      name: 'Mì tôm xào rau',
-      description: 'Mì khô xào tôm và rau củ.',
-      htmlContent:
-          '<p>1. Luộc mì khô.</p><p>2. Xào tôm và rau.</p><p>3. Trộn mì với tôm.</p>',
-      food: foodRefs[10],
-      createdById: 1,
-      createdByName: 'Người dùng',
-      ingredients: recipe4Ingredients,
-    ),
-    Recipe(
-      id: 5,
-      name: 'Trứng cà chua xào',
-      description: 'Trứng xào cà chua.',
-      htmlContent:
-          '<p>1. Trứng đánh chung.</p><p>2. Xào cà chua.</p><p>3. Cho trứng vào xào chín.</p>',
-      food: foodRefs[4],
+      name: 'Trứng ốp la',
+      description: 'Món trứng ốp la đơn giản và nhanh chóng.',
       createdById: 1,
       createdByName: 'Người dùng',
       ingredients: recipe5Ingredients,
+      steps: recipe5Steps,
+    ),
+    Recipe(
+      id: 2,
+      name: 'Gà xào cà rốt',
+      description: 'Món gà xào với cà rốt và rau củ.',
+      createdById: 1,
+      createdByName: 'Người dùng',
+      ingredients: recipe1Ingredients,
+      steps: recipe1Steps,
+    ),
+    Recipe(
+      id: 3,
+      name: 'Cá hồi nướng sốt chanh',
+      description: 'Cá hồi nướng với sốt chanh.',
+      createdById: 1,
+      createdByName: 'Người dùng',
+      ingredients: recipe2Ingredients,
+      steps: recipe2Steps,
+    ),
+    Recipe(
+      id: 4,
+      name: 'Thịt bò xào nấm',
+      description: 'Thịt bò xào nấm shiitake.',
+      createdById: 1,
+      createdByName: 'Người dùng',
+      ingredients: recipe3Ingredients,
+      steps: recipe3Steps,
+    ),
+    Recipe(
+      id: 5,
+      name: 'Mì tôm xào rau',
+      description: 'Mì khô xào tôm và rau củ.',
+      createdById: 1,
+      createdByName: 'Người dùng',
+      ingredients: recipe4Ingredients,
+      steps: recipe4Steps,
+    ),
+    Recipe(
+      id: 6,
+      name: 'Trứng cà chua xào',
+      description: 'Trứng xào cà chua.',
+      createdById: 1,
+      createdByName: 'Người dùng',
+      ingredients: recipe5Ingredients,
+      steps: recipe5Steps,
     ),
   ];
 
@@ -540,68 +645,76 @@ class MockData {
   // INGREDIENT STATUS & RECIPE SUGGESTION
   // =========================================================================
 
-  static final List<IngredientStatus> ingredientStatuses = [
-    IngredientStatus(
-      food: foodRefs[0],
-      requiredQty: 0.3,
-      available: 0.5,
-      missing: 0,
+  static final List<MealIngredient> mealIngredients = [
+    MealIngredient(
+      mealId: 1,
+      foodId: 0,
+      requiredQuantity: 0.3,
+      availableQuantity: 0.5,
+      missingQuantity: 0,
       enough: true,
       expiringSoon: false,
     ),
-    IngredientStatus(
-      food: foodRefs[2],
-      requiredQty: 0.5,
-      available: 0.3,
-      missing: 0.2,
+    MealIngredient(
+      mealId: 1,
+      foodId: 2,
+      requiredQuantity: 0.5,
+      availableQuantity: 0.3,
+      missingQuantity: 0.2,
       enough: false,
       expiringSoon: true,
     ),
-    IngredientStatus(
-      food: foodRefs[5],
-      requiredQty: 0.2,
-      available: 0.4,
-      missing: 0,
+    MealIngredient(
+      mealId: 1,
+      foodId: 5,
+      requiredQuantity: 0.2,
+      availableQuantity: 0.4,
+      missingQuantity: 0,
       enough: true,
       expiringSoon: false,
     ),
-    IngredientStatus(
-      food: foodRefs[6],
-      requiredQty: 0.1,
-      available: 0.2,
-      missing: 0,
+    MealIngredient(
+      mealId: 1,
+      foodId: 6,
+      requiredQuantity: 0.1,
+      availableQuantity: 0.2,
+      missingQuantity: 0,
       enough: true,
       expiringSoon: false,
     ),
-    IngredientStatus(
-      food: foodRefs[8],
-      requiredQty: 0.05,
-      available: 0.1,
-      missing: 0,
+    MealIngredient(
+      mealId: 1,
+      foodId: 8,
+      requiredQuantity: 0.05,
+      availableQuantity: 0.1,
+      missingQuantity: 0,
       enough: true,
       expiringSoon: true,
     ),
-    IngredientStatus(
-      food: foodRefs[10],
-      requiredQty: 1,
-      available: 3,
-      missing: 0,
+    MealIngredient(
+      mealId: 2,
+      foodId: 10,
+      requiredQuantity: 1,
+      availableQuantity: 3,
+      missingQuantity: 0,
       enough: true,
       expiringSoon: false,
     ),
-    IngredientStatus(
-      food: foodRefs[3],
-      requiredQty: 0.4,
-      available: 0.2,
-      missing: 0.2,
+    MealIngredient(
+      mealId: 2,
+      foodId: 3,
+      requiredQuantity: 0.4,
+      availableQuantity: 0.2,
+      missingQuantity: 0.2,
       enough: false,
       expiringSoon: false,
     ),
-    IngredientStatus(
-      food: foodRefs[4],
-      requiredQty: null,
-      available: 6,
-      missing: 0,
+    MealIngredient(
+      mealId: 2,
+      foodId: 4,
+      requiredQuantity: 6,
+      availableQuantity: 6,
+      missingQuantity: 0,
       enough: true,
       expiringSoon: false,
     ),
@@ -614,14 +727,14 @@ class MockData {
       available: 4,
       canCook: true,
       expiring: [],
-      ingredients: ingredientStatuses
+      ingredients: mealIngredients
           .where(
             (e) => [
               foodRefs[0],
               foodRefs[5],
               foodRefs[6],
               foodRefs[8],
-            ].contains(e.food),
+            ].contains(e.foodId),
           )
           .toList(),
     ),
@@ -631,9 +744,9 @@ class MockData {
       available: 2,
       canCook: false,
       expiring: ['Cá hồi', 'Hành lá'],
-      ingredients: ingredientStatuses
+      ingredients: mealIngredients
           .where(
-            (e) => [foodRefs[2], foodRefs[8], foodRefs[7]].contains(e.food),
+            (e) => [foodRefs[2], foodRefs[8], foodRefs[7]].contains(e.foodId),
           )
           .toList(),
     ),
@@ -643,8 +756,8 @@ class MockData {
       available: 2,
       canCook: true,
       expiring: [],
-      ingredients: ingredientStatuses
-          .where((e) => [foodRefs[4], foodRefs[7]].contains(e.food))
+      ingredients: mealIngredients
+          .where((e) => [foodRefs[4], foodRefs[7]].contains(e.foodId))
           .toList(),
     ),
   ];
@@ -1157,7 +1270,11 @@ class MockData {
   static final List<AiSuggestion> aiSuggestions = [
     AiSuggestion(1, AiSuggestionType.recipe, 'Gợi ý nấu ăn từ tủ lạnh'),
     AiSuggestion(2, AiSuggestionType.shopping, 'Gợi ý danh sách mua sắm'),
-    AiSuggestion(3, AiSuggestionType.food, 'Gợi ý giảm thiểu thực phẩm thải bỏ'),
+    AiSuggestion(
+      3,
+      AiSuggestionType.food,
+      'Gợi ý giảm thiểu thực phẩm thải bỏ',
+    ),
   ];
 
   static final AiActionResult aiActionResultSuccess = AiActionResult(
@@ -1212,8 +1329,17 @@ class MockData {
     return mealPlans.where((p) => p.mealPeriod == slot).toList();
   }
 
-  static List<Recipe> getRecipesByFoodId(int foodId) {
-    return recipes.where((r) => r.food.id == foodId).toList();
+  static Recipe getRecipeByMealPlanId(int mealPlanId) {
+    final mealPlan = mealPlans.firstWhere((p) => p.id == mealPlanId);
+    return recipes.firstWhere((r) => r.id == mealPlan.recipeId);
+  }
+
+  static List<MealIngredient> getMealIngredientByMealId(int mealId) {
+    return mealIngredients.where((s) => s.mealId == mealId).toList();
+  }
+
+  static Food getFoodById(int foodId) {
+    return foods.firstWhere((f) => f.id == foodId);
   }
 
   static List<RecipeSuggestion> getCookableSuggestions() {

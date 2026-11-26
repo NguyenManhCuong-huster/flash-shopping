@@ -7,6 +7,7 @@ import '../features/ai/admin_ai_service.dart';
 import '../features/auth/reset_password_view_model.dart';
 import '../features/stats/insight_service.dart';
 import '../features/meal/meal_service.dart';
+import '../features/recipe/recipe_service.dart';
 import '../features/notifications/media_resolver.dart';
 import '../features/food/food_service.dart';
 import '../features/auth/session_service.dart';
@@ -17,7 +18,8 @@ import '../core/api_client.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/food/food_repository.dart';
 import '../features/group/group_repository.dart';
-import '../features/meal/meal_recipe_repository.dart';
+import '../features/meal/meal_plan_repository.dart';
+import '../features/recipe/recipe_repository.dart';
 import '../features/notifications/misc_repository.dart';
 import '../features/shopping/shopping_repository.dart';
 
@@ -54,7 +56,8 @@ Future<List<SingleChildWidget>> createDependencies() async {
     ),
     Provider<FoodService>.value(value: FoodService(FoodRepository(api))),
     Provider<ShoppingService>.value(value: ShoppingService(ShoppingRepository(api))),
-    Provider<MealService>.value(value: MealService(MealRecipeRepository(api))),
+    Provider<MealService>.value(value: MealService(MealPlanRepository(api))),
+    Provider<RecipeService>.value(value: RecipeService(RecipeRepository(api))),
     Provider<AdminService>.value(value: AdminService(AdminRepository(api))),
     Provider<AiService>.value(value: AiService(AiRepository(api))),
   ];

@@ -74,8 +74,11 @@ export async function generateSuggestions({ groupId = null, force = false } = {}
 
     // 3) low_stock: thực phẩm hay dùng trong 14 ngày qua nhưng tủ lạnh đã hết
     const { rows: low } = await query(
-      `SELECT f.id, f.name FROM meal_plans mp JOIN foods f ON f.id = mp.food_id
+      `SELECT f.id, f.name FROM meal_plans mp
+        JOIN recipe_ingredients ri ON ri.recipe_id = mp.recipe_id AND ri.group_id = mp.group_id
+        JOIN foods f ON f.id = ri.food_id
         WHERE mp.group_id = $1 AND mp.planned_at >= now() - interval '14 days' AND mp.planned_at < now()
+          AND mp.recipe_id IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM fridge_items fi WHERE fi.group_id = mp.group_id AND fi.food_id = f.id)
         GROUP BY f.id, f.name HAVING count(*) >= 2 ORDER BY count(*) DESC LIMIT 10`,
       [g.group_id],

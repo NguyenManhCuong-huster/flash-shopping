@@ -214,7 +214,7 @@ class _FridgeItemFormState extends State<_FridgeItemForm> {
             Icon(
               location.icon,
               color: isSelected ? AppColor.emerald500 : AppColor.gray600,
-              size: 24,
+              size: 20,
             ),
             const SizedBox(height: 4),
             Text(

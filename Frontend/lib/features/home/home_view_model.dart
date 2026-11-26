@@ -9,7 +9,7 @@ import '../food/food_service.dart';
 import '../meal/meal_service.dart';
 import '../shopping/shopping_service.dart';
 import '../food/food.dart';
-import '../meal/meal_recipe.dart';
+import '../meal/meal_plan.dart';
 import '../shopping/shopping.dart';
 
 class HomeViewModel extends BaseViewModel {

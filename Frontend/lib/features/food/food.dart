@@ -3,6 +3,64 @@ import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
 
+enum CategoryType {
+  meat(1, 'Thịt', LucideIcons.beef, AppColor.red50, AppColor.red500),
+  seafood(2, 'Cá & hải sản', LucideIcons.fish, AppColor.blue50, AppColor.blue500),
+  vegetable(3, 'Rau củ', LucideIcons.leaf, AppColor.green50, AppColor.green500),
+  fruit(4, 'Trái cây', LucideIcons.apple, AppColor.amber50, AppColor.amber500),
+  dairy(5, 'Trứng & sữa', LucideIcons.egg, AppColor.amber50, AppColor.amber500),
+  canned(6, 'Đồ hộp', LucideIcons.can, AppColor.gray50, AppColor.gray500),
+  dryFood(7, 'Đồ khô', LucideIcons.wheat, AppColor.amber50, AppColor.amber500),
+  spice(8, 'Gia vị', LucideIcons.droplet, AppColor.amber50, AppColor.amber500),
+  drink(9, 'Đồ uống', LucideIcons.cupSoda, AppColor.blue50, AppColor.blue500),
+  unknown(10, 'Khác', LucideIcons.helpCircle, AppColor.gray50, AppColor.gray500);
+
+  final int id;
+  final String label;
+  final IconData icon;
+  final Color badgeColor;
+  final Color color;
+
+  const CategoryType(this.id, this.label, this.icon, this.badgeColor, this.color);
+
+  static CategoryType getCategoryTypeFromId(int id) {
+    return CategoryType.values.firstWhere(
+      (type) => type.id == id,
+      orElse: () => CategoryType.unknown,
+    );
+  }
+}
+class NamedItem {
+  const NamedItem({required this.id, required this.name, this.type});
+  final int id;
+  final String name;
+  final String? type;
+
+  factory NamedItem.fromJson(Json j) => NamedItem(
+    id: toInt(j['id']),
+    name: j['name']?.toString() ?? '',
+    type: j['type']?.toString(),
+  );
+
+  @override
+  bool operator ==(Object other) => other is NamedItem && other.id == id;
+  @override
+  int get hashCode => id.hashCode;
+}
+
+class FoodSubmitData {
+  Food? existingFood;
+  final String name;
+  final NamedItem category;
+  final NamedItem unit;
+  FoodSubmitData({
+    this.existingFood,
+    required this.name,
+    required this.category,
+    required this.unit,
+  });
+}
+
 class Food {
   const Food({
     required this.id,
@@ -42,7 +100,7 @@ enum StorageLocation {
 }
 
 enum FridgeItemStatus {
-  fresh('fresh', 'Tươi', AppColor.emerald50, AppColor.primary),
+  fresh('fresh', 'Tươi', AppColor.green50, AppColor.green500),
   expiring('expiring', 'Sắp hết hạn', AppColor.amber50, AppColor.amber500),
   expired('expired', 'Hết hạn', AppColor.red50, AppColor.red500);
 

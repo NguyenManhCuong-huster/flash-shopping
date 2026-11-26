@@ -2,23 +2,20 @@ import { env } from '../../config/env.js';
 import { round3 } from '../stock/stock.repo.js';
 
 /**
- * Nguyên liệu cần của các công thức: recipes.food_id (nguyên liệu chính, không định lượng nếu
- * không khai báo lại trong recipe_ingredients) + các dòng recipe_ingredients.
+ * Nguyên liệu cần của các công thức: chỉ lấy từ recipe_ingredients (toàn bộ nguyên liệu giờ
+ * đã được lưu trong bảng này).
  * Trả Map<recipeId, Array<{foodId, foodName, unitName, quantity|null}>>
  */
 export async function loadRecipeRequirements(db, groupId, recipeIds) {
   const map = new Map(recipeIds.map((id) => [id, []]));
   if (!recipeIds.length) return map;
   const { rows } = await db.query(
-    `SELECT r.id AS recipe_id, f.id AS food_id, f.name AS food_name, un.name AS unit_name, NULL::numeric AS quantity, 0 AS ord
-       FROM recipes r JOIN foods f ON f.id = r.food_id JOIN units un ON un.id = f.unit_id
-      WHERE r.group_id = $1 AND r.id = ANY($2::bigint[])
-        AND NOT EXISTS (SELECT 1 FROM recipe_ingredients ri WHERE ri.recipe_id = r.id AND ri.food_id = r.food_id)
-     UNION ALL
-     SELECT ri.recipe_id, f.id, f.name, un.name, ri.quantity, 1
-       FROM recipe_ingredients ri JOIN foods f ON f.id = ri.food_id JOIN units un ON un.id = f.unit_id
+    `SELECT ri.recipe_id, f.id AS food_id, f.name AS food_name, un.name AS unit_name, ri.quantity
+       FROM recipe_ingredients ri
+       JOIN foods f ON f.id = ri.food_id
+       JOIN units un ON un.id = f.unit_id
       WHERE ri.group_id = $1 AND ri.recipe_id = ANY($2::bigint[])
-     ORDER BY 1, ord, food_name`,
+      ORDER BY 1, food_name`,
     [groupId, recipeIds],
   );
   for (const r of rows) {

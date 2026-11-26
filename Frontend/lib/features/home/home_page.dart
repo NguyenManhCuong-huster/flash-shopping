@@ -10,7 +10,7 @@ import '../auth/session_service.dart';
 import '../shopping/shopping_service.dart';
 import '../ai/ai.dart';
 import '../food/food.dart';
-import '../meal/meal_recipe.dart';
+import '../meal/meal_plan.dart';
 import '../shopping/shopping.dart';
 import '../user/user.dart';
 import '../ai/ai_chat_page.dart';
@@ -22,8 +22,6 @@ import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/badge_widget.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
-import '../../core/widgets/buttons/primary_button.dart';
-import '../../core/widgets/empty_state_widget.dart';
 import '../../core/widgets/stat_card.dart';
 import '../../core/widgets/widgets_common.dart';
 import 'home_view_model.dart';
@@ -56,7 +54,12 @@ class _HomeView extends StatelessWidget {
     final unread = context.watch<InsightService>().unread;
     final user = session.user;
     final suggestions = MockData.getAiSuggestions();
-    final todayMeals = MockData.getMealPlansByDate(DateTime.now());
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
+    final mealPlans = MockData.getMealPlansByDate(today);
     final shoppingItems = MockData.getPendingShoppingItems();
     // final user = MockData.getCurrentUser();
     return Scaffold(
@@ -80,7 +83,7 @@ class _HomeView extends StatelessWidget {
               _buildAiSuggestionsSection(vm, suggestions),
               // _buildExpiringFoodsSection(),
               const SizedBox(height: 16),
-              _buildTodayMealsSection(vm, todayMeals),
+              _buildTodayMealsSection(vm, mealPlans),
               const SizedBox(height: 16),
               _buildShoppingItemsSection(vm, shoppingItems),
             ],
@@ -193,13 +196,13 @@ class _HomeView extends StatelessWidget {
                     Icon(
                       LucideIcons.alertTriangle,
                       size: 16,
-                      color: AppColor.amber500,
+                      color: AppColor.secondary,
                     ),
                     const SizedBox(width: 4),
                     const Text(
                       'Lưu ý tủ lạnh',
                       style: TextStyle(
-                        color: AppColor.amber500,
+                        color: AppColor.secondary,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -220,7 +223,7 @@ class _HomeView extends StatelessWidget {
                     Text(
                       MockData.getFridgeItemsExpiringSoon().length.toString(),
                       style: const TextStyle(
-                        color: AppColor.amber500,
+                        color: AppColor.secondary,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -240,11 +243,11 @@ class _HomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          PrimaryButton(
-            saving: false,
+          OutlineButton(
             onPressed: () => onNavigate(2),
-            backgroundColor: AppColor.amber500,
+            backgroundColor: AppColor.secondary,
             label: 'Xem ngay',
+            labelColor: AppColor.white,
             icon: LucideIcons.arrowRight,
           ),
         ],
@@ -371,7 +374,8 @@ class _HomeView extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlineButton(
-                  onPressed: () => runAction(context, () => vm.dismiss(suggestion)),
+                  onPressed: () =>
+                      runAction(context, () => vm.dismiss(suggestion)),
                   backgroundColor: AppColor.red50,
                   label: 'Bỏ qua',
                   labelColor: AppColor.red500,
@@ -405,33 +409,30 @@ class _HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildTodayMealsSection(HomeViewModel vm, List<MealPlan> todayMeals) {
-    final List<MealPlan> todayMeals = MockData.getMealPlansByDate(
-      DateTime.now(),
-    );
+  Widget _buildTodayMealsSection(HomeViewModel vm, List<MealPlan> mealPlans) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle('Bữa ăn hôm nay', onPress: () => onNavigate(3)),
+          SectionTitle('Thực đơn hôm nay', onPress: () => onNavigate(3)),
           const SizedBox(height: 8),
           AsyncSection(
             loading: vm.loading,
             error: vm.loadError,
-            isEmpty: todayMeals.isEmpty,
+            isEmpty: mealPlans.isEmpty,
             onRetry: () => vm.load(),
-            emptyText: 'Bạn chưa lên kế hoạch bữa ăn hôm nay.',
+            emptyText: 'Bạn chưa lên kế hoạch thực đơn hôm nay.',
             child: ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               scrollDirection: Axis.vertical,
               separatorBuilder: (context, index) => const SizedBox(height: 8),
-              itemCount: todayMeals.length,
+              itemCount: mealPlans.length,
               itemBuilder: (context, index) {
-                final meal = todayMeals[index];
-                return _buildTodayMealItemCard(meal);
+                final mealPlan = mealPlans[index];
+                return _buildTodayMealPlanCard(mealPlan);
               },
             ),
           ),
@@ -440,44 +441,29 @@ class _HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildTodayMealItemCard(MealPlan meal) {
+  Widget _buildTodayMealPlanCard(MealPlan mealPlan) {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
         color: AppColor.white,
         border: Border.all(color: AppColor.gray200),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: AppColor.gray100,
-              borderRadius: BorderRadius.circular(8),
+          Text(
+            mealPlan.name,
+            style: TextStyle(
+              color: AppColor.gray800,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
             ),
-            child: Icon(LucideIcons.info, size: 24, color: AppColor.gray400),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  meal.name,
-                  style: TextStyle(
-                    color: AppColor.gray800,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                BadgeWidget(
-                  label: meal.mealPeriod.label,
-                  badgeColor: meal.mealPeriod.badgeColor,
-                  labelColor: meal.mealPeriod.labelColor,
-                ),
-              ],
-            ),
+          BadgeWidget(
+            label: mealPlan.mealPeriod.label,
+            badgeColor: mealPlan.mealPeriod.badgeColor,
+            labelColor: mealPlan.mealPeriod.labelColor,
           ),
         ],
       ),
@@ -533,10 +519,18 @@ class _HomeView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColor.gray100,
+              color: CategoryType.getCategoryTypeFromId(
+                item.food.category.id,
+              ).badgeColor,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(LucideIcons.info, size: 24, color: AppColor.gray400),
+            child: Icon(
+              CategoryType.getCategoryTypeFromId(item.food.category.id).icon,
+              size: 20,
+              color: CategoryType.getCategoryTypeFromId(
+                item.food.category.id,
+              ).color,
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -554,8 +548,8 @@ class _HomeView extends StatelessWidget {
                 Text(
                   '${item.quantity.toString()} ${item.food.unit.name}',
                   style: TextStyle(
-                    color: AppColor.gray500,
-                    fontSize: 14,
+                    color: AppColor.gray600,
+                    fontSize: 16,
                     fontWeight: FontWeight.w400,
                   ),
                 ),

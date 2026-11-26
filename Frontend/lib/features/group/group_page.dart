@@ -115,7 +115,7 @@ class _GroupView extends StatelessWidget {
       //           child: Icon(
       //             LucideIcons.userPlus,
       //             color: AppColor.white,
-      //             size: 24,
+      //             size: 20,
       //           ),
       //         ),
       //       )
@@ -123,7 +123,6 @@ class _GroupView extends StatelessWidget {
       body: vm.loading && group == null
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
-              bottom: false,
               child: SingleChildScrollView(
                 child: Column(
                   children: [
@@ -215,12 +214,12 @@ class _GroupView extends StatelessWidget {
           ),
           if (vm.hasGroup)
             IconButtonWidget(
-              icon: LucideIcons.edit3,
+              icon: LucideIcons.squarePen,
               onTap: () async {
                 final result = await showBaseModalBottomSheet<String>(
                   context: context,
                   title: 'Đổi tên nhóm',
-                  icon: LucideIcons.penLine,
+                  icon: LucideIcons.squarePen,
                   subtitle: 'Tên nhóm mới sẽ hiển thị với các thành viên khác.',
                   child: GroupModal(group: vm.group),
                 );
@@ -338,7 +337,7 @@ class _GroupView extends StatelessWidget {
               group.name,
               style: const TextStyle(
                 color: AppColor.white,
-                fontSize: 20,
+                fontSize: 24,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -495,7 +494,7 @@ class _GroupView extends StatelessWidget {
             'Danh sách thành viên',
             style: TextStyle(
               color: AppColor.gray800,
-              fontSize: 20,
+              fontSize: 24,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -564,7 +563,7 @@ class _GroupView extends StatelessWidget {
                     ),
                     child: const Icon(
                       LucideIcons.crown,
-                      color: AppColor.amber500,
+                      color: AppColor.secondary,
                       size: 16,
                     ),
                   ),

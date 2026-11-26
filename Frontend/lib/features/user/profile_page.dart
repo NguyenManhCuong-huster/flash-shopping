@@ -7,7 +7,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../group/account_service.dart';
 import '../auth/session_service.dart';
-import '../../core//utils/validators.dart';
+import '../../core/utils/validators.dart';
 import 'user.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/base_view_model.dart';
@@ -137,7 +137,6 @@ class _ProfileViewState extends State<_ProfileView> {
     return Scaffold(
       backgroundColor: AppColor.emerald50,
       body: SafeArea(
-        bottom: false,
         child: SingleChildScrollView(
           child: Column(
             children: [
@@ -236,7 +235,7 @@ class _ProfileViewState extends State<_ProfileView> {
               user.name,
               style: const TextStyle(
                 color: AppColor.gray800,
-                fontSize: 20,
+                fontSize: 24,
                 fontWeight: FontWeight.w600,
               ),
             ),

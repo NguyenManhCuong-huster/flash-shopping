@@ -55,7 +55,25 @@ class ErrorStateWidget extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(LucideIcons.cloudOff, size: 48, color: AppColor.red500),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColor.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColor.gray400.withValues(alpha: 0.2),
+                  blurRadius: 4,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: const Icon(
+              LucideIcons.cloudOff,
+              size: 32,
+              color: AppColor.red400,
+            ),
+          ),
           const SizedBox(height: 8),
           Text(
             message,

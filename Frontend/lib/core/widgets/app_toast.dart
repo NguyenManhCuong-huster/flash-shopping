@@ -47,7 +47,7 @@ void showToast(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: AppColor.white, size: 24),
+                Icon(icon, color: AppColor.white, size: 20),
                 const SizedBox(width: 16),
                 Flexible(
                   child: Text(

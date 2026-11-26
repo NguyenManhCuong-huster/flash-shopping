@@ -4,8 +4,8 @@ import '../food/food_service.dart';
 import '../../core/base_view_model.dart';
 
 class FridgeViewModel extends BaseViewModel {
-  FridgeViewModel(this._pantry);
-  final FoodService _pantry;
+  FridgeViewModel(this._foodService);
+  final FoodService _foodService;
 
   List<FridgeItem> items = [];
   FridgeSummary summary = const FridgeSummary();
@@ -17,7 +17,7 @@ class FridgeViewModel extends BaseViewModel {
 
   Future<void> load() => runLoad(() async {
     _page = 1;
-    final result = await _pantry.fridge(
+    final result = await _foodService.fridge(
       query: query,
       location: location,
       expiringDays: onlyExpiring ? 3 : null,
@@ -30,7 +30,7 @@ class FridgeViewModel extends BaseViewModel {
   /// Tải cuộn: 50 mục mỗi lần (NFR08).
   Future<void> loadMore() async {
     if (_page >= _totalPages || loading) return;
-    final result = await _pantry.fridge(
+    final result = await _foodService.fridge(
       query: query,
       location: location,
       expiringDays: onlyExpiring ? 3 : null,

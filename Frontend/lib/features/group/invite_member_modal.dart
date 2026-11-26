@@ -16,7 +16,7 @@ class InviteMemberModal extends StatefulWidget {
 }
 
 class _InviteMemberModalState extends State<InviteMemberModal> {
-  final _formKey = GlobalKey<FormState>();
+  final _form = GlobalKey<FormState>();
   final TextEditingController _userNameController = TextEditingController();
   List<User> _filteredUsers = [];
   User? _selectedUser = null;
@@ -42,7 +42,7 @@ class _InviteMemberModalState extends State<InviteMemberModal> {
   }
 
   void _sendInvite() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) return;
     if (_selectedUser == null) return;
 
     // Lấy thông tin user ra để sử dụng
@@ -86,7 +86,7 @@ class _InviteMemberModalState extends State<InviteMemberModal> {
   @override
   Widget build(BuildContext context) {
     return Form(
-      key: _formKey,
+      key: _form,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -192,7 +192,7 @@ class _InviteMemberModalState extends State<InviteMemberModal> {
                     child: const Text(
                       'Đã tham gia',
                       style: TextStyle(
-                        color: AppColor.amber500,
+                        color: AppColor.secondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                       ),

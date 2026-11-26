@@ -4,7 +4,7 @@ import { cleanString, ensure, isPresent, pageMeta, parsePage, toId } from '../..
 import { requireLeader, requireMember } from '../../common/permissions.js';
 import { audit } from '../../common/audit.js';
 import { removeByUrl, removeUploaded } from '../../middlewares/upload.js';
-import { FOOD_SELECT, findFoodByName, toFoodDto } from './food.repo.js';
+import { FOOD_SELECT, findFoodById, findFoodByName, mapFoodToDto } from './food.repo.js';
 
 const findCatalog = async (table, name) =>
   (await query(`SELECT id, name FROM ${table} WHERE lower(btrim(name)) = lower(btrim($1))`, [String(name)])).rows[0];
@@ -26,7 +26,15 @@ export async function listFoods(ctx, q = {}) {
   const w = where.join(' AND ');
   const total = (await query(`SELECT count(*)::int AS n FROM foods f WHERE ${w}`, params)).rows[0].n;
   const { rows } = await query(`${FOOD_SELECT} WHERE ${w} ORDER BY f.name LIMIT ${p.limit} OFFSET ${p.offset}`, params);
-  return result('00146', { foods: rows.map(toFoodDto), ...pageMeta(p, total) });
+  return result('00146', { foods: rows.map(mapFoodToDto), ...pageMeta(p, total) });
+}
+
+/** GET food/{id} - Thông tin chi tiết thực phẩm. */
+export async function getFood(ctx, id) {
+  const groupId = requireMember(ctx, '00096');
+  const food = await findFoodById(null, groupId, id);
+  ensure(food, '00167');
+  return result('00161', { food: mapFoodToDto(food) });
 }
 
 /** POST food/ (multipart) - Thành viên nhóm tạo thực phẩm. */
@@ -52,7 +60,7 @@ export async function createFood(ctx, body = {}, file = null, imageUrl = null) {
       return rows[0].id;
     });
     const food = (await query(`${FOOD_SELECT} WHERE f.id = $1`, [id])).rows[0];
-    return result('00160', { food: toFoodDto(food) });
+    return result('00160', { food: mapFoodToDto(food) });
   } catch (err) {
     removeUploaded(file);
     if (err.code === '23505') throw new AppError('00151');
@@ -105,7 +113,7 @@ export async function updateFood(ctx, body = {}, file = null, imageUrl = null) {
     });
     if (file && food.image_url) removeByUrl(food.image_url);
     const updated = (await query(`${FOOD_SELECT} WHERE f.id = $1`, [food.id])).rows[0];
-    return result('00168', { food: toFoodDto(updated) });
+    return result('00168', { food: mapFoodToDto(updated) });
   } catch (err) {
     removeUploaded(file);
     if (err.code === '23505') throw new AppError('00151');

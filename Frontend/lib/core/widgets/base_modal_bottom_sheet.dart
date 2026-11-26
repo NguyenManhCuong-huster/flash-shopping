@@ -8,7 +8,7 @@ class BaseModalBottomSheet extends StatelessWidget {
   final String? subtitle;
   final Widget child;
   final double? maxHeightFactor;
-  final EdgeInsetsGeometry padding;
+  final bool isScrollable;
   const BaseModalBottomSheet({
     super.key,
     required this.title,
@@ -16,7 +16,7 @@ class BaseModalBottomSheet extends StatelessWidget {
     this.subtitle,
     required this.child,
     this.maxHeightFactor = 0.8,
-    this.padding = const EdgeInsets.all(16),
+    this.isScrollable = true,
   });
 
   @override
@@ -34,81 +34,85 @@ class BaseModalBottomSheet extends StatelessWidget {
             maxHeight: screenHeight * maxHeightFactor!,
           ),
           child: Container(
+            padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
               color: AppColor.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: padding,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 48,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColor.gray200,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Center(
+                  child: Container(
+                    width: 48,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColor.gray200,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: TextStyle(
-                                color: AppColor.gray800,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-
-                            if (icon != null && subtitle != null)
-                              Row(
-                                children: [
-                                  Icon(icon, color: AppColor.primary, size: 16),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    subtitle!,
-                                    style: const TextStyle(
-                                      color: AppColor.gray600,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            LucideIcons.x,
-                            color: AppColor.gray600,
-                            size: 24,
+                        Text(
+                          title,
+                          style: TextStyle(
+                            color: AppColor.gray800,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
                           ),
-                          onPressed: () => Navigator.pop(context),
                         ),
+                        const SizedBox(height: 4),
+
+                        if (icon != null && subtitle != null)
+                          Row(
+                            children: [
+                              Icon(icon, color: AppColor.primary, size: 16),
+                              const SizedBox(width: 4),
+                              Text(
+                                subtitle!,
+                                style: const TextStyle(
+                                  color: AppColor.gray600,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
-                    const Divider(
-                      height: 33,
-                      thickness: 1,
-                      color: AppColor.gray200,
+                    IconButton(
+                      icon: const Icon(
+                        LucideIcons.x,
+                        color: AppColor.gray600,
+                        size: 20,
+                      ),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    child,
                   ],
                 ),
-              ),
+                const Divider(
+                  height: 33,
+                  thickness: 1,
+                  color: AppColor.gray200,
+                ),
+                Expanded(
+                  child: isScrollable
+                      ? SingleChildScrollView(
+                          physics: const ClampingScrollPhysics(),
+                          child: child,
+                        )
+                      : child,
+                ),
+              ],
             ),
           ),
         ),
@@ -117,8 +121,6 @@ class BaseModalBottomSheet extends StatelessWidget {
   }
 }
 
-
-
 Future<T?> showBaseModalBottomSheet<T>({
   required BuildContext context,
   required String title,
@@ -126,6 +128,7 @@ Future<T?> showBaseModalBottomSheet<T>({
   String? subtitle,
   required Widget child,
   double maxHeightFactor = 0.8,
+  bool isScrollable = true,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -138,6 +141,7 @@ Future<T?> showBaseModalBottomSheet<T>({
         subtitle: subtitle,
         icon: icon,
         maxHeightFactor: maxHeightFactor,
+        isScrollable: isScrollable,
         child: child,
       );
     },

@@ -116,7 +116,7 @@ class SectionTitle extends StatelessWidget {
             onPressed: onPress,
             label: subtitle ?? 'Xem tất cả',
           ),
-          if (subtitle != null)
+          if (onPress == null && subtitle != null)
             Text(
               subtitle!,
               style: const TextStyle(

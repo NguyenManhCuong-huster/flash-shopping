@@ -112,13 +112,12 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
                 child: Icon(
                   LucideIcons.filePlusCorner,
                   color: AppColor.white,
-                  size: 24,
+                  size: 20,
                 ),
               ),
             )
           : null,
       body: SafeArea(
-        bottom: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 92),
           child: Column(
@@ -424,7 +423,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
                     onPressed: () {},
                     backgroundColor: AppColor.amber50,
                     label: 'Tạo phiên mới',
-                    labelColor: AppColor.amber500,
+                    labelColor: AppColor.secondary,
                     icon: LucideIcons.copyPlus,
                   ),
                 ),

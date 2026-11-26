@@ -66,6 +66,7 @@ r.put('/admin/users', admin, h((req) => Admin.updateUser(req.ctx, req.body)));
 r.get('/food/unit', auth, h(() => UnitService.list()));
 r.get('/food/category', auth, h(() => CategoryService.list()));
 r.get('/food', auth, h((req) => Food.listFoods(req.ctx, req.query)));
+r.get('/food/:foodId', auth, h((req) => Food.getFood(req.ctx, req.params.id)));
 r.post('/food', auth, imageUpload('foods'), h((req) => Food.createFood(req.ctx, req.body, req.file, publicUrl('foods', req.file))));
 r.put('/food', auth, imageUpload('foods'), h((req) => Food.updateFood(req.ctx, req.body, req.file, publicUrl('foods', req.file))));
 r.delete('/food', auth, h((req) => Food.deleteFood(req.ctx, req.body)));

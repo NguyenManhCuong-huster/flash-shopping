@@ -4,6 +4,7 @@ import 'ai.dart';
 import '../../core/model_common.dart';
 import '../notifications/misc.dart';
 import '../user/user.dart';
+import '../food/food.dart';
 import '../notifications/misc_repository.dart';
 
 /// UC11 - Quản trị hệ thống (chỉ tài khoản system_role = admin).

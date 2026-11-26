@@ -1,32 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import './meal_service.dart';
-import './meal_recipe.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/base_view_model.dart';
-import '../../core/utils/format.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/badge_widget.dart';
 import '../../core/widgets/widgets_common.dart';
 import 'recipe_detail_page.dart';
-
-class SuggestionsViewModel extends BaseViewModel {
-  SuggestionsViewModel(this._meals);
-  final MealService _meals;
-
-  List<RecipeSuggestion> items = [];
-  bool onlyCookable = false;
-
-  Future<void> load() => runLoad(
-    () async => items = await _meals.suggestions(onlyCookable: onlyCookable),
-  );
-
-  void toggle() {
-    onlyCookable = !onlyCookable;
-    load();
-  }
-}
+import 'recipe_service.dart';
+import 'recipe_view_model.dart';
 
 /// UC09 - Gợi ý món ăn: phân tích tủ lạnh, ưu tiên món nấu được ngay và dùng đồ sắp hết hạn, hiển thị phần thiếu.
 class SuggestionsPage extends StatelessWidget {
@@ -34,7 +15,7 @@ class SuggestionsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => SuggestionsViewModel(c.read<MealService>())..load(),
+    create: (c) => SuggestionsViewModel(c.read<RecipeService>())..load(),
     child: const _View(),
   );
 }
@@ -72,7 +53,7 @@ class _View extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => pushPage(
                         context,
-                        RecipeDetailPage(recipeId: s.recipe.id),
+                        RecipeDetailPage(recipe: s.recipe),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(16),
@@ -113,14 +94,14 @@ class _View extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (s.missing.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text(
-                                  'Còn thiếu: ${s.missing.map((m) => m.requiredQty == null ? m.food.name : '${m.food.name} ${FormatUtils.formatQuantityUnit(m.missing, m.food.unit)}').join(', ')}',
-                                  style: const TextStyle(color: AppColor.muted),
-                                ),
-                              ),
+                            // if (s.missing.isNotEmpty)
+                            //   Padding(
+                            //     padding: const EdgeInsets.only(top: 6),
+                            //     child: Text(
+                            //       'Còn thiếu: ${s.missing.map((m) => m.requiredQuantity == null ? m.food.name : '${m.food.name} ${FormatUtils.formatQuantityUnit(m.missing, m.food.unit)}').join(', ')}',
+                            //       style: const TextStyle(color: AppColor.muted),
+                            //     ),
+                            //   ),
                           ],
                         ),
                       ),

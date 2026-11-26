@@ -135,7 +135,7 @@ class _AddPurchasedItemToFridgeModalState
                       widget.food.name,
                       style: const TextStyle(
                         color: AppColor.primary,
-                        fontSize: 20,
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -156,8 +156,8 @@ class _AddPurchasedItemToFridgeModalState
                     Text(
                       '${widget.quantity} ${widget.food.unit.name}',
                       style: const TextStyle(
-                        color: AppColor.amber500,
-                        fontSize: 20,
+                        color: AppColor.secondary,
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -263,7 +263,7 @@ class _AddPurchasedItemToFridgeModalState
             Icon(
               location.icon,
               color: isSelected ? AppColor.emerald500 : AppColor.gray600,
-              size: 24,
+              size: 20,
             ),
             const SizedBox(height: 4),
             Text(

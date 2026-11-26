@@ -8,7 +8,7 @@ export const FOOD_SELECT = `
     JOIN categories c ON c.id = f.category_id
     JOIN units un ON un.id = f.unit_id`;
 
-export const toFoodDto = (r) =>
+export const mapFoodToDto = (r) =>
   r && {
     id: r.id,
     name: r.name,

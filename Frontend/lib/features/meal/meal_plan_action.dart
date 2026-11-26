@@ -1,7 +1,7 @@
 import '../../core/widgets/buttons/outline_button.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import 'meal_recipe.dart';
+import 'meal_plan.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/badge_widget.dart';
@@ -21,7 +21,6 @@ class _MealPlanActionState extends State<MealPlanAction> {
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Row(
@@ -43,7 +42,7 @@ class _MealPlanActionState extends State<MealPlanAction> {
                   widget.meal.name,
                   style: const TextStyle(
                     color: AppColor.primary,
-                    fontSize: 20,
+                    fontSize: 24,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
