@@ -6,14 +6,12 @@ class PrimaryButton extends StatelessWidget {
     super.key,
     required this.saving,
     required this.onPressed,
-    this.backgroundColor,
     this.label = 'Lưu',
     this.icon,
   });
 
   final bool saving;
   final VoidCallback? onPressed;
-  final Color? backgroundColor;
   final String label;
   final IconData? icon;
 
@@ -24,8 +22,8 @@ class PrimaryButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: saving
-            ? backgroundColor?.withValues(alpha: 0.5)
-            : backgroundColor ?? AppColor.primary,
+            ? AppColor.primary.withValues(alpha: 0.5)
+            : AppColor.primary,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Center(

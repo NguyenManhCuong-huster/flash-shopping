@@ -35,7 +35,7 @@ class _IconButtonWidgetState extends State<IconButtonWidget> {
             child: Icon(
               widget.icon,
               color: AppColor.primary,
-              size: 24,
+              size: 20,
             ),
           ),
         ),

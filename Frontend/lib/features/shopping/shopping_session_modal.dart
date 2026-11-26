@@ -246,7 +246,7 @@ class _ShoppingSessionFormState extends State<_ShoppingSessionForm> {
               const Icon(
                 LucideIcons.check,
                 color: AppColor.emerald500,
-                size: 24,
+                size: 20,
               ),
             ],
           ],

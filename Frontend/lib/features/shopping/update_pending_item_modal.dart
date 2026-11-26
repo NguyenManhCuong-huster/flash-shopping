@@ -123,7 +123,7 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
                     widget.shoppingItem.food.name,
                     style: const TextStyle(
                       color: AppColor.primary,
-                      fontSize: 20,
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -144,8 +144,8 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
                   Text(
                     '${widget.shoppingItem.quantity} ${widget.shoppingItem.food.unit.name}',
                     style: const TextStyle(
-                      color: AppColor.amber500,
-                      fontSize: 20,
+                      color: AppColor.secondary,
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

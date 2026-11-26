@@ -4,6 +4,7 @@ import '../ai/ai.dart';
 import '../../core/model_common.dart';
 import 'misc.dart';
 import '../user/user.dart';
+import '../food/food.dart';
 import '../../core/api_client.dart';
 
 /// UC06 thông báo + UC10 thống kê.

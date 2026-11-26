@@ -105,13 +105,12 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                 child: Icon(
                   LucideIcons.filePlusCorner,
                   color: AppColor.white,
-                  size: 24,
+                  size: 20,
                 ),
               ),
             )
           : null,
       body: SafeArea(
-        bottom: false,
         child: SingleChildScrollView(
           child: Column(
             children: [
@@ -262,7 +261,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                     session?.name ?? 'Danh sách không tên',
                     style: const TextStyle(
                       color: AppColor.gray800,
-                      fontSize: 20,
+                      fontSize: 24,
                       fontWeight: FontWeight.w600,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -523,7 +522,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                   color: item.status == ShoppingStatus.bought
                       ? AppColor.primary
                       : AppColor.gray500,
-                  size: 24,
+                  size: 20,
                 ),
               ),
             ),
@@ -583,7 +582,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                     await showBaseModalBottomSheet(
                       context: context,
                       title: 'Cập nhật mặt hàng',
-                      icon: LucideIcons.edit,
+                      icon: LucideIcons.squarePen,
                       subtitle:
                           'Cập nhật thông tin mặt hàng trong phiên mua sắm',
                       child: UpdatePendingItemModal(
@@ -621,7 +620,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
               child: Icon(
                 LucideIcons.moreVertical,
                 color: AppColor.gray500,
-                size: 24,
+                size: 20,
               ),
             ),
           ),

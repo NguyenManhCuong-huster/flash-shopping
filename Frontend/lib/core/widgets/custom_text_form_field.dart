@@ -14,9 +14,11 @@ class CustomTextFormField extends StatelessWidget {
   final VoidCallback? onTap;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onFieldSubmitted;
+  final IconData? prefixIcon;
+  final String? prefixText;
   final IconData? suffixIcon;
   final VoidCallback? suffixIconOnTap;
-  final IconData? prefixIcon;
+  final String? suffixText;
   final int maxLines;
   final FocusNode? focusNode;
   final bool obscureText;
@@ -42,9 +44,11 @@ class CustomTextFormField extends StatelessWidget {
     this.onTap,
     this.onChanged,
     this.onFieldSubmitted,
+    this.prefixIcon,
+    this.prefixText,
     this.suffixIcon,
     this.suffixIconOnTap,
-    this.prefixIcon,
+    this.suffixText,
     this.maxLines = 1,
     this.focusNode,
     this.obscureText = false,
@@ -123,6 +127,7 @@ class CustomTextFormField extends StatelessWidget {
             prefixIcon: prefixIcon != null
                 ? Icon(prefixIcon, color: AppColor.gray600, size: 16)
                 : null,
+            prefixText: prefixText,
             suffixIcon: suffixIcon != null
                 ? (suffixIconOnTap != null
                       ? IconButton(
@@ -135,6 +140,7 @@ class CustomTextFormField extends StatelessWidget {
                         )
                       : Icon(suffixIcon, color: AppColor.gray600, size: 16))
                 : null,
+              suffixText: suffixText,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(

@@ -1,21 +1,20 @@
+import 'package:di_cho_tien_loi/core/widgets/info_row.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import './meal_service.dart';
 import '../auth/session_service.dart';
-import './meal_recipe.dart';
-import 'recipe_detail_page.dart';
+import 'meal_plan.dart';
+import 'meal_plan_detail_page.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/mock_data.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
+import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
-import '../../core/widgets/confirm_dialog.dart';
-import 'ingredients_page.dart';
 import 'create_meal_plan_modal.dart';
-import 'meal_plan_action.dart';
 import 'meal_plan_view_model.dart';
 
 class MealPlanPage extends StatelessWidget {
@@ -70,13 +69,12 @@ class _MealView extends StatelessWidget {
                 child: Icon(
                   LucideIcons.filePlusCorner,
                   color: AppColor.white,
-                  size: 24,
+                  size: 20,
                 ),
               ),
             )
           : null,
       body: SafeArea(
-        bottom: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 92),
           child: Column(
@@ -87,7 +85,7 @@ class _MealView extends StatelessWidget {
               const SizedBox(height: 16),
               _buildWeeklyDateSelector(vm),
               const SizedBox(height: 16),
-              _buildDailyMealSection(context, vm, mealPlans),
+              _buildMealPlansSection(context, vm, mealPlans),
             ],
           ),
         ),
@@ -106,23 +104,23 @@ class _MealView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Text(
-            'Quản lý bữa ăn',
+            'Quản lý thực đơn',
             style: TextStyle(
               color: AppColor.primary,
               fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
-          if (mealPlans.isNotEmpty)
-            IconButtonWidget(
-              icon: LucideIcons.listTodo,
-              onTap: mealPlans.isEmpty
-                  ? null
-                  : () => pushPage(
-                      context,
-                      IngredientsPage(day: vm.selectedDate),
-                    ),
-            ),
+          // if (mealPlans.isNotEmpty)
+          //   IconButtonWidget(
+          //     icon: LucideIcons.listTodo,
+          //     onTap: mealPlans.isEmpty
+          //         ? null
+          //         : () => pushPage(
+          //             context,
+          //             IngredientsPage(day: vm.selectedDate),
+          //           ),
+          //   ),
         ],
       ),
     );
@@ -164,14 +162,15 @@ class _MealView extends StatelessWidget {
               crossAxisCount: vm.days.length,
               crossAxisSpacing: 8,
               mainAxisSpacing: 0,
-              childAspectRatio: 0.8,
+              childAspectRatio: 0.75,
             ),
             itemCount: vm.days.length,
             itemBuilder: (context, index) {
               final day = vm.days[index];
               final isSelected = day == vm.selectedDate;
               final isToday = day == FormatUtils.dateOnly(DateTime.now());
-              final hasPlan = vm.plansOf(day).isNotEmpty;
+              final hasPlan = MockData.getMealPlansByDate(day).isNotEmpty;
+              // final hasPlan = vm.plansOf(day).isNotEmpty;
               return GestureDetector(
                 onTap: () => vm.select(day),
                 child: Container(
@@ -195,28 +194,29 @@ class _MealView extends StatelessWidget {
                       Text(
                         FormatUtils.formatWeekday(day),
                         style: TextStyle(
-                          fontSize: 11,
                           color: isSelected ? AppColor.white : AppColor.gray600,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       Text(
                         '${day.day}',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
                           color: isSelected ? AppColor.white : AppColor.gray800,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      if (hasPlan)
-                        Container(
-                          width: 4,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColor.white
-                                : AppColor.primary,
-                            shape: BoxShape.circle,
-                          ),
+                      Container(
+                        width: 4,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: hasPlan
+                              ? (isSelected ? AppColor.white : AppColor.primary)
+                              : AppColor.transparent,
+                          shape: BoxShape.circle,
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -228,7 +228,7 @@ class _MealView extends StatelessWidget {
     );
   }
 
-  Widget _buildDailyMealSection(
+  Widget _buildMealPlansSection(
     BuildContext context,
     MealPlanViewModel vm,
     List<MealPlan> mealPlans,
@@ -251,7 +251,7 @@ class _MealView extends StatelessWidget {
                   .where((meal) => meal.mealPeriod == period)
                   .isEmpty,
               onRetry: vm.load,
-              emptyText: 'Không có món ăn nào được lập kế hoạch cho bữa này.',
+              emptyText: 'Không có thực đơn nào được lập kế hoạch cho bữa này.',
               child: Column(
                 children: mealPlans
                     .where((meal) => meal.mealPeriod == period)
@@ -279,112 +279,45 @@ class _MealView extends StatelessWidget {
     BuildContext context,
     MealPlanViewModel vm,
   ) {
-    return GestureDetector(
-      onTap: () async {
-        final action = await showBaseModalBottomSheet<String>(
-          context: context,
-          title: 'Thông tin bữa ăn',
-          icon: LucideIcons.calendar,
-          subtitle: 'Ngày áp dụng: ${FormatUtils.formatDate(meal.date)}',
-          child: MealPlanAction(meal: meal, isLeader: isLeader),
-        );
-
-        if (!context.mounted) return;
-
-        switch (action) {
-          case 'check_ingredients':
-            await pushPage(context, IngredientsPage(plan: meal));
-
-          case 'view_recipe':
-            if (meal.recipeId != null) {
-              await pushPage(
-                context,
-                RecipeDetailPage(recipeId: meal.recipeId!),
-              );
-            }
-
-          case 'delete':
-            if (await confirmDialog(
-                  context: context,
-                  icon: LucideIcons.trash2,
-                  title: 'Xóa bữa ăn',
-                  message:
-                      'Xóa ${meal.name} khỏi ${meal.mealPeriod.label.toLowerCase()}?',
-                ) &&
-                context.mounted) {
-              await runAction(
-                context,
-                () => vm.delete(meal),
-                success: 'Đã xóa',
-              );
-            }
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: AppColor.white,
-          border: Border.all(color: AppColor.gray200),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: AppColor.gray400.withValues(alpha: 0.2),
-              blurRadius: 4,
-              offset: const Offset(0, 4),
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppColor.white,
+        border: Border.all(color: AppColor.gray200),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.gray400.withValues(alpha: 0.2),
+            blurRadius: 4,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            meal.name,
+            style: const TextStyle(
+              color: AppColor.gray800,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColor.amber100,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    LucideIcons.utensils,
-                    color: AppColor.amber500,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        meal.name,
-                        style: const TextStyle(
-                          color: AppColor.gray800,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        'Nguyên liệu chính: ${meal.food.name}',
-                        style: const TextStyle(
-                          color: AppColor.gray600,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  LucideIcons.moreVertical,
-                  color: AppColor.gray600,
-                  size: 24,
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+          const Divider(height: 17, thickness: 1, color: AppColor.gray200),
+          InfoRow(label: 'Thời gian nấu', value: '45 phút'),
+          const SizedBox(height: 8),
+          InfoRow(label: 'Khẩu phần', value: '4 người'),
+          const SizedBox(height: 8),
+          OutlineButton(
+            onPressed: () async {
+              await pushPage(context, MealPlanDetailPage(mealPlan: meal));
+            },
+            backgroundColor: AppColor.amber50,
+            label: 'Xem chi tiết',
+            labelColor: AppColor.amber500,
+          ),
+        ],
       ),
     );
   }

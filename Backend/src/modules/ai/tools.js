@@ -56,10 +56,11 @@ const cShoppingSession = (ss) => ({
 });
 const cPlan = (p) => ({ date: p.date, meal: p.mealName, food: p.food.name, recipe: p.recipe?.name ?? null });
 const cRecipe = (r) => ({
-  name: r.name, description: r.description, mainFood: r.food.name,
-  ingredients: (r.ingredients ?? []).map((i) => ({ food: i.food.name, quantity: i.quantity, unit: i.food.unit })),
+
+  name: r.name, description: r.description,
+  ingredients: (r.ingredients ?? []).map((i) => ({ food: i.foodName, quantity: i.quantity, unit: i.unit })),
+  steps: (r.steps ?? []).map((s) => ({ stepNumber: s.stepNumber, title: s.title, description: s.description })),
 });
-const stripHtml = (h) => String(h ?? '').replace(/<\/(p|li|h\d)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim();
 
 // ---------- Tra cứu theo tên trong phạm vi nhóm của người dùng ----------
 async function recipeIdByName(ctx, name) {
@@ -209,7 +210,7 @@ const TOOLS = [
     description: 'Nội dung đầy đủ (cách nấu) của một công thức theo tên.',
     schema: obj({ recipeName: str() }, ['recipeName']),
     run: async (ctx, a) => Recipe.getRecipe(ctx, await recipeIdByName(ctx, a.recipeName)),
-    compact: (d) => ({ ...cRecipe(d.recipe), instructions: stripHtml(d.recipe.htmlContent).slice(0, 4000) }),
+    compact: (d) => ({ ...cRecipe(d.recipe), instructions: instructionsFromSteps(d.recipe.steps).slice(0, 4000) }),
     summary: (a) => `Xem công thức "${a.recipeName}"`,
   },
   {
@@ -303,13 +304,14 @@ const TOOLS = [
   },
   {
     name: 'create_recipe', risk: 'write', requires: 'member',
-    description: 'Lưu công thức: nguyên liệu chính (foodName), tên, mô tả, cách làm (HTML đơn giản, mỗi bước một <p>) và nguyên liệu phụ.',
+    description: 'Lưu công thức: tên, mô tả, danh sách bước làm và nguyên liệu phụ.',
     schema: obj(
       {
-        foodName: str(), name: str(), description: str(2000), htmlContent: str(20000),
-        ingredients: { type: 'array', maxItems: 30, items: obj({ foodName: str(), quantity: qty }, ['foodName']) },
+        name: str(), description: str(2000),
+        steps: { type: 'array', minItems: 1, maxItems: 50, items: obj({ stepNumber: { type: 'integer', minimum: 1 }, title: str(150), description: str(2000) }, ['stepNumber', 'title', 'description']) },
+        ingredients: { type: 'array', maxItems: 30, items: obj({ foodId: { type: 'integer', minimum: 1 }, quantity: qty }, ['foodId']) },
       },
-      ['foodName', 'name', 'description', 'htmlContent'],
+      ['name', 'description', 'steps'],
     ),
     run: (ctx, a) => Recipe.createRecipe(ctx, a),
     compact: (d) => cRecipe(d.recipe),
@@ -318,7 +320,7 @@ const TOOLS = [
   {
     name: 'update_recipe', risk: 'write', requires: 'member',
     description: 'Sửa công thức (người tạo hoặc trưởng nhóm).',
-    schema: obj({ recipeId: id(), newName: str(), newDescription: str(2000), newHtmlContent: str(20000), newFoodName: str() }, ['recipeId']),
+    schema: obj({ recipeId: id(), newName: str(), newDescription: str(2000), newSteps: { type: 'array', minItems: 1, maxItems: 50, items: obj({ stepNumber: { type: 'integer', minimum: 1 }, title: str(150), description: str(2000) }, ['stepNumber', 'title', 'description']) }, newIngredients: { type: 'array', maxItems: 30, items: obj({ foodId: { type: 'integer', minimum: 1 }, quantity: qty }, ['foodId']) } }, ['recipeId']),
     run: (ctx, a) => Recipe.updateRecipe(ctx, a),
     compact: (d) => cRecipe(d.recipe),
     summary: (a) => `Sửa công thức #${a.recipeId}`,

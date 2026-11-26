@@ -40,7 +40,7 @@ class NavBar extends StatelessWidget {
                 child: _buildNavItem(LucideIcons.refrigerator, 'Tủ lạnh', 2),
               ),
               Expanded(
-                child: _buildNavItem(LucideIcons.utensils, 'Bữa ăn', 3),
+                child: _buildNavItem(LucideIcons.utensils, 'Thực đơn', 3),
               ),
               Expanded(
                 child: _buildNavItem(LucideIcons.settings, 'Cài đặt', 4),
@@ -60,7 +60,7 @@ class NavBar extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColor.emerald100 : AppColor.transparent,
+          color: isSelected ? AppColor.emerald100.withValues(alpha: 0.8) : AppColor.transparent,
           borderRadius: BorderRadius.circular(30),
         ),
         child: Column(
@@ -68,8 +68,8 @@ class NavBar extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: isSelected ? AppColor.primary : AppColor.gray400,
               size: 24,
+              color: isSelected ? AppColor.primary : AppColor.gray500,
             ),
             Text(
               label,

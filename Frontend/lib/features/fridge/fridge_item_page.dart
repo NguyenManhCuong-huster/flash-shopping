@@ -85,7 +85,7 @@ class _FridgeItemView extends StatelessWidget {
       //                 Text(
       //                   item.food.name,
       //                   style: const TextStyle(
-      //                     fontSize: 20,
+      //                     fontSize: 24,
       //                     fontWeight: FontWeight.bold,
       //                   ),
       //                 ),
@@ -173,7 +173,7 @@ class _FridgeItemView extends StatelessWidget {
           const SizedBox(width: 16),
           if (fridgeItem != null) ...[
             IconButtonWidget(
-              icon: LucideIcons.edit,
+              icon: LucideIcons.squarePen,
               onTap: () async {
                 await showBaseModalBottomSheet(
                   context: context,
@@ -249,7 +249,7 @@ class _FridgeItemView extends StatelessWidget {
                         child: Icon(
                           CategoryType.getCategoryTypeFromId(fridgeItem.food.category.id).icon,
                           color: CategoryType.getCategoryTypeFromId(fridgeItem.food.category.id).color,
-                          size: 24,
+                          size: 20,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -265,7 +265,7 @@ class _FridgeItemView extends StatelessWidget {
                                   fridgeItem.food.name,
                                   style: const TextStyle(
                                     color: AppColor.gray800,
-                                    fontSize: 20,
+                                    fontSize: 24,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

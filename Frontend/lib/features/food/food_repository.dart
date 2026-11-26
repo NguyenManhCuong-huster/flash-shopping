@@ -19,6 +19,10 @@ class FoodRepository {
     final r = await _api.get('/food', query: {'q': q, 'categoryId': categoryId, 'page': page, 'limit': 50});
     return Paged.fromJson(r.map, 'foods', Food.fromJson);
   }
+  Future<Food> food(int id) async {
+    final r = await _api.get('/food/$id');
+    return Food.fromJson(asJson(r.map['food']));
+  }
 
   Future<Food> createFood({required String name, required String category, required String unit, File? image}) async {
     final r = await _api.multipart('POST', '/food', {'name': name, 'foodCategoryName': category, 'unitName': unit}, image);

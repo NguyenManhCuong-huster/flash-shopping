@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'meal_service.dart';
-import 'meal_recipe.dart';
+import 'meal_plan.dart';
+import '../recipe/recipe.dart';
+import '../recipe/recipe_service.dart';
 import '../../core/api_client.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/utils/app_colors.dart';
@@ -20,7 +22,7 @@ class CreateMealPlanModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => CreateMealPlanModalViewModel(c.read<MealService>())..load(),
+    create: (c) => CreateMealPlanModalViewModel(c.read<MealService>(), c.read<RecipeService>())..loadRecipes(),
     child: _MealPlanForm(date: date),
   );
 }
@@ -200,7 +202,7 @@ class _MealPlanFormState extends State<_MealPlanForm> {
                 style: const TextStyle(color: AppColor.red500),
               ),
               const SizedBox(height: 8),
-              OutlineButton(onPressed: vm.load, label: 'Thử lại'),
+              OutlineButton(onPressed: vm.loadRecipes, label: 'Thử lại'),
             ],
           )
         else if (recipes.isEmpty)
@@ -271,7 +273,7 @@ class _MealPlanFormState extends State<_MealPlanForm> {
             Icon(
               isSelected ? LucideIcons.circleCheck : LucideIcons.circle,
               color: isSelected ? AppColor.primary : AppColor.gray400,
-              size: 24,
+              size: 20,
             ),
           ],
         ),

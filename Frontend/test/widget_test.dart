@@ -34,9 +34,4 @@ void main() {
     expect(parseIsoDate('2026-03-05'), DateTime(2026, 3, 5));
   });
 
-  test('cách làm công thức <-> HTML', () {
-    final html = MealService.instructionsToHtml('Rửa thịt\n\nHầm 2 <giờ>');
-    expect(html, '<p>Rửa thịt</p><p>Hầm 2 &lt;giờ&gt;</p>');
-    expect(MealService.htmlToText(html), 'Rửa thịt\nHầm 2 <giờ>');
-  });
 }

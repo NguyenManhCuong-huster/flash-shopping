@@ -16,4 +16,6 @@ export const recipeCodes = {
     '00536': [200, 'Đã thêm nguyên liệu còn thiếu vào danh sách mua sắm'],
     '00537': [200, 'Không có nguyên liệu nào còn thiếu'],
     '00538': [404, 'Công thức không tồn tại trong nhóm'],
+
+    '00539': [400, 'Danh sách bước làm không hợp lệ.'],
 };

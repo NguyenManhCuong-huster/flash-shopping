@@ -7,8 +7,8 @@ import '../admin/admin_page.dart';
 import '../ai/ai_conversations_page.dart';
 import '../food/foods_page.dart';
 import '../group/group_page.dart';
-import '../meal/recipes_page.dart';
-import '../meal/suggestions_page.dart';
+import '../recipe/recipes_lists_page.dart';
+import '../recipe/recipe_suggestions_page.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/confirm_dialog.dart';
@@ -32,7 +32,6 @@ class SettingPage extends StatelessWidget {
       backgroundColor: AppColor.transparent,
       extendBody: true,
       body: SafeArea(
-        bottom: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 92),
           child: Column(
@@ -59,34 +58,6 @@ class SettingPage extends StatelessWidget {
               ],
               const SizedBox(height: 16),
               _buildLogoutButton(context, session),
-              // Container(
-              //   margin: const EdgeInsets.symmetric(horizontal: 16),
-              //   child: Column(
-              //     children: [
-              //       const Divider(
-              //         height: 33,
-              //         thickness: 1,
-              //         color: AppColor.gray200,
-              //       ),
-              //       OutlineButton(
-              //         onPressed: () async {
-              //           if (await confirmDialog(
-              //             context: context,
-              //             icon: LucideIcons.logOut,
-              //             title: 'Đăng xuất',
-              //             message: 'Bạn muốn đăng xuất khỏi thiết bị này?',
-              //             confirmText: 'Đăng xuất',
-              //           )) {
-              //             await session.logout();
-              //           }
-              //         },
-              //         backgroundColor: AppColor.red500,
-              //         label: 'Đăng xuất',
-              //         labelColor: AppColor.white,
-              //       ),
-              //     ],
-              //   ),
-              // ),
             ],
           ),
         ),
@@ -114,7 +85,7 @@ class SettingPage extends StatelessWidget {
       child: GestureDetector(
         onTap: () => pushPage(context, const ProfilePage()),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: AppColor.white,
             border: Border.all(color: AppColor.gray200),
@@ -166,9 +137,9 @@ class SettingPage extends StatelessWidget {
                 ),
               ),
               const Icon(
-                LucideIcons.penLine,
+                LucideIcons.squarePen,
                 color: AppColor.gray400,
-                size: 24,
+                size: 20,
               ),
             ],
           ),
@@ -193,7 +164,7 @@ class SettingPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppColor.white,
               border: Border.all(color: AppColor.gray200),
@@ -260,7 +231,7 @@ class SettingPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppColor.white,
               border: Border.all(color: AppColor.gray200),
@@ -327,7 +298,7 @@ class SettingPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppColor.white,
               border: Border.all(color: AppColor.gray200),
@@ -373,29 +344,37 @@ class SettingPage extends StatelessWidget {
     String title,
     Widget page,
   ) {
-    return Row(
-      children: [
-        Icon(icon, size: 24, color: AppColor.emerald500),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              color: AppColor.gray800,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => pushPage(context, page),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColor.amber50,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 20, color: AppColor.amber500),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                color: AppColor.gray800,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
-        ),
-        IconButton(
-          icon: Icon(
+          const Icon(
             LucideIcons.chevronRight,
-            size: 24,
-            color: AppColor.gray400,
+            size: 20,
+            color: AppColor.gray500,
           ),
-          onPressed: () => pushPage(context, page),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
