@@ -34,10 +34,10 @@ class AuthRepository {
     final r = await _api.post('/user/send-password-reset-code', data: {'email': email});
     return r.map['confirmToken'] as String;
   }
-  /// Xác minh mã OTP và trả về confirmToken dùng cho bước đặt lại mật khẩu.
+  /// Xác minh mã OTP. Bước đặt lại mật khẩu dùng lại chính confirmToken của bước gửi mã.
   Future<String> verifyPasswordResetCode(String code, String resetToken) async {
     final r = await _api.post('/user/verify-password-reset-code', data: {'code': code, 'token': resetToken});
-    return r.map['resetToken'] as String;
+    return r.message;
   }
   /// Đặt lại mật khẩu khi quên (dùng confirmToken từ gửi mã OTP).
   Future<String> resetPassword({

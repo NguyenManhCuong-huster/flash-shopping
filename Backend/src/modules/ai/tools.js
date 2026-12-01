@@ -23,6 +23,7 @@ import { listProfiles as dietProfiles } from '../diet/diet.skill.js';
  *  - Mọi công cụ gọi đúng Service của REST nên chung validation, quyền và mã phản hồi.
  *
  * risk: read | write      requires: user | member | leader (lọc gợi ý chủ động / hiển thị)
+ * Bộ v3: 20 công cụ xem + 6 công cụ tạo.
  */
 
 // ---------- JSON Schema dùng chung ----------
@@ -40,7 +41,7 @@ const location = { type: 'string', enum: ['cool', 'freezer', 'other'], descripti
 const note = { type: 'string', maxLength: 500 };
 const id = () => ({ type: 'integer', minimum: 1 });
 const ref = (description) => ({ type: 'integer', minimum: 1, description });
-const taskList = (max = 30) => ({ type: 'array', minItems: 1, maxItems: max, items: obj({ foodName: str(), quantity: qty }, ['foodName', 'quantity']) });
+const itemList = (max = 30) => ({ type: 'array', minItems: 1, maxItems: max, items: obj({ foodName: str(), quantity: qty }, ['foodName', 'quantity']) });
 
 // ---------- Rút gọn dữ liệu trả cho LLM (không id) ----------
 const cFridge = (i) => ({
@@ -48,24 +49,18 @@ const cFridge = (i) => ({
   useWithin: i.useWithin, daysLeft: i.daysLeft, status: i.status, location: i.location, note: i.note,
 });
 const cShoppingSession = (ss) => ({
-  sessionId: ss.id,
   name: ss.name,
   createdAt: ss.createdAt,
   completedAt: ss.completedAt,
   note: ss.note,
   assignedTo: ss.assignedTo?.username ?? null,
-  items: ss.items.map((t) => ({ itemId: t.id, food: t.food.name, quantity: t.quantity, unit: t.food.unit.name, status: t.status })),
+  items: ss.items.map((t) => ({ food: t.food.name, quantity: t.quantity, unit: t.food.unit.name, status: t.status })),
 });
-<<<<<<< HEAD
-const cPlan = (p) => ({ plannedAt: p.plannedAt, meal: p.mealPeriod, recipe: p.recipe?.name ?? null });
-const instructionsFromSteps = (steps = []) => steps.map((s) => `${s.stepNumber}. ${s.title}: ${s.description}`).join('\n');
-=======
 const cPlan = (p) => ({ date: p.date, meal: p.mealName, recipe: p.recipe?.name ?? null });
 /** Ghép các bước nấu thành văn bản cho AI: "1. Tiêu đề: mô tả". */
 const instructionsFromSteps = (steps = []) =>
   steps.map((s) => `${s.stepNumber}. ${s.title ? `${s.title}: ` : ''}${s.description}`).join('\n');
 
->>>>>>> 1fd313e (Backend: fix post-merge bugs, add diet skill and meal detail route)
 const cRecipe = (r) => ({
 
   name: r.name, description: r.description,
@@ -100,20 +95,42 @@ async function recipeIdByName(ctx, name) {
   return rows[0].id;
 }
 
-/** Phiên mua sắm theo tên (+ ngày nếu có). Trùng tên mà không có ngày => yêu cầu nói rõ ngày. */
+/** Phiên mua sắm theo tên (+ ngày tạo nếu có). Trùng tên mà không có ngày => yêu cầu nói rõ ngày. */
 async function sessionIdByName(ctx, name, sessionDate) {
   const groupId = requireMember(ctx, '00288');
   const { rows } = await query(
-    `SELECT id, shopping_date FROM shopping_sessions
-      WHERE group_id = $1 AND lower(btrim(name)) = lower(btrim($2)) AND ($3::date IS NULL OR shopping_date = $3::date)
-      ORDER BY shopping_date DESC, id DESC`,
-    [groupId, name, sessionDate ?? null],
+    `SELECT id, to_char(created_at AT TIME ZONE $4, 'YYYY-MM-DD') AS created_date FROM shopping_sessions
+      WHERE group_id = $1 AND lower(btrim(name)) = lower(btrim($2))
+        AND ($3::date IS NULL OR (created_at AT TIME ZONE $4)::date = $3::date)
+      ORDER BY created_at DESC, id DESC`,
+    [groupId, name, sessionDate ?? null, ctx.timezone || 'Asia/Ho_Chi_Minh'],
   );
   if (!rows.length) throw new AppError('00283', { sessionName: name, hint: 'Xem tên chính xác bằng list_shopping_sessions' });
   if (rows.length > 1 && !sessionDate) {
-    throw new AppError('00513', { sessionName: name, hint: 'Có nhiều danh sách trùng tên, hãy truyền thêm sessionDate', dates: rows.map((r) => r.shopping_date) });
+    throw new AppError('00513', { sessionName: name, hint: 'Có nhiều danh sách trùng tên, hãy truyền thêm sessionDate (ngày tạo)', dates: rows.map((r) => r.created_date) });
   }
   return rows[0].id;
+}
+
+/** Thêm từng món vào phiên; món lỗi (chưa khai báo, đã có trong phiên...) được gom vào failed thay vì hủy cả lô. */
+async function addItems(ctx, sessionId, items) {
+  let created = 0;
+  const failed = [];
+  const groupId = requireMember(ctx, '00096');
+  for (const it of items) {
+    if (!(await findFoodByName(null, groupId, it.foodName))) {
+      failed.push({ foodName: it.foodName, message: 'Thực phẩm chưa khai báo (dùng create_food trước)' });
+      continue;
+    }
+    try {
+      await Shopping.createShoppingItem(ctx, { sessionId, foodName: it.foodName, quantity: it.quantity });
+      created++;
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+      failed.push({ foodName: it.foodName, message: err.message });
+    }
+  }
+  return { created, failed };
 }
 
 const TOOLS = [
@@ -324,7 +341,7 @@ const TOOLS = [
   },
   {
     name: 'create_fridge_item', risk: 'write', requires: 'member',
-    description: 'Thêm một thực phẩm đã khai báo vào tủ lạnh. Mỗi thực phẩm chỉ có một mục; nếu đã có thì báo người dùng tự sửa số lượng trong ứng dụng.',
+    description: 'Thêm một lô thực phẩm (đã khai báo) vào tủ lạnh. Mỗi lần thêm là một lô riêng với số lượng, hạn dùng, vị trí của lô đó.',
     schema: obj({ foodName: str(), quantity: qty, useWithin, note, location }, ['foodName', 'quantity', 'useWithin']),
     run: (ctx, a) => Fridge.createItem(ctx, a),
     compact: (d) => cFridge(d.item),
@@ -332,150 +349,69 @@ const TOOLS = [
   },
   {
     name: 'create_shopping_session', risk: 'write', requires: 'leader',
-    description: 'Tạo danh sách mua sắm, có thể giao cho thành viên cùng nhóm (theo username). Chỉ trưởng nhóm.',
-    schema: obj({ name: str(), assignToUsername: str(14), note }, ['name']),
-    run: (ctx, a) => Shopping.createShoppingSession(ctx, a),
-    compact: (d) => cShoppingSession(d.session),
+    description: 'Tạo danh sách mua sắm, có thể giao cho thành viên cùng nhóm (username) và kèm luôn các món cần mua (items). Chỉ trưởng nhóm.',
+    schema: obj({ name: str(), assignToUsername: str(14), note, items: itemList() }, ['name']),
+    run: async (ctx, a) => {
+      const created = await Shopping.createShoppingSession(ctx, { name: a.name, assignToUsername: a.assignToUsername, note: a.note });
+      if (!a.items?.length) return created;
+      const { failed } = await addItems(ctx, created.data.sessionId, a.items);
+      const session = (await Shopping.getShoppingSessionById(ctx, created.data.sessionId)).data.session;
+      return { code: failed.length ? '00507' : created.code, data: { sessionId: created.data.sessionId, session, failed } };
+    },
+    compact: (d) => ({ ...cShoppingSession(d.session), failed: d.failed ?? [] }),
     refs: (d) => ({ sessionId: d.sessionId }),
-    summary: (a) => `Tạo danh sách "${a.name}"${a.assignToUsername ? ` giao cho ${a.assignToUsername}` : ''}`,
-  },
-  {
-    name: 'update_shopping_session', risk: 'write', requires: 'leader',
-    description: 'Sửa danh sách mua sắm (tên, người được giao, ghi chú). newAssignToUsername rỗng để bỏ giao.',
-    schema: obj({ sessionId: id(), newName: str(), newAssignToUsername: { type: 'string', maxLength: 14 }, newNote: note }, ['sessionId']),
-    run: (ctx, a) => Shopping.updateShoppingSession(ctx, a.sessionId, a),
-    compact: (d) => cShoppingSession(d.session),
-    summary: (a) => `Sửa danh sách mua sắm #${a.sessionId}`,
+    summary: (a) => `Tạo danh sách "${a.name}"${a.assignToUsername ? ` giao cho ${a.assignToUsername}` : ''}`
+      + (a.items?.length ? `: ${a.items.map((t) => `${t.foodName} ${t.quantity}`).join(', ')}` : ''),
   },
   {
     name: 'add_shopping_items', risk: 'write', requires: 'leader',
-    description: 'Thêm các món cần mua (tên thực phẩm đã khai báo + số lượng) vào một danh sách mua sắm.',
-    schema: obj(
-      {
-        sessionId: ref('ID danh sách mua sắm'),
-        items: { type: 'array', minItems: 1, maxItems: 30, items: obj({ foodName: str(), quantity: qty }, ['foodName', 'quantity']) },
-      },
-      ['sessionId', 'items'],
-    ),
+    description: 'Thêm món cần mua vào một danh sách CÓ SẴN, chỉ định bằng tên danh sách (thêm sessionDate = ngày tạo nếu trùng tên). Chỉ trưởng nhóm.',
+    schema: obj({ sessionName: str(), sessionDate: date, items: itemList() }, ['sessionName', 'items']),
     run: async (ctx, a) => {
-      const created = [];
-      const failed = [];
-      for (const it of a.items) {
-        try {
-          const r = await Shopping.createShoppingItem(ctx, a.sessionId, { foodName: it.foodName, quantity: it.quantity });
-          created.push(r.data.item);
-        } catch (err) {
-          if (!(err instanceof AppError)) throw err;
-          failed.push({ foodName: it.foodName, code: err.code, message: err.message });
-        }
-      }
-      if (!created.length && failed.length) throw new AppError(failed[0].code, { created, failed });
-      return { code: '00287', data: { created, failed } };
+      const sessionId = await sessionIdByName(ctx, a.sessionName, a.sessionDate);
+      const { created, failed } = await addItems(ctx, sessionId, a.items);
+      if (!created) throw new AppError('00151', { failed });
+      const session = (await Shopping.getShoppingSessionById(ctx, sessionId)).data.session;
+      return { code: failed.length ? '00507' : '00287', data: { session, failed } };
     },
-    compact: (d) => ({ created: d.created, failed: d.failed }),
-    summary: (a) => `Thêm ${a.items.length} món: ${a.items.map((t) => `${t.foodName} ${t.quantity}`).join(', ')}`.slice(0, 300),
-  },
-  {
-    name: 'update_shopping_item', risk: 'write', requires: 'leader',
-    description: 'Sửa thực phẩm hoặc số lượng của một mặt hàng mua sắm (chưa mua).',
-    schema: obj({ sessionId: id(), itemId: id(), newFoodName: str(), newQuantity: qty }, ['sessionId', 'itemId']),
-    run: (ctx, a) => Shopping.updateShoppingItem(ctx, a.sessionId, a.itemId, a),
-    compact: (d) => ({ itemId: d.item.id, food: d.item.food.name, quantity: d.item.quantity }),
-    summary: (a) => `Sửa mặt hàng mua #${a.itemId}`,
+    compact: (d) => ({ ...cShoppingSession(d.session), failed: d.failed }),
+    summary: (a) => `Thêm vào "${a.sessionName}": ${a.items.map((t) => `${t.foodName} ${t.quantity}`).join(', ')}`.slice(0, 300),
   },
   {
     name: 'create_meal_plan', risk: 'write', requires: 'leader',
-    description: 'Lên kế hoạch bữa ăn (sáng/trưa/tối) bằng tên thực phẩm hoặc tên công thức. Không tự trừ tồn kho. Chỉ trưởng nhóm.',
-    schema: obj({ foodName: str(), recipeName: str(), timestamp: when, name: meal }, ['timestamp', 'name']),
+    description: 'Lên kế hoạch bữa ăn (sáng/trưa/tối) bằng tên công thức đã lưu (xem get_recipes). Không tự trừ tồn kho. Chỉ trưởng nhóm.',
+    schema: obj({ recipeName: str(), timestamp: when, name: meal }, ['recipeName', 'timestamp', 'name']),
     run: async (ctx, a) => Meal.createPlan(ctx, {
-      recipeId: a.recipeName ? await recipeIdByName(ctx, a.recipeName) : undefined,
-      plannedAt: a.timestamp,
-      mealPeriod: a.name,
+      recipeId: await recipeIdByName(ctx, a.recipeName),
+      timestamp: a.timestamp,
+      name: a.name,
     }),
-    compact: (d) => cPlan(d.mealPlan),
-    summary: (a) => `Lên bữa ${a.name} ${String(a.timestamp).slice(0, 10)}: ${a.recipeName ?? a.foodName}`,
+    compact: (d) => cPlan(d.plan),
+    summary: (a) => `Lên bữa ${a.name} ${String(a.timestamp).slice(0, 10)}: ${a.recipeName}`,
   },
   {
     name: 'create_recipe', risk: 'write', requires: 'member',
-    description: 'Lưu công thức: tên, mô tả, danh sách bước làm và nguyên liệu phụ.',
+    description: 'Lưu công thức: tên, mô tả, các bước làm và nguyên liệu (tên thực phẩm đã khai báo + định lượng).',
     schema: obj(
       {
         name: str(), description: str(2000),
         steps: { type: 'array', minItems: 1, maxItems: 50, items: obj({ stepNumber: { type: 'integer', minimum: 1 }, title: str(150), description: str(2000) }, ['stepNumber', 'title', 'description']) },
-        ingredients: { type: 'array', maxItems: 30, items: obj({ foodId: { type: 'integer', minimum: 1 }, quantity: qty }, ['foodId']) },
+        ingredients: { type: 'array', maxItems: 30, items: obj({ foodName: str(), quantity: qty }, ['foodName']) },
       },
       ['name', 'description', 'steps'],
     ),
-    run: (ctx, a) => Recipe.createRecipe(ctx, a),
+    run: async (ctx, a) => {
+      const groupId = requireMember(ctx, '00096');
+      const ingredients = [];
+      for (const [index, it] of (a.ingredients ?? []).entries()) {
+        const food = await findFoodByName(null, groupId, it.foodName);
+        if (!food) throw new AppError('00532', { index, foodName: it.foodName, reason: 'Thực phẩm chưa khai báo (dùng create_food trước)' });
+        ingredients.push({ foodId: food.id, quantity: it.quantity });
+      }
+      return Recipe.createRecipe(ctx, { name: a.name, description: a.description, steps: a.steps, ingredients });
+    },
     compact: (d) => cRecipe(d.recipe),
     summary: (a) => `Lưu công thức "${a.name}"`,
-  },
-  {
-    name: 'update_recipe', risk: 'write', requires: 'member',
-    description: 'Sửa công thức (người tạo hoặc trưởng nhóm).',
-    schema: obj({ recipeId: id(), newName: str(), newDescription: str(2000), newSteps: { type: 'array', minItems: 1, maxItems: 50, items: obj({ stepNumber: { type: 'integer', minimum: 1 }, title: str(150), description: str(2000) }, ['stepNumber', 'title', 'description']) }, newIngredients: { type: 'array', maxItems: 30, items: obj({ foodId: { type: 'integer', minimum: 1 }, quantity: qty }, ['foodId']) } }, ['recipeId']),
-    run: (ctx, a) => Recipe.updateRecipe(ctx, a.recipeId, a),
-    compact: (d) => cRecipe(d.recipe),
-    summary: (a) => `Sửa công thức #${a.recipeId}`,
-  },
-  {
-    name: 'add_group_member', risk: 'write', requires: 'leader',
-    description: 'Thêm người dùng vào nhóm theo username (chỉ trưởng nhóm).',
-    schema: obj({ username: str(14) }, ['username']),
-    run: (ctx, a) => Group.addMember(ctx, a),
-    compact: () => ({ ok: true }),
-    summary: (a) => `Thêm ${a.username} vào nhóm`,
-  },
-
-  // ===================== destructive (luôn cần xác nhận) =====================
-  {
-    name: 'delete_food', risk: 'destructive', requires: 'leader',
-    description: 'Xóa thực phẩm (kèm mục tủ lạnh, mặt hàng mua sắm, kế hoạch, công thức liên quan).',
-    schema: obj({ name: str() }, ['name']),
-    run: (ctx, a) => Food.deleteFood(ctx, a),
-    summary: (a) => `Xóa thực phẩm "${a.name}"`,
-  },
-  {
-    name: 'delete_fridge_item', risk: 'destructive', requires: 'member',
-    description: 'Xóa mục tủ lạnh của một thực phẩm.',
-    schema: obj({ foodName: str() }, ['foodName']),
-    run: (ctx, a) => Fridge.deleteItem(ctx, a),
-    summary: (a) => `Xóa ${a.foodName} khỏi tủ lạnh`,
-  },
-  {
-    name: 'delete_shopping_session', risk: 'destructive', requires: 'leader',
-    description: 'Xóa danh sách mua sắm.',
-    schema: obj({ sessionId: id() }, ['sessionId']),
-    run: (ctx, a) => Shopping.deleteShoppingSession(ctx, a.sessionId),
-    summary: (a) => `Xóa danh sách mua sắm #${a.sessionId}`,
-  },
-  {
-    name: 'delete_shopping_item', risk: 'destructive', requires: 'leader',
-    description: 'Xóa một mặt hàng mua sắm.',
-    schema: obj({ sessionId: id(), itemId: id() }, ['sessionId', 'itemId']),
-    run: (ctx, a) => Shopping.deleteShoppingItem(ctx, a.sessionId, a.itemId),
-    summary: (a) => `Xóa mặt hàng mua #${a.itemId}`,
-  },
-  {
-    name: 'delete_meal_plan', risk: 'destructive', requires: 'leader',
-    description: 'Xóa kế hoạch bữa ăn.',
-    schema: obj({ planId: id() }, ['planId']),
-    run: (ctx, a) => Meal.deletePlan(ctx, a.planId),
-    summary: (a) => `Xóa kế hoạch bữa ăn #${a.planId}`,
-  },
-  {
-    name: 'delete_recipe', risk: 'destructive', requires: 'member',
-    description: 'Xóa công thức (người tạo hoặc trưởng nhóm).',
-    schema: obj({ recipeId: id() }, ['recipeId']),
-    run: (ctx, a) => Recipe.deleteRecipe(ctx, a.recipeId),
-    summary: (a) => `Xóa công thức #${a.recipeId}`,
-  },
-  {
-    name: 'remove_group_member', risk: 'destructive', requires: 'leader',
-    description: 'Xóa thành viên khỏi nhóm theo username (chỉ trưởng nhóm).',
-    schema: obj({ username: str(14) }, ['username']),
-    run: (ctx, a) => Group.removeMember(ctx, a),
-    summary: (a) => `Xóa ${a.username} khỏi nhóm`,
   },
 ];
 
@@ -484,7 +420,7 @@ export const getTool = (name) => BY_NAME.get(name) ?? null;
 export const allTools = () => TOOLS;
 
 /** Phiên bản bộ công cụ: hội thoại tạo với bộ cũ không tiếp tục được (lịch sử gọi công cụ cũ). */
-export const TOOLSET_VERSION = 2;
+export const TOOLSET_VERSION = 3;
 
 export function roleAllows(tool, ctx) {
   if (tool.requires === 'user') return true;

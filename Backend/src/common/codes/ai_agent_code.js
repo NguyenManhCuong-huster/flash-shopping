@@ -39,4 +39,9 @@ export const aiAgentCodes = {
     '00434': [200, 'Áp dụng gợi ý và tạo các hành động thành công.'],
     '00435': [200, 'Lấy thống kê sử dụng AI thành công'],
     '00436': [200, 'Lấy nhật ký AI thành công'],
+    '00185': [403, 'Bạn chưa tham gia nhóm gia đình nào.'],
+    '00283': [404, 'Không tìm thấy danh sách mua sắm.'],
+    '00288': [403, 'Bạn chưa tham gia nhóm gia đình nào.'],
+    '00421': [410, 'Hành động đã hết hạn xác nhận.'],
+    '00439': [409, 'Cuộc hội thoại này dùng bộ công cụ AI cũ, vui lòng tạo cuộc hội thoại mới.'],
 };
