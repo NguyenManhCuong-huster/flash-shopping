@@ -146,7 +146,7 @@ export async function sendPasswordResetCode(body = {}) {
     'password_reset',
   ]);
   if (last.rows[0] && Date.now() - new Date(last.rows[0].created_at).getTime() < RESEND_COOLDOWN_MS) {
-    throw new AppError('00055');
+    throw new AppError('00024');
   }
   const v = await withTx((db) => createVerification(db, user.id, 'password_reset'));
   deliver(user, v.code);
@@ -188,23 +188,20 @@ export async function resetPassword(body = {}) {
   const user = rows[0];
   ensure(user, '00036');
 
-  // Kiểm tra token xác minh còn hiệu lực, đã xác minh và chưa dùng
-  const { rows: vRows } = await query(
-    `SELECT * FROM email_verifications
-     WHERE user_id = $1 AND token_hash = $2 AND type = 'password_reset'
-       AND verified_at IS NOT NULL AND used_at IS NULL AND expires_at > now()
-     ORDER BY id DESC LIMIT 1
-     FOR UPDATE`,
-    [user.id, sha256(String(token))],
-  );
-  const v = vRows[0];
-  ensure(v, '00585');
-
-  // Cập nhật mật khẩu mới và đánh dấu token đã dùng
   const passwordHash = await bcrypt.hash(newPassword, 10);
   await withTx(async (db) => {
+    // Đánh dấu token đã dùng NGUYÊN TỬ (token đã xác minh OTP, còn hạn, chưa dùng): hai yêu cầu song song chỉ một cái qua
+    const used = await db.query(
+      `UPDATE email_verifications SET used_at = now()
+        WHERE user_id = $1 AND token_hash = $2 AND type = 'password_reset'
+          AND verified_at IS NOT NULL AND used_at IS NULL AND expires_at > now()
+        RETURNING id`,
+      [user.id, sha256(String(token))],
+    );
+    ensure(used.rowCount, '00585');
     await db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, user.id]);
-    await db.query('UPDATE email_verifications SET used_at = now() WHERE id = $1 AND used_at IS NULL', [v.id]);
+    // Giống đổi mật khẩu: mọi phiên đăng nhập cũ (có thể của kẻ đã lấy mật khẩu) bị thu hồi
+    await revokeAllSessions(db, user.id);
     await audit(db, { userId: user.id }, 'user.reset_password', 'user', user.id);
   });
 

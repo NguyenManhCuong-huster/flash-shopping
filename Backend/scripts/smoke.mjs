@@ -5,7 +5,7 @@
  */
 const BASE = process.env.API_URL || 'http://localhost:3001';
 const MAIL = process.env.MAILPIT_URL || 'http://localhost:8025';
-const ADMIN = { email: process.env.ADMIN_EMAIL || 'admin@dicho.local', password: process.env.ADMIN_PASSWORD || 'Admin@123' };
+const ADMIN = { username: process.env.ADMIN_USERNAME || 'admin', password: process.env.ADMIN_PASSWORD || 'Admin@123' };
 
 let passed = 0;
 let failed = 0;
@@ -53,12 +53,11 @@ async function otpFor(email) {
 
 async function newUser(label) {
   const email = `${label}.${sfx}@test.local`;
-  const reg = await call('POST', '/user', { body: { email, password: 'secret123', name: `Người ${label}`, language: 'vi', timezone: 'Asia/Ho_Chi_Minh' } });
+  const username = `${label}${sfx}`.slice(0, 14);
+  const reg = await call('POST', '/user', { body: { username, email, password: 'secret123', name: `Người ${label}`, language: 'vi', timezone: 'Asia/Ho_Chi_Minh' } });
   const code = await otpFor(email);
   await call('POST', '/user/verify-email', { body: { code, token: reg.data.confirmToken } });
-  const login = await call('POST', '/user/login', { body: { email, password: 'secret123' } });
-  const username = `${label}${sfx}`.slice(0, 14);
-  await call('PUT', '/user', { token: login.data.accessToken, body: { username } });
+  const login = await call('POST', '/user/login', { body: { username, password: 'secret123' } });
   return { email, username, token: login.data.accessToken, refresh: login.data.refreshToken };
 }
 
@@ -67,27 +66,44 @@ async function main() {
 
   section('UC01 Xác thực');
   const emailA = `lead.${sfx}@test.local`;
-  expect('Đăng ký email sai', await call('POST', '/user', { body: { email: 'abc', password: 'secret123', name: 'Abcd' } }), '00026');
-  expect('Đăng ký mật khẩu ngắn', await call('POST', '/user', { body: { email: emailA, password: '123', name: 'Abcd' } }), '00027');
-  const regA = expect('Đăng ký', await call('POST', '/user', { body: { email: emailA, password: 'secret123', name: 'Trưởng nhóm A' } }), '00035');
-  expect('Đăng ký trùng email', await call('POST', '/user', { body: { email: emailA.toUpperCase(), password: 'secret123', name: 'Abcd' } }), '00032');
-  expect('Đăng nhập khi chưa xác minh', await call('POST', '/user/login', { body: { email: emailA, password: 'secret123' } }), '00044');
+  const userA = `lead${sfx}`;
+  expect('Đăng ký thiếu username', await call('POST', '/user', { body: { email: emailA, password: 'secret123', name: 'Abcd' } }), '00005');
+  expect('Đăng ký username sai định dạng', await call('POST', '/user', { body: { username: 'a b', email: emailA, password: 'secret123', name: 'Abcd' } }), '00029');
+  expect('Đăng ký email sai', await call('POST', '/user', { body: { username: userA, email: 'abc', password: 'secret123', name: 'Abcd' } }), '00026');
+  expect('Đăng ký mật khẩu ngắn', await call('POST', '/user', { body: { username: userA, email: emailA, password: '123', name: 'Abcd' } }), '00027');
+  const regA = expect('Đăng ký', await call('POST', '/user', { body: { username: userA, email: emailA, password: 'secret123', name: 'Trưởng nhóm A' } }), '00035');
+  expect('Đăng ký trùng email', await call('POST', '/user', { body: { username: `x${sfx}`, email: emailA.toUpperCase(), password: 'secret123', name: 'Abcd' } }), '00032');
+  expect('Đăng ký trùng username', await call('POST', '/user', { body: { username: userA, email: `y.${sfx}@test.local`, password: 'secret123', name: 'Abcd' } }), '00084');
+  expect('Đăng nhập khi chưa xác minh', await call('POST', '/user/login', { body: { username: userA, password: 'secret123' } }), '00044');
   expect('Xác minh sai mã', await call('POST', '/user/verify-email', { body: { code: '000000', token: regA.data.confirmToken } }), '00054');
   const otp = await otpFor(emailA);
   expect('Xác minh đúng mã (OTP lấy từ Mailpit)', await call('POST', '/user/verify-email', { body: { code: otp, token: regA.data.confirmToken } }), '00058');
-  expect('Đăng nhập sai mật khẩu', await call('POST', '/user/login', { body: { email: emailA, password: 'wrongpass' } }), '00045');
-  const loginA = expect('Đăng nhập', await call('POST', '/user/login', { body: { email: emailA, password: 'secret123' } }), '00047');
-  const A = { token: loginA.data.accessToken, refresh: loginA.data.refreshToken, username: `lead${sfx}` };
-  expect('Đặt username', await call('PUT', '/user', { token: A.token, body: { username: A.username } }), '00086');
+  expect('Đăng nhập sai mật khẩu', await call('POST', '/user/login', { body: { username: userA, password: 'wrongpass' } }), '00045');
+  const loginA = expect('Đăng nhập bằng username', await call('POST', '/user/login', { body: { username: userA, password: 'secret123' } }), '00047');
+  const A = { token: loginA.data.accessToken, refresh: loginA.data.refreshToken, username: userA };
+  expect('Đổi tên hiển thị', await call('PUT', '/user', { token: A.token, body: { name: 'Trưởng nhóm An' } }), '00086');
   expect('Không có token', await call('GET', '/user'), '00006');
   expect('Token giả', await call('GET', '/user', { token: 'abc.def.ghi' }), '00011');
-  const ref = expect('Làm mới token', await call('POST', '/user/refresh-token', { body: { refreshToken: A.refresh } }), '00065');
+  expect('Làm mới token', await call('POST', '/user/refresh-token', { body: { refreshToken: A.refresh } }), '00065');
   expect('Dùng lại refresh token cũ (phát hiện tái sử dụng)', await call('POST', '/user/refresh-token', { body: { refreshToken: A.refresh } }), '00011');
   expect('Access token cũ bị thu hồi theo phiên', await call('GET', '/user', { token: A.token }), '00011');
-  const relogin = await call('POST', '/user/login', { body: { email: emailA, password: 'secret123' } });
+  const relogin = await call('POST', '/user/login', { body: { username: userA, password: 'secret123' } });
   A.token = relogin.data.accessToken;
   expect('Đổi mật khẩu sai mật khẩu cũ', await call('POST', '/user/change-password', { token: A.token, body: { oldPassword: 'nopenope', newPassword: 'secret456' } }), '00072');
-  void ref;
+
+  section('UC01 Quên mật khẩu');
+  const rs = expect('Gửi mã đặt lại mật khẩu', await call('POST', '/user/send-password-reset-code', { body: { email: emailA } }), '00048');
+  expect('Gửi lại quá sớm', await call('POST', '/user/send-password-reset-code', { body: { email: emailA } }), '00024');
+  expect('Đặt lại khi chưa xác minh mã', await call('POST', '/user/reset-password', { body: { email: emailA, token: rs.data.confirmToken, newPassword: 'secret789' } }), '00585');
+  expect('Xác minh sai mã', await call('POST', '/user/verify-password-reset-code', { body: { code: '000000', token: rs.data.confirmToken } }), '00054');
+  const rotp = await otpFor(emailA);
+  expect('Xác minh đúng mã', await call('POST', '/user/verify-password-reset-code', { body: { code: rotp, token: rs.data.confirmToken } }), '00058');
+  expect('Đặt lại mật khẩu', await call('POST', '/user/reset-password', { body: { email: emailA, token: rs.data.confirmToken, newPassword: 'secret789' } }), '00076');
+  expect('Dùng lại token đặt lại', await call('POST', '/user/reset-password', { body: { email: emailA, token: rs.data.confirmToken, newPassword: 'secret000' } }), '00585');
+  expect('Phiên cũ bị thu hồi sau khi đặt lại', await call('GET', '/user', { token: A.token }), '00011');
+  expect('Mật khẩu cũ không dùng được', await call('POST', '/user/login', { body: { username: userA, password: 'secret123' } }), '00045');
+  const relogin2 = expect('Đăng nhập bằng mật khẩu mới', await call('POST', '/user/login', { body: { username: userA, password: 'secret789' } }), '00047');
+  A.token = relogin2.data.accessToken;
 
   const B = await newUser('mem');
   const C = await newUser('out');
@@ -129,10 +145,12 @@ async function main() {
   expect('Admin xóa đơn vị đang được dùng', await call('DELETE', '/admin/unit', { token: AD, body: { unitName: 'kg' } }), '00564');
   expect('C tạo "Thịt bò" trong nhóm riêng', await call('POST', '/food', { token: C.token, body: { name: 'Thịt bò', foodCategoryName: 'Thịt', unitName: 'kg' } }), '00160');
 
-  section('UC05 Tủ lạnh & tiêu thụ');
+  section('UC05 Tủ lạnh & tiêu thụ (theo lô)');
   const fi = expect('B thêm thịt bò', await call('POST', '/fridge', { token: B.token, body: { foodName: 'Thịt bò', quantity: 1, useWithin: '5', location: 'freezer' } }), '00202');
   const itemId = fi.data.item.id;
-  expect('Thêm trùng thực phẩm', await call('POST', '/fridge', { token: B.token, body: { foodName: 'Thịt bò', quantity: 1, useWithin: '5' } }), '00199');
+  const lot2 = expect('Thêm lô thứ hai cùng thực phẩm', await call('POST', '/fridge', { token: B.token, body: { foodName: 'Thịt bò', quantity: 0.5, useWithin: '10' } }), '00202');
+  expect('Xem thịt bò: 2 lô', await call('GET', `/fridge/${encodeURIComponent('Thịt bò')}`, { token: B.token }), '00237', (d) => d.items.length === 2);
+  expect('Lấy lô thứ hai ra khỏi tủ', await call('POST', '/fridge/remove', { token: B.token, body: { itemId: lot2.data.item.id } }), '00224');
   expect('Hạn dùng sai định dạng', await call('POST', '/fridge', { token: B.token, body: { foodName: 'Cà rốt', quantity: 1, useWithin: '2026-13-45' } }), '00191');
   expect('C xem thịt bò (nhóm C chưa có mục)', await call('GET', `/fridge/${encodeURIComponent('Thịt bò')}`, { token: C.token }), '00221');
   expect('C tiêu thụ mục của nhóm A (cách ly)', await call('POST', '/fridge/consume', { token: C.token, body: { itemId, quantity: 0.1 } }), '00213');
@@ -144,64 +162,75 @@ async function main() {
   expect('Hủy bỏ 0.2', await call('POST', '/fridge/consume', { token: A.token, body: { itemId, quantity: 0.2, type: 'discard' } }), '00520', (d) => d.remaining === 0.5);
   expect('Cập nhật số lượng', await call('PUT', '/fridge', { token: A.token, body: { itemId, newQuantity: 0.6, newNote: 'Hộp xanh' } }), '00216', (d) => d.item.quantity === 0.6);
 
-  section('UC03 Danh sách mua sắm');
-  const today = new Date().toISOString().slice(0, 10);
-  expect('B tạo danh sách (không phải trưởng nhóm)', await call('POST', '/shopping', { token: B.token, body: { name: 'Đi chợ' } }), '00104');
-  expect('Giao cho người nhóm khác', await call('POST', '/shopping', { token: A.token, body: { name: 'Đi chợ', date: today, assignToUsername: C.username } }), '00104');
-  expect('Tên danh sách sai', await call('POST', '/shopping', { token: A.token, body: { name: '' } }), '00239');
-  const sl = expect('A tạo danh sách giao cho B', await call('POST', '/shopping', { token: A.token, body: { name: 'Đi chợ sáng', assignToUsername: B.username } }), '00249');
+  section('UC03 Phiên mua sắm');
+  const S = (id, rest = '') => `/shopping/sessions/${id}${rest}`;
+  expect('B tạo danh sách (không phải trưởng nhóm)', await call('POST', '/shopping/sessions', { token: B.token, body: { name: 'Đi chợ' } }), '00104');
+  expect('Giao cho người nhóm khác', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'Đi chợ', assignToUsername: C.username } }), '00104');
+  expect('Thiếu tên danh sách', await call('POST', '/shopping/sessions', { token: A.token, body: { name: '' } }), '00005');
+  expect('Tên danh sách quá dài', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'x'.repeat(151) } }), '00239');
+  const un = expect('Tạo danh sách chưa giao ai', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'Nháp' } }), '00249', (d) => d.session.assignedTo.id === null);
+  expect('Xóa danh sách nháp', await call('DELETE', S(un.data.sessionId), { token: A.token, body: { sessionId: un.data.sessionId } }), '00275');
+  const sl = expect('A tạo danh sách giao cho B', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'Đi chợ sáng', assignToUsername: B.username } }), '00249');
   const sessionId = sl.data.sessionId;
-  const tk = expect(
-    'Thêm mục: 1 hợp lệ, 1 không tồn tại, 1 trùng',
-    await call('POST', '/shopping/item', {
-      token: A.token,
-      body: { sessionId, items: [{ foodName: 'Cà rốt', quantity: 3 }, { foodName: 'Không tồn tại', quantity: 1 }, { foodName: 'cà rốt', quantity: 1 }, { foodName: 'Cà chua', quantity: 0.5 }] },
-    }),
-    '00507',
-    (d) => d.created.length === 2 && d.failed.length === 2 && d.failed.some((f) => f.code === '00151'),
-  );
-  const carrotTask = tk.data.created.find((t) => t.foodName === 'Cà rốt').itemId;
-  const tomatoTask = tk.data.created.find((t) => t.foodName === 'Cà chua').itemId;
-  expect('B thêm mục (không phải trưởng nhóm)', await call('POST', '/shopping/item', { token: B.token, body: { sessionId, items: [{ foodName: 'Hành lá', quantity: 1 }] } }), '00104');
-  expect('C xem danh sách nhóm A', await call('GET', `/shopping/${sessionId}`, { token: C.token }), '00260');
-  expect('C không thấy session nhóm A', await call('GET', '/shopping/item', { token: C.token }), '00292', (d) => d.total === 0);
-  expect('B xem danh sách được giao', await call('GET', '/shopping/item?assignedToMe=true', { token: B.token }), '00292', (d) => d.total === 1);
+  const addItem = (token, foodName, quantity) => call('POST', S(sessionId, '/items'), { token, body: { sessionId, foodName, quantity } });
+  const carrot = expect('Thêm cà rốt', await addItem(A.token, 'Cà rốt', 3), '00287');
+  expect('Thêm thực phẩm chưa khai báo (thiếu danh mục)', await addItem(A.token, 'Không tồn tại', 1), '00149');
+  expect('Thêm trùng thực phẩm trong phiên', await addItem(A.token, 'cà rốt', 1), '00151');
+  const tomato = expect('Thêm cà chua', await addItem(A.token, 'Cà chua', 0.5), '00287');
+  const carrotItem = carrot.data.item.id;
+  const tomatoItem = tomato.data.item.id;
+  expect('B thêm mục (không phải trưởng nhóm)', await addItem(B.token, 'Hành lá', 1), '00104');
+  expect('C xem danh sách nhóm A', await call('GET', S(sessionId), { token: C.token }), '00260');
+  expect('C không thấy phiên nhóm A', await call('GET', '/shopping/sessions', { token: C.token }), '00292', (d) => d.total === 0);
+  expect('B xem danh sách được giao', await call('GET', '/shopping/sessions?assignedToMe=true', { token: B.token }), '00292', (d) => d.total === 1);
 
-  section('UC04 Xác nhận mua (giao dịch + khóa chống lặp)');
+  section('UC04 Xác nhận mua, nhập tủ lạnh (giao dịch + khóa chống lặp)');
   const key = `k-${sfx}-0001`;
-  const purchaseBody = { sessionId, items: [{ itemId: carrotTask, purchasedQuantity: 2.5, useWithin: '7', location: 'cool' }] };
-  expect('Thiếu Idempotency-Key', await call('POST', '/shopping/purchase', { token: B.token, body: purchaseBody }), '00511');
-  expect('C xác nhận session nhóm A', await call('POST', '/shopping/purchase', { token: C.token, body: purchaseBody, headers: { 'Idempotency-Key': `c-${key}` } }), '00260');
-  expect('B xác nhận mua cà rốt', await call('POST', '/shopping/purchase', { token: B.token, body: purchaseBody, headers: { 'Idempotency-Key': key } }), '00510', (d) => d.replayed === false && d.results[0].fridge.quantity === 2.5);
-  expect('Gửi lại cùng khóa => trả kết quả cũ', await call('POST', '/shopping/purchase', { token: B.token, body: purchaseBody, headers: { 'Idempotency-Key': key } }), '00510', (d) => d.replayed === true);
-  expect('Cùng khóa, nội dung khác', await call('POST', '/shopping/purchase', { token: B.token, body: { ...purchaseBody, items: [{ ...purchaseBody.items[0], purchasedQuantity: 9 }] }, headers: { 'Idempotency-Key': key } }), '00512');
-  expect('Khóa mới, nhiệm vụ đã mua', await call('POST', '/shopping/purchase', { token: B.token, body: purchaseBody, headers: { 'Idempotency-Key': `${key}-x` } }), '00514');
-  expect('Tồn cà rốt chỉ cộng 1 lần', await call('GET', `/fridge/${encodeURIComponent('Cà rốt')}`, { token: B.token }), '00237', (d) => d.item.quantity === 2.5);
-  // Hai yêu cầu song song cùng khóa: chỉ một lần cộng tồn
+  const buy = (token, body, k) => call('POST', S(sessionId, '/purchases'), { token, body, headers: k ? { 'Idempotency-Key': k } : {} });
+  const purchaseBody = { sessionId, items: [{ itemId: carrotItem, purchasedQuantity: 2.5 }] };
+  expect('Thiếu Idempotency-Key', await buy(B.token, purchaseBody), '00511');
+  expect('C xác nhận phiên nhóm A', await buy(C.token, purchaseBody, `c-${key}`), '00260');
+  expect('B xác nhận đã mua cà rốt', await buy(B.token, purchaseBody, key), '00510', (d) => d.replayed === false && d.results[0].purchasedQuantity === 2.5);
+  expect('Gửi lại cùng khóa => trả kết quả cũ', await buy(B.token, purchaseBody, key), '00510', (d) => d.replayed === true);
+  expect('Cùng khóa, nội dung khác', await buy(B.token, { ...purchaseBody, items: [{ itemId: carrotItem, purchasedQuantity: 9 }] }, key), '00512');
+  expect('Khóa mới, mặt hàng đã mua', await buy(B.token, purchaseBody, `${key}-x`), '00514');
+  expect('Mua xong chưa tự vào tủ lạnh', await call('GET', `/fridge/${encodeURIComponent('Cà rốt')}`, { token: B.token }), '00221');
+  const toFridge = (token, body, k) => call('POST', '/fridge/items/from-purchase', { token, body, headers: k ? { 'Idempotency-Key': k } : {} });
+  const fkey = `f-${sfx}-0001`;
+  const fridgeBody = { sessionId, items: [{ itemId: carrotItem, useWithin: '7', location: 'cool' }] };
+  expect('Nhập mặt hàng chưa mua vào tủ', await toFridge(B.token, { sessionId, items: [{ itemId: tomatoItem, useWithin: '2' }] }, `${fkey}-t`), '00514');
+  expect('Nhập cà rốt đã mua vào tủ lạnh', await toFridge(B.token, fridgeBody, fkey), '00202', (d) => d.replayed === false && d.results[0].quantity === 2.5);
+  expect('Gửi lại cùng khóa', await toFridge(B.token, fridgeBody, fkey), '00202', (d) => d.replayed === true);
+  expect('Khóa mới, mặt hàng đã ở trong tủ', await toFridge(B.token, fridgeBody, `${fkey}-x`), '00514');
+  expect('Tồn cà rốt chỉ cộng 1 lần', await call('GET', `/fridge/${encodeURIComponent('Cà rốt')}`, { token: B.token }), '00237', (d) => d.items.length === 1 && d.item.quantity === 2.5);
+  // Hai yêu cầu song song cùng khóa: chỉ một lần ghi nhận
   const key2 = `k-${sfx}-0002`;
-  const body2 = { sessionId, items: [{ itemId: tomatoTask, useWithin: '2', location: 'cool' }] };
-  const [p1, p2] = await Promise.all([
-    call('POST', '/shopping/purchase', { token: A.token, body: body2, headers: { 'Idempotency-Key': key2 } }),
-    call('POST', '/shopping/purchase', { token: A.token, body: body2, headers: { 'Idempotency-Key': key2 } }),
-  ]);
+  const body2 = { sessionId, items: [{ itemId: tomatoItem }] };
+  const [p1, p2] = await Promise.all([buy(A.token, body2, key2), buy(A.token, body2, key2)]);
   expect('Song song cùng khóa (yêu cầu 1)', p1, '00510');
-  expect('Song song cùng khóa (yêu cầu 2)', p2, '00510', () => [p1, p2].filter((p) => p.data?.replayed).length === 1);
-  expect('Tồn cà chua = 0.5 (không nhân đôi)', await call('GET', `/fridge/${encodeURIComponent('Cà chua')}`, { token: A.token }), '00237', (d) => d.item.quantity === 0.5);
+  expect('Song song cùng khóa (yêu cầu 2)', p2, '00510', () => [p1, p2].filter((x) => x.data?.replayed).length === 1);
+  expect('Phiên hoàn tất khi mua hết', await call('GET', S(sessionId), { token: A.token }), '00570', (d) => !!d.session.completedAt && d.session.progress.done);
+  expect('Thành viên nhận thông báo đơn mua hoàn tất', await call('GET', '/notification', { token: B.token }), '00550', (d) => d.notifications.some((n) => n.type === 'purchase_complete'));
+  expect('Nhập cà chua (hạn 1 ngày)', await toFridge(A.token, { sessionId, items: [{ itemId: tomatoItem, useWithin: '1' }] }, `${fkey}-2`), '00202');
+  expect('Tồn cà chua = 0.5 (không nhân đôi)', await call('GET', `/fridge/${encodeURIComponent('Cà chua')}`, { token: A.token }), '00237', (d) => d.items.length === 1 && d.item.quantity === 0.5);
 
   section('UC07/UC09 Công thức & gợi ý');
+  const foodList = (await call('GET', '/food?limit=50', { token: A.token })).data.foods;
+  const fid = (n) => foodList.find((f) => f.name === n).id;
   const rc = expect(
-    'B tạo công thức (HTML được làm sạch)',
+    'B tạo công thức (bước làm + nguyên liệu)',
     await call('POST', '/recipe', {
       token: B.token,
       body: {
-        foodName: 'Thịt bò', name: 'Bò hầm cà rốt', description: 'Món hầm cho cả nhà',
-        htmlContent: '<p>Hầm bò 2 giờ</p><script>alert(1)</script>',
-        ingredients: [{ foodName: 'Cà rốt', quantity: 2 }, { foodName: 'Cà chua', quantity: 1 }, { foodName: 'Hành lá', quantity: 1 }],
+        name: 'Bò hầm cà rốt', description: 'Món hầm cho cả nhà',
+        steps: [{ stepNumber: 1, title: 'Sơ chế', description: 'Thái bò, cà rốt' }, { stepNumber: 2, title: 'Hầm', description: 'Hầm bò 2 giờ' }],
+        ingredients: [{ foodId: fid('Thịt bò'), quantity: 0.5 }, { foodId: fid('Cà rốt'), quantity: 2 }, { foodId: fid('Cà chua'), quantity: 1 }, { foodId: fid('Hành lá'), quantity: 1 }],
       },
     }),
     '00357',
-    (d) => !d.recipe.htmlContent.includes('script') && d.recipe.ingredients.length === 3,
+    (d) => d.recipe.steps.length === 2 && d.recipe.ingredients.length === 4,
   );
+  expect('Công thức thiếu bước làm', await call('POST', '/recipe', { token: B.token, body: { name: 'Thiếu bước', description: 'abc', steps: [] } }), '00539');
   const recipeId = rc.data.recipe.id;
   expect('C sửa công thức nhóm A', await call('PUT', '/recipe', { token: C.token, body: { recipeId, newName: 'Hack' } }), '00365');
   expect('A (trưởng nhóm) sửa công thức của B', await call('PUT', '/recipe', { token: A.token, body: { recipeId, newDescription: 'Món hầm mềm' } }), '00370');
@@ -209,17 +238,27 @@ async function main() {
     const s = d.suggestions[0];
     return s && !s.canCook && s.missing.some((m) => m.food.name === 'Hành lá') && s.missing.some((m) => m.food.name === 'Cà chua' && m.missingQuantity === 0.5);
   });
-  expect('Tìm công thức theo nguyên liệu', await call('GET', `/recipe?foodId=${fi.data.item.food.id}`, { token: B.token }), '00378', (d) => d.total === 1);
+  expect('Tìm công thức theo nguyên liệu', await call('GET', `/recipe?foodId=${fid('Thịt bò')}`, { token: B.token }), '00378', (d) => d.total === 1);
 
   section('UC08 Kế hoạch bữa ăn');
   const tomorrow = new Date(Date.now() + 86400_000).toISOString().slice(0, 10);
-  expect('B lập kế hoạch (không phải trưởng nhóm)', await call('POST', '/meal', { token: B.token, body: { foodName: 'Thịt bò', timestamp: tomorrow, name: 'tối' } }), '00104');
-  expect('Bữa không hợp lệ', await call('POST', '/meal', { token: A.token, body: { foodName: 'Thịt bò', timestamp: tomorrow, name: 'khuya' } }), '00316');
+  expect('B lập kế hoạch (không phải trưởng nhóm)', await call('POST', '/meal', { token: B.token, body: { recipeId, timestamp: tomorrow, name: 'tối' } }), '00104');
+  expect('Bữa không hợp lệ', await call('POST', '/meal', { token: A.token, body: { recipeId, timestamp: tomorrow, name: 'khuya' } }), '00316');
+  expect('Thiếu công thức', await call('POST', '/meal', { token: A.token, body: { timestamp: tomorrow, name: 'tối' } }), '00538');
   const mp = expect('A lập bữa tối ngày mai theo công thức', await call('POST', '/meal', { token: A.token, body: { recipeId, timestamp: tomorrow, name: 'tối' } }), '00322', (d) => d.plan.date === tomorrow);
+  expect('Xem chi tiết kế hoạch', await call('GET', `/meal/${mp.data.plan.id}`, { token: B.token }), '00348');
   expect('B xem lịch ngày mai', await call('GET', `/meal?date=${tomorrow}`, { token: B.token }), '00348', (d) => d.plans.length === 1);
   expect('Kiểm tra nguyên liệu', await call('GET', `/meal/ingredients?planId=${mp.data.plan.id}`, { token: B.token }), '00535', (d) => d.missing.length === 2);
-  const itemsBefore = (await call('GET', `/shopping/${sessionId}`, { token: A.token })).data.session.items.length;
+  const itemsBefore = (await call('GET', S(sessionId), { token: A.token })).data.session.items.length;
   expect('Thêm nguyên liệu thiếu vào danh sách', await call('POST', '/meal/missing-to-shopping', { token: A.token, body: { planId: mp.data.plan.id, sessionId } }), '00536', (d) => d.session.items.length === itemsBefore + 1);
+
+  section('Thực đơn đặc biệt (skill diet)');
+  expect('Danh sách chế độ ăn', await call('GET', '/diet/profiles', { token: B.token }), '00600', (d) => d.profiles.length === 6);
+  expect('B khai báo chế độ ăn', await call('PUT', '/diet/me', { token: B.token, body: { profiles: ['tieu_duong'], note: 'Bố' } }), '00604');
+  expect('Mã chế độ ăn không có', await call('PUT', '/diet/me', { token: B.token, body: { profiles: ['khong_co'] } }), '00605');
+  expect('A xem chế độ ăn cả nhà', await call('GET', '/diet/family', { token: A.token }), '00603', (d) => d.profilesInUse.includes('tieu_duong'));
+  expect('C không thấy chế độ ăn nhóm A', await call('GET', '/diet/family', { token: C.token }), '00603', (d) => !d.profilesInUse.includes('tieu_duong'));
+  expect('Đánh giá công thức theo chế độ ăn gia đình', await call('GET', '/diet/recipes', { token: A.token }), '00606', (d) => d.recipes.length === 1 && d.profiles.some((x) => x.code === 'tieu_duong'));
 
   section('UC10 Thống kê');
   expect('Báo cáo', await call('GET', '/stats', { token: B.token }), '00107', (d) => d.totals.purchase === 2 && d.totals.consume === 1 && d.totals.discard === 1);
@@ -241,17 +280,17 @@ async function main() {
   const chat = await call('POST', '/ai/chat', { token: A.token, body: { message: 'Tủ lạnh còn gì?' } });
   if (chat.code === '00410') expect('Chat (đã cấu hình AI_API_KEY)', chat, '00410');
   else expect('Chat khi chưa cấu hình LLM', chat, '00413');
-  expect('Danh sách công cụ AI', await call('GET', '/ai/tools', { token: B.token }), '00427', (d) => d.tools.every((t) => ['read', 'write'].includes(t.riskLevel) && !/^(update|delete|remove)_/.test(t.name)) && d.tools.find((t) => t.name === 'create_shopping_session').allowedForMe === false);
+  expect('Danh sách công cụ AI: chỉ xem/tạo', await call('GET', '/ai/tools', { token: B.token }), '00427', (d) => d.tools.length === 26 && d.tools.every((t) => ['read', 'write'].includes(t.riskLevel) && !/^(update|delete|remove)_/.test(t.name)) && d.tools.find((t) => t.name === 'create_shopping_session').allowedForMe === false);
   const sg = expect('Chạy Suggestion Worker', await call('POST', '/ai/suggestion/refresh', { token: A.token }), '00431', (d) => d.suggestions.length >= 2);
-  expect('B (thành viên) không thấy gợi ý cần quyền trưởng nhóm', await call('GET', '/ai/suggestion', { token: B.token }), '00431', (d) => d.suggestions.length === 0);
+  expect('B (thành viên) không thấy gợi ý cần quyền trưởng nhóm', await call('GET', '/ai/suggestion', { token: B.token }), '00431', (d) => d.suggestions.every((x) => x.payload.actions.length === 0));
   const shopSug = sg.data.suggestions.find((s) => s.type === 'shopping_from_plan');
-  const acc = expect('Chấp nhận gợi ý đi chợ (1 hành động tạo danh sách kèm món)', await call('POST', '/ai/suggestion/accept', { token: A.token, body: { suggestionId: shopSug.id } }), '00434', (d) => d.pendingActions.length === 1 && d.pendingActions[0].arguments.tasks.length > 0);
+  const acc = expect('Chấp nhận gợi ý đi chợ (1 hành động tạo danh sách kèm món)', await call('POST', '/ai/suggestion/accept', { token: A.token, body: { suggestionId: shopSug.id } }), '00434', (d) => d.pendingActions.length === 1 && d.pendingActions[0].arguments.items.length > 0);
   const [parent] = acc.data.pendingActions;
   expect('C xác nhận hành động của A', await call('POST', '/ai/action/confirm', { token: C.token, body: { actionIds: [parent.actionId] } }), '00419');
   expect('Sửa tham số sai schema', await call('POST', '/ai/action/confirm', { token: A.token, body: { actionIds: [parent.actionId], editedArguments: { [parent.actionId]: { hack: 1 } } } }), '00422');
-  expect('Xác nhận => tạo danh sách và món', await call('POST', '/ai/action/confirm', { token: A.token, body: { actionIds: [parent.actionId] } }), '00423', (d) => d.results[0].status === 'executed' && d.results[0].result.data.tasks.length > 0);
+  expect('Xác nhận => tạo danh sách và món', await call('POST', '/ai/action/confirm', { token: A.token, body: { actionIds: [parent.actionId] } }), '00423', (d) => d.results[0].status === 'executed' && d.results[0].result.data.items.length > 0);
   expect('Xác nhận lại => không chạy lần 2', await call('POST', '/ai/action/confirm', { token: A.token, body: { actionIds: [parent.actionId] } }), '00424', (d) => d.results[0].resultCode === '00420');
-  const expSug = sg.data.suggestions.find((s) => s.type === 'expiring_food');
+  const expSug = sg.data.suggestions.find((s) => s.type === 'expiring_food' && s.payload.actions.length);
   const acc2 = expect('Chấp nhận gợi ý đồ sắp hết hạn', await call('POST', '/ai/suggestion/accept', { token: A.token, body: { suggestionId: expSug.id } }), '00434');
   expect('Từ chối hành động', await call('POST', '/ai/action/reject', { token: A.token, body: { actionIds: [acc2.data.pendingActions[0].actionId], reason: 'Đã có món khác' } }), '00425');
   expect('Nhật ký AI (admin)', await call('GET', '/admin/ai/logs', { token: AD }), '00436', (d) => d.total >= 3);
@@ -262,14 +301,14 @@ async function main() {
   const cId = users.data.users[0].id;
   expect('Admin khóa C', await call('PUT', '/admin/users', { token: AD, body: { userId: cId, isActive: false } }), '00561');
   expect('Token của C mất hiệu lực', await call('GET', '/user', { token: C.token }), '00011');
-  expect('C đăng nhập khi bị khóa', await call('POST', '/user/login', { body: { email: C.email, password: 'secret123' } }), '00043');
+  expect('C đăng nhập khi bị khóa', await call('POST', '/user/login', { body: { username: C.username, password: 'secret123' } }), '00043');
   expect('Admin mở khóa C', await call('PUT', '/admin/users', { token: AD, body: { userId: cId, isActive: true } }), '00561');
 
   section('Rời nhóm / xóa tài khoản');
   expect('B rời nhóm (danh sách được giao tự bỏ giao)', await call('POST', '/user/group/leave', { token: B.token }), '00500');
-  expect('Danh sách không còn người được giao', await call('GET', `/shopping/${sessionId}`, { token: A.token }), '00570', (d) => d.session.assignedTo === null);
+  expect('Danh sách không còn người được giao', await call('GET', S(sessionId), { token: A.token }), '00570', (d) => d.session.assignedTo.id === null);
   expect('B không còn thấy dữ liệu nhóm', await call('GET', '/fridge', { token: B.token }), '00096');
-  const C2 = await call('POST', '/user/login', { body: { email: C.email, password: 'secret123' } });
+  const C2 = await call('POST', '/user/login', { body: { username: C.username, password: 'secret123' } });
   expect('C xóa tài khoản (nhóm của C bị giải tán)', await call('DELETE', '/user', { token: C2.data.accessToken }), '00092');
   expect('A (một mình) rời nhóm => giải tán nhóm', await call('POST', '/user/group/leave', { token: A.token }), '00500');
   expect('A không còn nhóm', await call('GET', '/user/group', { token: A.token }), '00096');

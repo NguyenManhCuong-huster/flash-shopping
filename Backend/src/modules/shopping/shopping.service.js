@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { query, withTx } from '../../db/pool.js';
 import { AppError, result } from '../../common/errors.js';
-import { messageOf } from '../../common/codes.js';
+import { messageOf } from '../../common/codes/index.js';
 import {
   cleanString, ensure, isPresent, LOCATIONS, maybeJson, optionalNote, pageMeta, parsePage, positiveNumber, toId,
 } from '../../common/validate.js';
@@ -100,7 +100,10 @@ export async function createShoppingSession(ctx, body = {}) {
   const groupId = requireLeader(ctx, '00096', '00104');
 
   const id = await withTx(async (db) => {
-    const assignee = await resolveShoppingAssignee(db, groupId, body.assignToUsername, '00007', '00104');
+    // UC03: giao người mua "nếu có" -> không truyền username thì danh sách chưa giao cho ai
+    const assignee = isPresent(body.assignToUsername)
+      ? await resolveShoppingAssignee(db, groupId, body.assignToUsername, '00007', '00104')
+      : null;
     const { rows } = await db.query(
       `INSERT INTO shopping_sessions (group_id, assigned_user_id, name, note, created_by)
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
@@ -486,7 +489,12 @@ export async function addPurchasedItemsToFridge(ctx, body = {}, idempotencyKey) 
     ensure(itemId && useWithin && LOCATIONS.includes(location) && note.ok, '00513', { itemId });
     return { itemId, useWithin, location, note: note.value };
   });
-  const requestHash = crypto.createHash('sha256').update(JSON.stringify({ sessionId, items })).digest('hex');
+  // Băm theo dữ liệu GỐC: useWithin dạng "7" (số ngày) được quy đổi theo thời điểm gọi, băm bản đã quy đổi sẽ làm
+  // lần gửi lại hợp lệ bị coi là yêu cầu khác (00512).
+  const requestHash = crypto.createHash('sha256').update(JSON.stringify({
+    sessionId,
+    items: rawItems.map((it) => ({ itemId: toId(it?.itemId), useWithin: String(it?.useWithin ?? ''), location: it?.location ?? 'cool', note: it?.note ?? null })),
+  })).digest('hex');
   const out = await withTx(async (db) => {
     const claim = await db.query(
       `INSERT INTO idempotency_keys (user_id, key, endpoint, request_hash)

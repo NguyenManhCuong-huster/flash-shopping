@@ -9,4 +9,5 @@ export const foodCodes = {
     '00167': [404, 'Không tìm thấy thực phẩm phù hợp. Vui lòng thử lại.'],
     '00168': [200, 'Cập nhật thực phẩm thành công.'],
     '00169': [200, 'Xóa thực phẩm thành công.'],
+    '00161': [400, 'Vui lòng cung cấp đầy đủ thông tin các trường bắt buộc.'],
 };

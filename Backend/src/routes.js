@@ -31,6 +31,8 @@ r.post('/user/logout', h((req) => Auth.logout(req.body, req.headers.authorizatio
 r.post('/user/refresh-token', authLimiter, h((req) => Auth.refreshToken(req.body)));
 r.post('/user/send-verification-code', authLimiter, h((req) => Auth.sendVerificationCode(req.body)));
 r.post('/user/verify-email', authLimiter, h((req) => Auth.verifyEmail(req.body)));
+r.post('/user/send-password-reset-code', authLimiter, h((req) => Auth.sendPasswordResetCode(req.body)));
+r.post('/user/verify-password-reset-code', authLimiter, h((req) => Auth.verifyPasswordResetCode(req.body)));
 r.post('/user/reset-password', authLimiter, h((req) => Auth.resetPassword(req.body)));
 
 // ===== UC12 Tài khoản cá nhân =====

@@ -108,7 +108,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final username = _username.text.trim() != (u.username ?? '')
         ? _username.text.trim()
         : null;
-    final language = _selectedLanguage != u.language ? _selectedLanguage : null;
+    final language = _selectedLanguage != u.language.code ? _selectedLanguage : null;
     final timezone = _selectedTimezone != u.timezone ? _selectedTimezone : null;
     if (name == null &&
         username == null &&

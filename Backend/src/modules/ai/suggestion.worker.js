@@ -36,15 +36,25 @@ export async function generateSuggestions({ groupId = null, force = false } = {}
 
     // 1) expiring_food: hạn dùng trong 48 giờ tới -> lên bữa tối với thực phẩm đó
     const { rows: expiring } = await query(
-      `SELECT fi.id, fi.use_within, f.name FROM fridge_items fi JOIN foods f ON f.id = fi.food_id
+      `SELECT fi.id, fi.food_id, fi.use_within, f.name FROM fridge_items fi JOIN foods f ON f.id = fi.food_id
         WHERE fi.group_id = $1 AND fi.use_within BETWEEN now() AND now() + interval '48 hours'`,
       [g.group_id],
     );
     for (const it of expiring) {
+      // Kế hoạch bữa gắn với công thức: chọn một công thức của nhóm có dùng thực phẩm này (nếu có)
+      const recipe = (await query(
+        `SELECT r.name FROM recipes r JOIN recipe_ingredients ri ON ri.recipe_id = r.id
+          WHERE r.group_id = $1 AND ri.food_id = $2 ORDER BY ri.is_main_ingredient DESC, r.updated_at DESC LIMIT 1`,
+        [g.group_id, it.food_id],
+      )).rows[0];
       created += await insertSuggestion(
         g.group_id, 'expiring_food', `${it.id}:${new Date(it.use_within).toISOString()}`,
-        `${it.name} sắp hết hạn - lên bữa tối nay với ${it.name}?`,
-        { foodName: it.name, useWithin: it.use_within, actions: [{ tool: 'create_meal_plan', arguments: { foodName: it.name, timestamp: today, name: 'tối' } }] },
+        recipe ? `${it.name} sắp hết hạn - nấu "${recipe.name}" cho bữa tối nay?` : `${it.name} sắp hết hạn - nhớ dùng sớm nhé!`,
+        {
+          foodName: it.name,
+          useWithin: it.use_within,
+          actions: recipe ? [{ tool: 'create_meal_plan', arguments: { recipeName: recipe.name, timestamp: today, name: 'tối' } }] : [],
+        },
         it.use_within,
       );
     }
@@ -63,8 +73,7 @@ export async function generateSuggestions({ groupId = null, force = false } = {}
             tool: 'create_shopping_session',
             arguments: {
               name: `Đi chợ cho ngày ${ddmm(tomorrow)}`,
-              date: today,
-              tasks: missing.slice(0, 30).map((m) => ({ foodName: m.food.name, quantity: m.missingQuantity })),
+              items: missing.slice(0, 30).map((m) => ({ foodName: m.food.name, quantity: m.missingQuantity })),
             },
           }],
         },
@@ -87,17 +96,14 @@ export async function generateSuggestions({ groupId = null, force = false } = {}
       const items = low.map((f) => ({ foodName: f.name, quantity: 1 }));
       const next = (
         await query(
-          `SELECT name, to_char(shopping_date, 'YYYY-MM-DD') AS date FROM shopping_sessions
-            WHERE group_id = $1 AND shopping_date >= $2::date ORDER BY shopping_date, id LIMIT 1`,
-          [g.group_id, today],
+          `SELECT name, to_char(created_at AT TIME ZONE $2, 'YYYY-MM-DD') AS date FROM shopping_sessions
+            WHERE group_id = $1 AND completed_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 1`,
+          [g.group_id, g.timezone],
         )
       ).rows[0];
       const actions = next
-        ? [{ tool: 'add_shopping_items', arguments: { sessionId: next.id, items } }]
-        : [
-          { tool: 'create_shopping_session', arguments: { name: 'Bổ sung đồ hay dùng' } },
-          { tool: 'add_shopping_items', arguments: { sessionId: '$ref:0.sessionId', items } },
-        ];
+        ? [{ tool: 'add_shopping_items', arguments: { sessionName: next.name, sessionDate: next.date, items } }]
+        : [{ tool: 'create_shopping_session', arguments: { name: 'Bổ sung đồ hay dùng', items } }];
       created += await insertSuggestion(
         g.group_id, 'low_stock', `${today}:${low.map((f) => f.id).sort((a, b) => a - b).join(',')}`,
         `Đã hết ${low.map((f) => f.name).slice(0, 3).join(', ')}${low.length > 3 ? '...' : ''} - thêm vào danh sách mua?`,
