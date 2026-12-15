@@ -111,13 +111,9 @@ r.get('/meal', auth, h((req) => Meal.listPlans(req.ctx, req.query)));
 r.post('/meal', auth, h((req) => Meal.createPlan(req.ctx, req.body)));
 r.get('/meal/ingredients', auth, h((req) => Meal.checkIngredients(req.ctx, req.query)));
 r.post('/meal/missing-to-shopping', auth, h((req) => Meal.addMissingToShopping(req.ctx, req.body)));
-<<<<<<< HEAD
 r.get('/meal/:planId', auth, h((req) => Meal.getPlan(req.ctx, req.params.planId)));
 r.put('/meal/:planId', auth, h((req) => Meal.updatePlan(req.ctx, req.params.planId, req.body)));
 r.delete('/meal/:planId', auth, h((req) => Meal.deletePlan(req.ctx, req.params.planId)));
-=======
-r.get('/meal/:planId', auth, h((req) => Meal.getPlanById(req.ctx, req.params.planId)));
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
 
 // ===== UC07, UC09 Công thức & gợi ý =====
 r.get('/recipe', auth, h((req) => Recipe.listRecipes(req.ctx, req.query)));
