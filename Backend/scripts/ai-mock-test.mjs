@@ -59,7 +59,7 @@ function respond(body, res) {
   if (lastToolName === 'list_fridge_items') {
     return sse(res, [{
       type: 'tool_use', id: 'toolu_2', name: 'create_shopping_session',
-      input: { name: 'Đi chợ tối nay', date: tomorrow, tasks: [{ foodName: 'Cà chua', quantity: 0.5 }, { foodName: 'Hành lá', quantity: 1 }] },
+      input: { name: 'Đi chợ tối nay', items: [{ foodName: 'Cà chua', quantity: 0.5 }, { foodName: 'Hành lá', quantity: 1 }] },
     }], 'tool_use');
   }
   return sse(res, [{ type: 'text', text: 'Mình đã đề xuất tạo danh sách "Đi chợ tối nay" và thêm cà chua, hành lá. Bạn bấm xác nhận nhé!' }], 'end_turn');
@@ -101,11 +101,11 @@ async function scenario() {
   await db.connect();
   const sfx = Date.now().toString(36).slice(-5);
   const email = `ai.${sfx}@test.local`;
-  await call('POST', '/user', { body: { email, password: 'secret123', name: 'Người dùng AI' } });
+  const username = `ai${sfx}`;
+  await call('POST', '/user', { body: { username, email, password: 'secret123', name: 'Người dùng AI' } });
   await db.query('UPDATE users SET email_verified_at = now() WHERE lower(email) = $1', [email]);
-  const login = await call('POST', '/user/login', { body: { email, password: 'secret123' } });
+  const login = await call('POST', '/user/login', { body: { username, password: 'secret123' } });
   const token = login.data.accessToken;
-  await call('PUT', '/user', { token, body: { username: `ai${sfx}` } });
   await call('POST', '/user/group', { token });
   for (const [name, cat, unit] of [['Thịt bò', 'Thịt', 'kg'], ['Cà chua', 'Rau củ', 'kg'], ['Hành lá', 'Rau củ', 'bó']]) {
     await call('POST', '/food', { token, body: { name, foodCategoryName: cat, unitName: unit } });
@@ -118,7 +118,7 @@ async function scenario() {
     body: { message: 'Thiếu gì thì tạo danh sách đi chợ tối nay', clientContext: { screen: 'fridge' } },
   });
   ok('Mã 00410', r1.code === '00410', JSON.stringify(r1).slice(0, 300));
-  ok('Đọc tủ lạnh tự thực thi', r1.data?.executedActions?.[0]?.tool === 'list_fridge_items' && r1.data.executedActions[0].resultCode === '00228');
+  ok('Đọc tủ lạnh tự thực thi', r1.data?.executedActions?.[0]?.tool === 'list_fridge_items' && r1.data.executedActions[0].resultCode === '00190');
   ok('1 hành động chờ xác nhận (tạo danh sách kèm món)', r1.data?.pendingActions?.length === 1);
   const [pList] = r1.data.pendingActions;
   ok('Câu trả lời cuối', /xác nhận/.test(r1.data.message.content));
@@ -165,7 +165,7 @@ async function scenario() {
   console.log('\n== Xác nhận hành động');
   const conf = await call('POST', '/ai/action/confirm', { token, body: { actionIds: [pList.actionId] } });
   ok('Mã 00423', conf.code === '00423', JSON.stringify(conf).slice(0, 300));
-  const sessions = await call('GET', '/shopping/item', { token });
+  const sessions = await call('GET', '/shopping/sessions', { token });
   const session = sessions.data.sessions.find((ss) => ss.name === 'Đi chợ tối nay');
   ok('Danh sách được tạo với 2 món', session?.items.length === 2);
   const logs = await db.query(`SELECT count(*)::int AS n FROM audit_logs WHERE source = 'ai' AND ai_action_id = ANY($1::bigint[])`, [[pList.actionId]]);

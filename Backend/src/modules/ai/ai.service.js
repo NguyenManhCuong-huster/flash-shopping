@@ -366,10 +366,10 @@ export async function confirmActions(ctx, body = {}) {
       let code = '00420';
       if (cur.status === 'proposed') {
         await query(`UPDATE ai_actions SET status = 'expired' WHERE id = $1 AND status = 'proposed'`, [a.id]);
-        code = '00420';
+        code = '00421';
       }
       // Không chạy lại trong yêu cầu này (đã xử lý / hết hạn) => không tính là thành công
-      results.push({ actionId: a.id, status: code === '00420' ? 'expired' : cur.status, skipped: true, resultCode: code, message: messageOf(code) });
+      results.push({ actionId: a.id, status: code === '00421' ? 'expired' : cur.status, skipped: true, resultCode: code, message: messageOf(code) });
       continue;
     }
     if (claimed.depends_on_action_id) {

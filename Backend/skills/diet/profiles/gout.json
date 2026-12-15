@@ -1,0 +1,20 @@
+{
+  "code": "gout",
+  "name": "Gout (axit uric máu cao)",
+  "kind": "medical",
+  "summary": "Hạn chế thực phẩm nhiều purin (nội tạng, thịt đỏ, hải sản), tránh rượu bia và đồ uống nhiều đường, uống đủ nước.",
+  "guideline": "gout.md",
+  "indicators": [
+    { "key": "water", "label": "Nước", "target": "Khoảng 2 lít/ngày (nếu không bị hạn chế nước)", "note": "Người bệnh tim, thận cần hỏi bác sĩ về lượng nước.", "source": "Khuyến cáo chung về lối sống cho người bệnh gout" },
+    { "key": "alcohol", "label": "Rượu bia", "target": "Tránh, đặc biệt là bia và rượu mạnh", "note": "", "source": "EULAR recommendations for the management of gout (2016)" },
+    { "key": "urate_target", "label": "Axit uric máu mục tiêu (tham khảo)", "target": "< 6 mg/dL (360 µmol/L) khi đang điều trị hạ axit uric", "note": "Mục tiêu riêng do bác sĩ đặt.", "source": "EULAR 2016 / ACR Guideline for the Management of Gout (2020)" }
+  ],
+  "rules": [
+    { "level": "avoid", "keywords": ["gan", "tim", "cật", "thận", "lòng", "óc", "dạ dày", "bao tử", "phổi", "lách", "bia", "rượu"], "except": ["tim sen", "óc chó", "lòng đỏ", "lòng trắng"], "reason": "Nội tạng và rượu bia làm tăng axit uric mạnh" },
+    { "level": "avoid", "keywords": ["nước ngọt", "nước có ga", "nước tăng lực", "siro"], "reason": "Đồ uống nhiều đường fructose làm tăng axit uric" },
+    { "level": "limit", "categories": ["Cá & hải sản"], "reason": "Hải sản nhiều purin - ăn ít, không ăn liên tục nhiều ngày" },
+    { "level": "limit", "keywords": ["bò", "dê", "cừu", "thịt đỏ", "tôm", "cua", "ghẹ", "mực", "sò", "nghêu", "ngao", "hến", "ốc", "cá cơm", "cá mòi", "cá trích", "nước dùng xương", "nước hầm xương"], "reason": "Nhiều purin - giữ khẩu phần nhỏ" },
+    { "level": "limit", "keywords": ["rượu", "bia", "nước dùng xương", "nước hầm xương"], "inSteps": true, "reason": "Cách nấu dùng rượu bia / nước hầm xương đậm đặc" },
+    { "level": "prefer", "keywords": ["sữa", "sữa chua", "rau", "cải", "bí", "dưa chuột", "cà chua", "trứng", "đậu phụ", "gạo", "khoai", "anh đào", "cherry", "cam", "bưởi"], "reason": "Ít purin; sữa ít béo được khuyến khích" }
+  ]
+}

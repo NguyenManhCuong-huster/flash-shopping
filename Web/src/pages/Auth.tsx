@@ -7,13 +7,15 @@ import { useSession } from '../lib/session';
 type Mode = { kind: 'login' } | { kind: 'register' } | { kind: 'verify'; email: string; token: string | null };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Giống backend (USERNAME_RE): 4-14 ký tự chữ, số, dấu _ hoặc . */
+const USERNAME_RE = /^[A-Za-z0-9_.]{4,14}$/;
 
 /** UC01 - Đăng nhập, đăng ký, xác minh email bằng OTP. */
 export function AuthPage() {
   const session = useSession();
   const toast = useToast();
   const [mode, setMode] = useState<Mode>({ kind: 'login' });
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', code: '' });
+  const [form, setForm] = useState({ name: '', username: '', email: '', password: '', confirm: '', code: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
@@ -24,7 +26,8 @@ export function AuthPage() {
     if (mode.kind === 'verify') {
       if (!/^\d{6}$/.test(form.code.trim())) e.code = 'Mã xác minh gồm 6 chữ số trong email';
     } else {
-      if (!EMAIL_RE.test(form.email.trim())) e.email = 'Email không hợp lệ, ví dụ: ten@gmail.com';
+      if (!USERNAME_RE.test(form.username.trim())) e.username = 'Tên người dùng gồm 4-14 ký tự: chữ không dấu, số, dấu _ hoặc .';
+      if (mode.kind === 'register' && !EMAIL_RE.test(form.email.trim())) e.email = 'Email không hợp lệ, ví dụ: ten@gmail.com';
       if (form.password.length < 6 || form.password.length > 20) e.password = `Mật khẩu cần 6-20 ký tự (hiện có ${form.password.length})`;
       if (mode.kind === 'register') {
         const n = form.name.trim().length;
@@ -43,18 +46,20 @@ export function AuthPage() {
     try {
       if (mode.kind === 'login') {
         try {
-          await session.login(form.email, form.password);
+          await session.login(form.username, form.password);
         } catch (e) {
-          if (e instanceof ApiError && e.code === '00044') {
-            const token = await authApi.sendCode(form.email.trim()).catch(() => null);
+          // Backend trả kèm email của tài khoản chưa xác minh => gửi lại mã tới email đó
+          const email: string | undefined = e instanceof ApiError ? e.data?.email : undefined;
+          if (e instanceof ApiError && e.code === '00044' && email) {
+            const token = await authApi.sendCode(email).catch(() => null);
             toast({ text: 'Email chưa được xác minh. Mã mới đã được gửi.' });
-            setMode({ kind: 'verify', email: form.email.trim(), token });
+            setMode({ kind: 'verify', email, token });
             return;
           }
           throw e;
         }
       } else if (mode.kind === 'register') {
-        const token = await authApi.register({ email: form.email.trim(), password: form.password, name: form.name.trim() });
+        const token = await authApi.register({ username: form.username.trim(), email: form.email.trim(), password: form.password, name: form.name.trim() });
         toast({ text: 'Đăng ký thành công. Mã xác minh đã được gửi tới email.' });
         setMode({ kind: 'verify', email: form.email.trim(), token });
       } else {
@@ -110,9 +115,14 @@ export function AuthPage() {
                 <input value={form.name} onChange={set('name')} autoFocus />
               </Field>
             )}
-            <Field label="Email" error={errors.email}>
-              <input type="email" value={form.email} onChange={set('email')} autoComplete="email" />
+            <Field label="Tên người dùng" error={errors.username} hint={mode.kind === 'register' ? 'Dùng để đăng nhập và để trưởng nhóm thêm bạn vào nhóm' : undefined}>
+              <input value={form.username} onChange={set('username')} autoComplete="username" autoFocus={mode.kind === 'login'} />
             </Field>
+            {mode.kind === 'register' && (
+              <Field label="Email" error={errors.email}>
+                <input type="email" value={form.email} onChange={set('email')} autoComplete="email" />
+              </Field>
+            )}
             <Field label="Mật khẩu" error={errors.password}>
               <input type="password" value={form.password} onChange={set('password')} autoComplete={mode.kind === 'login' ? 'current-password' : 'new-password'} />
             </Field>

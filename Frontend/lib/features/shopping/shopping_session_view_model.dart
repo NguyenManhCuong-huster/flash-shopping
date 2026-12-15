@@ -104,6 +104,7 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
     );
   });
 
+<<<<<<< HEAD
   Future<ShoppingSession> duplicateSession(ShoppingSessionSubmitData data) =>
       runSave(
         () => _shoppingService.duplicateSession(
@@ -141,6 +142,19 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
   Future<void> deleteItem(int itemId) => runSave(() async {
     await _shoppingService.deleteItem(shoppingSessionId, itemId);
     _session = await _shoppingService.getSession(shoppingSessionId);
+=======
+    Future<void> updateItem({
+    required int shoppingItemId,
+    double? quantity,
+    String? note,
+  }) => runSave(
+    () => _shopping.updateItem(shoppingSessionId, shoppingItemId, quantity: quantity),
+  );
+
+  Future<void> deleteItem(int itemId) => runSave(() async {
+    await _shopping.deleteItem(shoppingSessionId, itemId);
+    _session = await _shopping.getSession(shoppingSessionId);
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
   });
 
   Future<void> purchaseItem(ShoppingItem item, ConfirmPurchasePendingItemSubmitData data) =>
@@ -155,6 +169,7 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
       });
 
   Future<void> addItemToFridge(
+<<<<<<< HEAD
     ShoppingItem item,
     AddPurchasedItemSubmitData data,
   ) => runSave(() async {
@@ -166,6 +181,21 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
       note: data.note,
       idempotencyKey: newIdempotencyKey(),
     );
+=======
+    ShoppingItem item, {
+    required DateTime useWithin,
+    required StorageLocation location,
+    String? note,
+  }) => runSave(() async {
+    _session = await _shopping.addPurchasedToFridge(_session!, [
+      {
+        'itemId': item.id,
+        'useWithin': isoDate(useWithin),
+        'location': location.code,
+        'note': note,
+      },
+    ], newIdempotencyKey());
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
   });
 
   Future<void> deleteSession() =>

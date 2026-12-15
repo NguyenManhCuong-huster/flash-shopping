@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
+<<<<<<< HEAD:Frontend/lib/features/recipe/recipe_lists_page.dart
 import '../../core/utils/app_theme_colors.dart';
+=======
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/recipe/recipes_lists_page.dart
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/buttons/outline_button.dart';
@@ -43,7 +46,11 @@ class _RecipesViewState extends State<_RecipesView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<RecipesViewModel>();
+<<<<<<< HEAD:Frontend/lib/features/recipe/recipe_lists_page.dart
     final recipes = vm.recipes;
+=======
+    final filteredRecipes = _filteredRecipes(vm.recipes);
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/recipe/recipes_lists_page.dart
     return Scaffold(
       backgroundColor: AppThemeColors.background.resolve(context),
       floatingActionButton: FloatingActionButton.extended(

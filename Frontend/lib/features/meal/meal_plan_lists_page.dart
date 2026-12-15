@@ -47,6 +47,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
     return Scaffold(
       backgroundColor: AppColor.transparent,
       extendBody: true,
+<<<<<<< HEAD:Frontend/lib/features/meal/meal_plan_lists_page.dart
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,6 +63,32 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                     _buildWeeklyDateSelector(vm),
                     const SizedBox(height: 16),
                     _buildMealPlansSection(context, vm, mealPlans),
+=======
+      floatingActionButton: session.isLeader
+          ? GestureDetector(
+              onTap: () async {
+                await showBaseModalBottomSheet(
+                  context: context,
+                  title: 'Lên lịch bữa ăn',
+                  icon: LucideIcons.calendar,
+                  subtitle: FormatUtils.formatWeekdayWithDate(vm.selectedDate),
+                  child: CreateMealPlanModal(date: vm.selectedDate),
+                );
+                vm.load(); // modal có ViewModel riêng => tải lại tuần
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 76),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColor.primary,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColor.gray400.withValues(alpha: 0.2),
+                      blurRadius: 4,
+                      offset: Offset(0, 4),
+                    ),
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/meal/meal_plan_page.dart
                   ],
                 ),
               ),
@@ -151,6 +178,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
             ],
           ),
           const SizedBox(height: 16),
+<<<<<<< HEAD:Frontend/lib/features/meal/meal_plan_lists_page.dart
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -162,6 +190,15 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
             ),
             itemCount: vm.days.length,
             itemBuilder: (context, index) {
+=======
+          // Hàng 7 ô cao theo nội dung (không cố định tỉ lệ) để không tràn khi cỡ chữ hệ thống lớn
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var index = 0; index < vm.days.length; index++) ...[
+                if (index > 0) const SizedBox(width: 6),
+                Expanded(child: Builder(builder: (context) {
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/meal/meal_plan_page.dart
               final day = vm.days[index];
               final isSelected = day == vm.selectedDate;
               final isToday = day == FormatUtils.dateOnly(DateTime.now());
@@ -169,7 +206,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
               return GestureDetector(
                 onTap: () => vm.select(day),
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppThemeColors.primary.resolve(context)
@@ -184,10 +221,13 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         FormatUtils.formatWeekday(day),
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        softWrap: false,
                         style: TextStyle(
                           color: isSelected
                               ? AppColor.white
@@ -223,7 +263,9 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                   ),
                 ),
               );
-            },
+                })),
+              ],
+            ],
           ),
         ],
       ),

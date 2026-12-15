@@ -12,6 +12,7 @@ import * as Food from './modules/food/food.service.js';
 import * as Fridge from './modules/fridge/fridge.service.js';
 import * as Shopping from './modules/shopping/shopping.service.js';
 import * as Meal from './modules/meal/meal.service.js';
+import * as Diet from './modules/diet/diet.service.js';
 import * as Recipe from './modules/recipe/recipe.service.js';
 import * as Stats from './modules/stats/stats.service.js';
 import * as Notification from './modules/notification/notification.service.js';
@@ -97,14 +98,26 @@ r.patch('/shopping/sessions/:sessionId/items/:itemId', auth, h((req) => Shopping
 r.delete('/shopping/sessions/:sessionId/items/:itemId', auth, h((req) => Shopping.deleteShoppingItem(req.ctx, req.params.sessionId, req.params.itemId)));
 r.post('/shopping/sessions/:sessionId/purchases', auth, h((req) => Shopping.confirmShoppingPurchase(req.ctx, req.params.sessionId, req.body, req.get('Idempotency-Key'))));
 
+// ===== Thực đơn đặc biệt (skill diet) =====
+r.get('/diet/profiles', auth, h(() => Diet.listDietProfiles()));
+r.get('/diet/profiles/:code', auth, h((req) => Diet.getDietProfile(req.params.code)));
+r.get('/diet/me', auth, h((req) => Diet.getMyDiet(req.ctx)));
+r.put('/diet/me', auth, h((req) => Diet.setMyDiet(req.ctx, req.body)));
+r.get('/diet/family', auth, h((req) => Diet.listFamilyDiets(req.ctx)));
+r.get('/diet/recipes', auth, h((req) => Diet.evaluateRecipes(req.ctx, req.query)));
+
 // ===== UC08 Kế hoạch bữa ăn =====
 r.get('/meal', auth, h((req) => Meal.listPlans(req.ctx, req.query)));
 r.post('/meal', auth, h((req) => Meal.createPlan(req.ctx, req.body)));
 r.get('/meal/ingredients', auth, h((req) => Meal.checkIngredients(req.ctx, req.query)));
 r.post('/meal/missing-to-shopping', auth, h((req) => Meal.addMissingToShopping(req.ctx, req.body)));
+<<<<<<< HEAD
 r.get('/meal/:planId', auth, h((req) => Meal.getPlan(req.ctx, req.params.planId)));
 r.put('/meal/:planId', auth, h((req) => Meal.updatePlan(req.ctx, req.params.planId, req.body)));
 r.delete('/meal/:planId', auth, h((req) => Meal.deletePlan(req.ctx, req.params.planId)));
+=======
+r.get('/meal/:planId', auth, h((req) => Meal.getPlanById(req.ctx, req.params.planId)));
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
 
 // ===== UC07, UC09 Công thức & gợi ý =====
 r.get('/recipe', auth, h((req) => Recipe.listRecipes(req.ctx, req.query)));

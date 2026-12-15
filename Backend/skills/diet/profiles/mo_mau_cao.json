@@ -1,0 +1,19 @@
+{
+  "code": "mo_mau_cao",
+  "name": "Mỡ máu cao (rối loạn lipid máu)",
+  "kind": "medical",
+  "summary": "Giảm chất béo bão hòa và chất béo chuyển hóa (mỡ động vật, đồ chiên, đồ chế biến); tăng chất xơ, cá, dầu thực vật không nhiệt đới.",
+  "guideline": "mo_mau_cao.md",
+  "indicators": [
+    { "key": "saturated_fat", "label": "Chất béo bão hòa", "target": "< 10% năng lượng/ngày", "note": "Mỡ động vật, da gia cầm, bơ, dầu dừa, dầu cọ.", "source": "WHO - Saturated fatty acid and trans-fatty acid intake guideline (2023)" },
+    { "key": "trans_fat", "label": "Chất béo chuyển hóa", "target": "< 1% năng lượng/ngày", "note": "Bánh quy, bánh nướng công nghiệp, đồ chiên ngập dầu dùng lại nhiều lần, margarine cứng.", "source": "WHO - Saturated fatty acid and trans-fatty acid intake guideline (2023)" },
+    { "key": "fiber", "label": "Chất xơ", "target": "≥ 25 g/ngày", "note": "Yến mạch, đậu đỗ, rau, trái cây.", "source": "WHO - Carbohydrate intake for adults and children (2023)" },
+    { "key": "fish", "label": "Cá", "target": "2 bữa cá/tuần, ưu tiên cá béo", "note": "Cá hồi, cá thu, cá trích, cá ngừ.", "source": "American Heart Association - Fish and Omega-3 Fatty Acids" }
+  ],
+  "rules": [
+    { "level": "avoid", "keywords": ["tóp mỡ", "mỡ lợn", "mỡ heo", "mỡ nước", "da gà chiên", "bánh quy kem", "margarine", "shortening"], "reason": "Rất nhiều chất béo bão hòa / chuyển hóa" },
+    { "level": "limit", "keywords": ["ba chỉ", "ba rọi", "thịt mỡ", "sườn", "da gà", "chân giò", "xúc xích", "lạp xưởng", "giăm bông", "pate", "thịt xông khói", "gan", "lòng", "óc", "cật", "bơ lạt", "bơ động vật", "phô mai", "kem", "dầu dừa", "dầu cọ", "nước cốt dừa", "khoai tây chiên", "mì gói"], "except": ["óc chó", "lòng đỏ", "lòng trắng"], "reason": "Nhiều chất béo bão hòa hoặc cholesterol - ăn ít, bỏ mỡ, bỏ da" },
+    { "level": "limit", "keywords": ["chiên ngập dầu", "rán ngập dầu", "mỡ", "nước cốt dừa"], "inSteps": true, "reason": "Cách nấu nhiều mỡ - chuyển sang hấp, luộc, nướng, xào ít dầu thực vật" },
+    { "level": "prefer", "keywords": ["cá hồi", "cá thu", "cá trích", "cá ngừ", "cá", "yến mạch", "đậu", "đỗ", "đậu phụ", "rau", "cải", "nấm", "óc chó", "hạnh nhân", "lạc", "dầu ô liu", "dầu đậu nành", "táo", "cam", "bưởi", "gạo lứt"], "reason": "Chất béo tốt / chất xơ hòa tan giúp cải thiện mỡ máu" }
+  ]
+}

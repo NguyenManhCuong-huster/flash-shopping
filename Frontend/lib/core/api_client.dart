@@ -80,6 +80,21 @@ class ApiClient {
     });
   }
 
+  /// Kiểm tra máy chủ có phản hồi không (GET /health, không cần đăng nhập, timeout ngắn).
+  /// Trả null nếu kết nối được, ngược lại là thông báo lỗi dễ hiểu.
+  Future<String?> ping() async {
+    try {
+      final res = await _dio.get<dynamic>(
+        '$baseUrl/health',
+        options: Options(sendTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)),
+      );
+      final ok = res.statusCode == 200 && res.data is Map && (res.data as Map)['status'] == 'ok';
+      return ok ? null : 'Địa chỉ $baseUrl không phải máy chủ Đi chợ tiện lợi (mã ${res.statusCode}).';
+    } on DioException catch (e) {
+      return _networkMessage(e);
+    }
+  }
+
   Map<String, dynamic>? _clean(Map<String, dynamic>? q) {
     if (q == null) return null;
     final out = <String, dynamic>{};

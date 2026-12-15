@@ -77,6 +77,7 @@ class MealPlan {
     final r = j['recipe'] is Map ? asJson(j['recipe']) : null;
     return MealPlan(
       id: toInt(j['id']),
+<<<<<<< HEAD
       name: r?['name']?.toString() ?? 'Chưa chọn công thức',
       plannedAt: toDate(j['plannedAt']) ?? DateTime.now(),
       mealPeriod: MealPeriod.of(j['mealPeriod']?.toString()),
@@ -86,6 +87,14 @@ class MealPlan {
       ).map(MealIngredient.fromJson).toList(),
       cookingTimeMinutes: r == null ? 0 : toInt(r['cookingTimeMinutes']),
       servings: r == null ? 1 : toInt(r['servings']),
+=======
+      name: r?['name']?.toString() ?? 'Công thức đã bị xóa',
+      // 'date' là ngày địa phương YYYY-MM-DD: parse không đổi múi giờ
+      date: DateTime.tryParse(j['date']?.toString() ?? '') ?? DateTime.now(),
+      plannedAt: toDate(j['plannedAt']) ?? DateTime.now(),
+      mealPeriod: MealPeriod.of((j['mealName'] ?? j['mealPeriod'])?.toString()),
+      recipeId: r == null ? 0 : toInt(r['id']),
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     );
   }
 }
@@ -95,7 +104,11 @@ class MealIngredient {
     required this.foodId,
     this.foodName = '',
     this.unit = '',
+<<<<<<< HEAD
     this.requiredQuantity,
+=======
+    required this.requiredQuantity,
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     required this.availableQuantity,
     required this.missingQuantity,
     required this.enough,
@@ -105,13 +118,19 @@ class MealIngredient {
   final String foodName;
   final String unit;
 
+<<<<<<< HEAD
   /// null: công thức chỉ cần "có" nguyên liệu, không định lượng.
   final double? requiredQuantity;
+=======
+  /// null: nguyên liệu không định lượng ("cần có")
+  final double requiredQuantity;
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
   final double availableQuantity;
   final double missingQuantity;
   final bool enough;
   final bool expiringSoon;
 
+<<<<<<< HEAD
   factory MealIngredient.fromJson(Json j) {
     final food = asJson(j['food']);
     return MealIngredient(
@@ -125,4 +144,18 @@ class MealIngredient {
       expiringSoon: j['expiringSoon'] == true,
     );
   }
+=======
+  /// Backend: {food: {id, name, unit}, requiredQuantity, availableQuantity, missingQuantity, enough, expiringSoon}
+  factory MealIngredient.fromJson(Json j) => MealIngredient(
+    mealId: toInt(j['mealId']),
+    foodId: toInt(j['foodId'] ?? asJson(j['food'])['id']),
+    foodName: (j['foodName'] ?? asJson(j['food'])['name'])?.toString() ?? '',
+    unit: (j['unit'] ?? asJson(j['food'])['unit'])?.toString() ?? '',
+    requiredQuantity: toDouble(j['requiredQuantity']),
+    availableQuantity: toDouble(j['availableQuantity']),
+    missingQuantity: toDouble(j['missingQuantity']),
+    enough: j['enough'] == true,
+    expiringSoon: j['expiringSoon'] == true,
+  );
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
 }

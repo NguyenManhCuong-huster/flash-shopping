@@ -1,0 +1,133 @@
+{
+  "code": "tieu_duong",
+  "name": "Tiểu đường (đái tháo đường type 2)",
+  "kind": "medical",
+  "summary": "Kiểm soát đường huyết: hạn chế đường và tinh bột tinh chế, chia đều tinh bột trong ngày, nhiều rau và chất xơ.",
+  "guideline": "tieu_duong.md",
+  "indicators": [
+    {
+      "key": "free_sugar",
+      "label": "Đường tự do",
+      "target": "< 10% năng lượng/ngày, tốt hơn < 5% (khoảng 25 g)",
+      "note": "Gồm đường thêm vào món ăn, mật ong, nước ép, nước ngọt.",
+      "source": "WHO - Guideline: Sugars intake for adults and children (2015)"
+    },
+    {
+      "key": "fiber",
+      "label": "Chất xơ",
+      "target": "≥ 25 g/ngày",
+      "note": "Rau, đậu đỗ, ngũ cốc nguyên hạt giúp đường huyết tăng chậm hơn.",
+      "source": "WHO - Carbohydrate intake for adults and children (2023)"
+    },
+    {
+      "key": "plate",
+      "label": "Đĩa ăn",
+      "target": "½ rau không tinh bột · ¼ chất đạm · ¼ tinh bột",
+      "note": "Phương pháp đĩa ăn; ưu tiên tinh bột nguyên hạt.",
+      "source": "American Diabetes Association - Diabetes Plate Method"
+    },
+    {
+      "key": "glucose_preprandial",
+      "label": "Đường huyết trước ăn (tham khảo)",
+      "target": "80-130 mg/dL (4,4-7,2 mmol/L)",
+      "note": "Mục tiêu chung cho nhiều người lớn; mục tiêu riêng do bác sĩ đặt.",
+      "source": "ADA Standards of Care in Diabetes"
+    },
+    {
+      "key": "hba1c",
+      "label": "HbA1c (tham khảo)",
+      "target": "< 7% với nhiều người lớn",
+      "note": "Mục tiêu riêng do bác sĩ đặt.",
+      "source": "ADA Standards of Care in Diabetes"
+    }
+  ],
+  "rules": [
+    {
+      "level": "avoid",
+      "keywords": [
+        "nước ngọt",
+        "nước có ga",
+        "trà sữa",
+        "sữa đặc",
+        "kẹo",
+        "mứt",
+        "siro",
+        "nước tăng lực"
+      ],
+      "reason": "Nhiều đường, làm đường huyết tăng nhanh"
+    },
+    {
+      "level": "limit",
+      "keywords": [
+        "đường",
+        "mật ong",
+        "nước ép",
+        "bánh ngọt",
+        "bánh quy",
+        "kem",
+        "chè",
+        "xôi",
+        "bánh mì trắng",
+        "gạo nếp",
+        "khoai tây chiên",
+        "mì gói",
+        "miến",
+        "bún",
+        "phở",
+        "bánh phở",
+        "bánh đa",
+        "nho",
+        "mít",
+        "sầu riêng",
+        "xoài chín",
+        "vải",
+        "nhãn"
+      ],
+      "unless": [
+        "không đường",
+        "ăn kiêng"
+      ],
+      "reason": "Nhiều đường hoặc tinh bột hấp thu nhanh - giảm khẩu phần, ăn kèm rau và đạm"
+    },
+    {
+      "level": "limit",
+      "keywords": [
+        "đường",
+        "mật ong",
+        "sữa đặc",
+        "nước màu"
+      ],
+      "inSteps": true,
+      "reason": "Cách nấu có thêm đường - giảm hoặc bỏ đường khi nêm",
+      "unless": [
+        "không đường",
+        "ăn kiêng"
+      ]
+    },
+    {
+      "level": "prefer",
+      "keywords": [
+        "rau",
+        "cải",
+        "bông cải",
+        "súp lơ",
+        "mướp đắng",
+        "khổ qua",
+        "bí xanh",
+        "dưa chuột",
+        "đậu",
+        "đỗ",
+        "gạo lứt",
+        "yến mạch",
+        "cá",
+        "đậu phụ",
+        "trứng",
+        "hạt",
+        "ổi",
+        "bưởi",
+        "táo"
+      ],
+      "reason": "Giàu chất xơ / đạm, ít làm tăng đường huyết"
+    }
+  ]
+}

@@ -18,4 +18,6 @@ export const recipeCodes = {
     '00538': [404, 'Công thức không tồn tại trong nhóm'],
 
     '00539': [400, 'Danh sách bước làm không hợp lệ.'],
+    '00358': [400, 'Vui lòng cung cấp đầy đủ thông tin các trường bắt buộc.'],
+    '00371': [400, 'Vui lòng cung cấp đầy đủ thông tin các trường bắt buộc.'],
 };

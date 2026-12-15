@@ -71,24 +71,29 @@ export interface FridgeSummary {
   expired: number;
 }
 
+export type ShoppingItemStatus = 'pending' | 'bought' | 'in_fridge';
+
 export interface ShoppingItem {
   id: number;
+  sessionId: number;
   food: Food;
   quantity: number;
-  status: 'pending' | 'bought';
-  boughtQuantity: number | null;
-  boughtAt: string | null;
-  boughtBy: { id: number; name: string } | null;
+  /** pending: cần mua · bought: đã mua, chưa nhập tủ · in_fridge: đã nhập tủ lạnh */
+  status: ShoppingItemStatus;
+  purchasedQuantity: number | null;
+  purchasedAt: string | null;
+  purchasedBy: { id: number; name: string } | null;
 }
 
 export interface ShoppingSession {
   id: number;
   name: string;
   note: string | null;
-  date: string;
+  createdAt: string;
+  completedAt: string | null;
   assignedTo: { id: number; name: string; username: string } | null;
   items: ShoppingItem[];
-  progress: { total: number; bought: number; done: boolean };
+  progress: { total: number; purchased: number; done: boolean };
 }
 
 export interface FoodRef {
@@ -106,7 +111,6 @@ export interface MealPlan {
   date: string;
   plannedAt: string;
   mealName: MealName;
-  food: FoodRef;
   recipe: { id: number; name: string } | null;
 }
 
@@ -119,14 +123,20 @@ export interface IngredientStatus {
   expiringSoon: boolean;
 }
 
+export interface RecipeStep {
+  stepNumber: number;
+  title: string;
+  description: string;
+}
+
 export interface Recipe {
   id: number;
   name: string;
   description: string;
-  htmlContent?: string;
-  food: FoodRef;
-  createdBy: { id: number; name: string } | null;
-  ingredients: { food: FoodRef; quantity: number | null }[] | null;
+  createdById: number;
+  createdByName: string;
+  ingredients: { foodId: number; foodName: string; unit: string; quantity: number | null }[];
+  steps: RecipeStep[];
 }
 
 export interface RecipeSuggestion {
@@ -153,7 +163,7 @@ export interface StatsReport {
   to: string;
   totals: Record<string, number>;
   wasteRate: number;
-  shopping: { sessions: number; items: number; boughtItems: number };
+  shopping: { sessions: number; items: number; purchasedItems: number };
   byFood: { foodName: string; unit: string; category: string; purchased: number; added: number; consumed: number; discarded: number }[];
   byCategory: { category: string; inEvents: number; consumeEvents: number; discardEvents: number }[];
   daily: { date: string; inEvents: number; consumeEvents: number; discardEvents: number }[];
@@ -209,4 +219,45 @@ export interface AiSuggestion {
   id: number;
   type: string;
   title: string;
+}
+
+// ===== Thực đơn đặc biệt (skill diet) =====
+export type DietVerdict = 'ok' | 'limit' | 'avoid';
+
+export interface DietProfileBrief {
+  code: string;
+  name: string;
+  kind: 'lifestyle' | 'medical';
+  summary: string;
+}
+
+export interface DietProfile extends DietProfileBrief {
+  indicators: { key: string; label: string; target: string; note?: string; source: string }[];
+  /** Hướng dẫn chi tiết dạng markdown */
+  guideline: string;
+}
+
+export interface FamilyDietMember {
+  userId: number;
+  name: string;
+  username: string | null;
+  role: string;
+  profiles: { code: string; name: string }[];
+  note: string | null;
+}
+
+export interface DietIssue {
+  level: 'avoid' | 'limit';
+  food?: string;
+  inSteps?: boolean;
+  keywords: string[];
+  reason: string;
+}
+
+export interface DietRecipeEvaluation {
+  recipe: { id: number; name: string; description: string };
+  verdict: DietVerdict;
+  byProfile: { code: string; name: string; verdict: DietVerdict; issues: DietIssue[]; prefers: string[] }[];
+  prefers: string[];
+  availability: { total: number; available: number; canCook: boolean };
 }

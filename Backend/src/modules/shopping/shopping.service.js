@@ -100,7 +100,10 @@ export async function createShoppingSession(ctx, body = {}) {
   const groupId = requireLeader(ctx, '00096', '00104');
 
   const id = await withTx(async (db) => {
-    const assignee = await resolveShoppingAssignee(db, groupId, body.assignToUsername, '00007', '00104');
+    // UC03: giao người mua "nếu có" -> không truyền username thì danh sách chưa giao cho ai
+    const assignee = isPresent(body.assignToUsername)
+      ? await resolveShoppingAssignee(db, groupId, body.assignToUsername, '00007', '00104')
+      : null;
     const { rows } = await db.query(
       `INSERT INTO shopping_sessions (group_id, assigned_user_id, name, note, created_by)
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
@@ -319,6 +322,9 @@ export async function createShoppingItem(ctx, rawSessionId, body = {}) {
     });
 
     return ins.rows[0].id;
+  }).catch((err) => {
+    if (err.code === '23505') throw new AppError('00151'); // mặt hàng đã có trong phiên
+    throw err;
   });
 
   const item = (await query(`${ITEM_SELECT} WHERE si.id = $1`, [itemId])).rows[0];

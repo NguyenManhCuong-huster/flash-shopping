@@ -477,6 +477,38 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
               ],
             ),
           ),
+<<<<<<< HEAD
+=======
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (context.read<SessionService>().isLeader) ...[
+                Expanded(
+                  child: OutlineButton(
+                    onPressed: () {},
+                    backgroundColor: AppColor.amber50,
+                    label: 'Tạo phiên mới',
+                    labelColor: AppColor.secondary,
+                    icon: LucideIcons.copyPlus,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: OutlineButton(
+                  onPressed: () async {
+                    await pushPage(
+                      context,
+                      ShoppingSessionDetailPage(sessionId: session.id),
+                    );
+                  },
+                  label: 'Xem chi tiết',
+                  icon: LucideIcons.arrowRight,
+                ),
+              ),
+            ],
+          ),
+>>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
         ],
       ),
     );
