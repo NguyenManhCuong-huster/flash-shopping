@@ -1,15 +1,18 @@
+import 'package:di_cho_tien_loi/core/widgets/buttons/primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../user/user.dart';
 import '../auth/session_service.dart';
 import '../admin/admin_page.dart';
-import '../ai/ai_conversations_page.dart';
-import '../food/foods_page.dart';
+import '../ai/ai_conversation_lists_page.dart';
+import '../food/food_lists_page.dart';
 import '../group/group_page.dart';
-import '../recipe/recipes_lists_page.dart';
+import '../recipe/recipe_lists_page.dart';
 import '../recipe/recipe_suggestions_page.dart';
+import '../../core/theme_service.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../user/profile_page.dart';
@@ -32,47 +35,53 @@ class SettingPage extends StatelessWidget {
       backgroundColor: AppColor.transparent,
       extendBody: true,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 92),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              _buildHeader(),
-              const SizedBox(height: 16),
-              _buildProfileSection(context, user),
-              const SizedBox(height: 16),
-              _buildSettingsSection1(context),
-              const SizedBox(height: 16),
-              _buildSettingsSection2(context),
-              const SizedBox(height: 16),
-              _buildSettingsSection3(context),
-              if (session.isSystemAdmin) ...[
-                const SizedBox(height: 16),
-                _buildSettingItem(
-                  context,
-                  Icons.admin_panel_settings_outlined,
-                  'Quản trị hệ thống',
-                  const AdminPage(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(context),
+            const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 80),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildProfileSection(context, user),
+                    const SizedBox(height: 16),
+                    _buildSettingsSection1(context),
+                    const SizedBox(height: 16),
+                    _buildSettingsSection2(context),
+                    const SizedBox(height: 16),
+                    _buildSettingsSection3(context),
+                    if (session.isSystemAdmin) ...[
+                      const SizedBox(height: 16),
+                      _buildSettingItem(
+                        context,
+                        Icons.admin_panel_settings_outlined,
+                        'Quản trị hệ thống',
+                        const AdminPage(),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    _buildLogoutButton(context, session),
+                  ],
                 ),
-              ],
-              const SizedBox(height: 16),
-              _buildLogoutButton(context, session),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: const Text(
+      child: Text(
         'Cài đặt',
         style: TextStyle(
-          color: AppColor.primary,
-          fontSize: 24,
+          color: AppThemeColors.title.resolve(context),
+          fontSize: 32,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -85,28 +94,23 @@ class SettingPage extends StatelessWidget {
       child: GestureDetector(
         onTap: () => pushPage(context, const ProfilePage()),
         child: Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: AppColor.white,
-            border: Border.all(color: AppColor.gray200),
+            color: AppThemeColors.surface.resolve(context),
+            border: Border.all(
+              color: AppThemeColors.slateBorder.resolve(context),
+            ),
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppColor.gray400.withValues(alpha: 0.2),
-                blurRadius: 4,
-                offset: const Offset(0, 4),
-              ),
-            ],
           ),
           child: Row(
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundColor: AppColor.gray200,
+                backgroundColor: AppThemeColors.slateBorder.resolve(context),
                 child: Text(
                   user.name.isNotEmpty ? user.name[0] : '',
-                  style: const TextStyle(
-                    color: AppColor.gray500,
+                  style: TextStyle(
+                    color: AppThemeColors.muted.resolve(context),
                     fontSize: 24,
                     fontWeight: FontWeight.w500,
                   ),
@@ -119,16 +123,16 @@ class SettingPage extends StatelessWidget {
                   children: [
                     Text(
                       user.name,
-                      style: const TextStyle(
-                        color: AppColor.gray800,
+                      style: TextStyle(
+                        color: AppThemeColors.text.resolve(context),
                         fontSize: 20,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     Text(
                       user.email,
-                      style: const TextStyle(
-                        color: AppColor.gray600,
+                      style: TextStyle(
+                        color: AppThemeColors.muted.resolve(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
@@ -136,10 +140,10 @@ class SettingPage extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 LucideIcons.squarePen,
-                color: AppColor.gray400,
-                size: 20,
+                size: 24,
+                color: AppThemeColors.muted.resolve(context),
               ),
             ],
           ),
@@ -154,28 +158,23 @@ class SettingPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Nhóm và dữ liệu',
             style: TextStyle(
-              color: AppColor.gray600,
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColor.white,
-              border: Border.all(color: AppColor.gray200),
+              color: AppThemeColors.surface.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.slateBorder.resolve(context),
+              ),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.gray400.withValues(alpha: 0.2),
-                  blurRadius: 4,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               children: [
@@ -185,10 +184,10 @@ class SettingPage extends StatelessWidget {
                   'Nhóm gia đình',
                   const GroupPage(),
                 ),
-                const Divider(
+                Divider(
                   height: 17,
                   thickness: 1,
-                  color: AppColor.gray200,
+                  color: AppThemeColors.divider.resolve(context),
                 ),
                 _buildSettingItem(
                   context,
@@ -196,10 +195,10 @@ class SettingPage extends StatelessWidget {
                   'Thống kê & báo cáo',
                   const StatsPage(),
                 ),
-                const Divider(
+                Divider(
                   height: 17,
                   thickness: 1,
-                  color: AppColor.gray200,
+                  color: AppThemeColors.divider.resolve(context),
                 ),
                 _buildSettingItem(
                   context,
@@ -221,28 +220,23 @@ class SettingPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Mua sắm và bữa ăn',
             style: TextStyle(
-              color: AppColor.gray600,
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColor.white,
-              border: Border.all(color: AppColor.gray200),
+              color: AppThemeColors.surface.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.slateBorder.resolve(context),
+              ),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.gray400.withValues(alpha: 0.2),
-                  blurRadius: 4,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               children: [
@@ -252,10 +246,10 @@ class SettingPage extends StatelessWidget {
                   'Thực phẩm của nhóm',
                   const FoodsPage(),
                 ),
-                const Divider(
+                Divider(
                   height: 17,
                   thickness: 1,
-                  color: AppColor.gray200,
+                  color: AppThemeColors.divider.resolve(context),
                 ),
                 _buildSettingItem(
                   context,
@@ -263,16 +257,16 @@ class SettingPage extends StatelessWidget {
                   'Công thức nấu ăn',
                   const RecipesPage(),
                 ),
-                const Divider(
+                Divider(
                   height: 17,
                   thickness: 1,
-                  color: AppColor.gray200,
+                  color: AppThemeColors.divider.resolve(context),
                 ),
                 _buildSettingItem(
                   context,
                   LucideIcons.squareSparkles,
                   'Gợi ý món từ tủ lạnh',
-                  const SuggestionsPage(),
+                  const RecipeSuggestionsPage(),
                 ),
               ],
             ),
@@ -283,46 +277,44 @@ class SettingPage extends StatelessWidget {
   }
 
   Widget _buildSettingsSection3(BuildContext context) {
+    final theme = context.watch<ThemeService>();
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Cài đặt khác',
             style: TextStyle(
-              color: AppColor.gray600,
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColor.white,
-              border: Border.all(color: AppColor.gray200),
+              color: AppThemeColors.surface.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.slateBorder.resolve(context),
+              ),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.gray400.withValues(alpha: 0.2),
-                  blurRadius: 4,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               children: [
-                _buildSettingItem(
+                _buildToggleSettingItem(
                   context,
-                  LucideIcons.palette,
-                  'Giao diện',
-                  const GroupPage(),
+                  LucideIcons.moon,
+                  'Chế độ tối',
+                  theme.mode == ThemeMode.dark,
+                  (value) =>
+                      theme.setMode(value ? ThemeMode.dark : ThemeMode.light),
                 ),
-                const Divider(
+                Divider(
                   height: 17,
                   thickness: 1,
-                  color: AppColor.gray200,
+                  color: AppThemeColors.divider.resolve(context),
                 ),
                 _buildSettingItem(
                   context,
@@ -352,36 +344,104 @@ class SettingPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColor.amber50,
+              color: AppThemeColors.emeraldCard.resolve(context),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 20, color: AppColor.amber500),
+            child: Icon(
+              icon,
+              size: 24,
+              color: AppThemeColors.primary.resolve(context),
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Text(
               title,
               style: TextStyle(
-                color: AppColor.gray800,
+                color: AppThemeColors.text.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
-          const Icon(
+          Icon(
             LucideIcons.chevronRight,
-            size: 20,
-            color: AppColor.gray500,
+            size: 24,
+            color: AppThemeColors.muted.resolve(context),
           ),
         ],
       ),
     );
   }
 
+  Widget _buildToggleSettingItem(
+    BuildContext context,
+    IconData icon,
+    String title,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppThemeColors.emeraldCard.resolve(context),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            icon,
+            size: 24,
+            color: AppThemeColors.primary.resolve(context),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              color: AppThemeColors.text.resolve(context),
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        GestureDetector(
+          onTap: () => onChanged(!value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            width: 60,
+            height: 32,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: value
+                  ? AppThemeColors.primary.resolve(context)
+                  : AppColor.slate500,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: AnimatedAlign(
+              duration: const Duration(milliseconds: 200),
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: const BoxDecoration(
+                  color: AppColor.white,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildLogoutButton(BuildContext context, SessionService session) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: OutlineButton(
+      child: PrimaryButton(
+        saving: false,
         onPressed: () async {
           if (await confirmDialog(
             context: context,
@@ -400,9 +460,8 @@ class SettingPage extends StatelessWidget {
             }
           }
         },
-        backgroundColor: AppColor.red500,
+        buttonColor: AppThemeColors.danger.resolve(context),
         label: 'Đăng xuất',
-        labelColor: AppColor.white,
       ),
     );
   }

@@ -8,27 +8,29 @@ class ShoppingRepository {
   final ApiClient _api;
 
   ShoppingSession _session(ApiResponse r) =>
-      ShoppingSession.fromJson(asJson(r.map['list']));
+      ShoppingSession.fromJson(asJson(r.map['session']));
 
   Future<Paged<ShoppingSession>> sessions({
     String? status,
     bool assignedToMe = false,
+    String query = '',
     int page = 1,
   }) async {
     final r = await _api.get(
-      '/shopping/item',
+      '/shopping/sessions',
       query: {
         'status': status,
         'assignedToMe': assignedToMe ? 'true' : null,
+        'query': query,
         'page': page,
         'limit': 20,
       },
     );
-    return Paged.fromJson(r.map, 'lists', ShoppingSession.fromJson);
+    return Paged.fromJson(r.map, 'sessions', ShoppingSession.fromJson);
   }
 
-  Future<ShoppingSession> session(int id) async =>
-      _session(await _api.get('/shopping/$id'));
+  Future<ShoppingSession> getShoppingSession(int shoppingSessionId) async =>
+      _session(await _api.get('/shopping/sessions/$shoppingSessionId'));
 
   Future<ShoppingSession> createSession({
     required String name,
@@ -36,7 +38,19 @@ class ShoppingRepository {
     String? note,
   }) async => _session(
     await _api.post(
-      '/shopping',
+      '/shopping/sessions',
+      data: {'name': name, 'assignToUsername': assignToUsername, 'note': note},
+    ),
+  );
+
+  Future<ShoppingSession> duplicateSession(
+    int sessionId, {
+    required String name,
+    String? assignToUsername,
+    String? note,
+  }) async => _session(
+    await _api.post(
+      '/shopping/sessions/$sessionId/duplicate',
       data: {'name': name, 'assignToUsername': assignToUsername, 'note': note},
     ),
   );
@@ -48,10 +62,9 @@ class ShoppingRepository {
     String? assignToUsername,
     String? note,
   }) async => _session(
-    await _api.put(
-      '/shopping',
+    await _api.patch(
+      '/shopping/sessions/$sessionId',
       data: {
-        'sessionId': sessionId,
         if (name != null) 'newName': name,
         if (assignToUsername != null) 'newAssignToUsername': assignToUsername,
         if (note != null) 'newNote': note,
@@ -60,7 +73,7 @@ class ShoppingRepository {
   );
 
   Future<void> deleteSession(int sessionId) =>
-      _api.delete('/shopping', data: {'sessionId': sessionId});
+      _api.delete('/shopping/sessions/$sessionId');
 
   Future<ItemBatchResult> addItem({
     required int sessionId,
@@ -71,60 +84,35 @@ class ShoppingRepository {
     required double quantity,
     String? note,
   }) async {
-    try {
-      final r = await _api.post(
-        '/shopping/item',
-        data: {
-          'sessionId': sessionId,
-          'foodId': foodId,
-          'foodName': foodName,
-          'categoryId': categoryId,
-          'unitId': unitId,
-          'quantity': quantity,
-          if (note != null) 'note': note,
-        },
-      );
-      return _batch(r.map);
-    } on ApiException catch (e) {
-      // Không mục nào được thêm: server trả mã lỗi của mục đầu tiên kèm chi tiết
-      if (e.data is Map && (e.data as Map)['failed'] != null) {
-        final b = _batch(asJson(e.data));
-        throw ApiException(
-          e.code,
-          b.failed.map((f) => '${f.foodName}: ${f.message}').join('\n'),
-          status: e.status,
-          data: e.data,
-        );
-      }
-      rethrow;
-    }
+    await _api.post(
+      '/shopping/sessions/$sessionId/items',
+      data: {
+        'foodId': foodId,
+        'foodName': foodName,
+        'categoryId': categoryId,
+        'unitId': unitId,
+        'quantity': quantity,
+        if (note != null) 'note': note,
+      },
+    );
+    return const ItemBatchResult(1, [], null);
   }
 
-  ItemBatchResult _batch(Json d) => ItemBatchResult(
-    asList(d['created']).length,
-    asList(d['failed'])
-        .map(
-          (f) => (
-            foodName: f['foodName']?.toString() ?? '?',
-            message: f['message']?.toString() ?? '',
-          ),
-        )
-        .toList(),
-    d['list'] is Map ? ShoppingSession.fromJson(asJson(d['list'])) : null,
+  Future<void> updateItem(
+    int sessionId,
+    int itemId, {
+    double? quantity,
+    String? note,
+  }) => _api.patch(
+    '/shopping/sessions/$sessionId/items/$itemId',
+    data: {
+      if (quantity != null) 'newQuantity': quantity,
+      if (note != null) 'newNote': note,
+    },
   );
 
-  Future<void> updateItem(int itemId, {double? quantity, String? note}) =>
-      _api.put(
-        '/shopping/item',
-        data: {
-          'itemId': itemId,
-          if (quantity != null) 'newQuantity': quantity,
-          if (note != null) 'newNote': note,
-        },
-      );
-
-  Future<void> deleteItem(int itemId) =>
-      _api.delete('/shopping/item', data: {'itemId': itemId});
+  Future<void> deleteItem(int sessionId, int itemId) =>
+      _api.delete('/shopping/sessions/$sessionId/items/$itemId');
 
   /// Xác nhận mua: gửi lại cùng [idempotencyKey] khi thử lại sẽ không cộng tồn kho lần 2 (NFR10).
   Future<ShoppingSession> purchase(
@@ -133,24 +121,30 @@ class ShoppingRepository {
     String idempotencyKey,
   ) async {
     final r = await _api.post(
-      '/shopping/purchase',
-      data: {
-        'sessionId': sessionId,
-        'items': items.map((i) => i.toJson()).toList(),
-      },
+      '/shopping/sessions/$sessionId/purchases',
+      data: {'items': items.map((i) => i.toJson()).toList()},
       headers: {'Idempotency-Key': idempotencyKey},
     );
     return _session(r);
   }
 
   Future<ShoppingSession> addPurchasedToFridge(
-    int sessionId,
-    List<Json> items,
-    String idempotencyKey,
-  ) async {
+    int sessionId, {
+    required int itemId,
+    required String useWithin,
+    required String location,
+    String? note,
+    required String idempotencyKey,
+  }) async {
     final r = await _api.post(
-      '/fridge/from-purchase',
-      data: {'sessionId': sessionId, 'items': items},
+      '/fridge/items/from-purchase',
+      data: {
+        'sessionId': sessionId,
+        'itemId': itemId,
+        'useWithin': useWithin,
+        'location': location,
+        if (note != null) 'note': note,
+      },
       headers: {'Idempotency-Key': idempotencyKey},
     );
     return _session(r);

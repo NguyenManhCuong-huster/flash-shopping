@@ -17,4 +17,7 @@ export const groupCodes = {
     '00503': [400, 'Bạn không thể tự xóa tài khoản của mình khỏi nhóm. Vui lòng sử dụng chức năng rời nhóm.'],
     '00505': [400, 'Múi giờ không hợp lệ. Vui lòng nhập định dạng chuẩn (ví dụ: Asia/Ho_Chi_Minh).'],
     '00507': [207, 'Một số mục chưa được thêm. Vui lòng kiểm tra lại danh sách chi tiết.'],
+    '00590': [200, 'Tham gia nhóm thành công.'],
+    '00591': [400, 'Mã nhóm không hợp lệ. Mã gồm 6-8 ký tự chữ hoặc số.'],
+    '00592': [404, 'Không tìm thấy nhóm với mã này. Vui lòng kiểm tra lại.'],
 };

@@ -3,11 +3,11 @@ import '../food/food.dart';
 import '../food/food_service.dart';
 import '../../core/base_view_model.dart';
 
-class FridgeViewModel extends BaseViewModel {
-  FridgeViewModel(this._foodService);
+class FridgeItemsViewModel extends BaseViewModel {
+  FridgeItemsViewModel(this._foodService);
   final FoodService _foodService;
 
-  List<FridgeItem> items = [];
+  List<FridgeItem> fridgeItems = [];
   FridgeSummary summary = const FridgeSummary();
   StorageLocation? location;
   bool onlyExpiring = false;
@@ -22,7 +22,7 @@ class FridgeViewModel extends BaseViewModel {
       location: location,
       expiringDays: onlyExpiring ? 3 : null,
     );
-    items = result.items;
+    fridgeItems = result.items;
     summary = result.summary;
     _totalPages = result.totalPages;
   });
@@ -36,7 +36,7 @@ class FridgeViewModel extends BaseViewModel {
       expiringDays: onlyExpiring ? 3 : null,
       page: ++_page,
     );
-    items = [...items, ...result.items];
+    fridgeItems = [...fridgeItems, ...result.items];
     notifyListeners();
   }
 
@@ -51,8 +51,8 @@ class FridgeViewModel extends BaseViewModel {
   }
 }
 
-class FridgeItemViewModel extends BaseViewModel {
-  FridgeItemViewModel(this._foodService, this.fridgeItemId);
+class FridgeItemDetailViewModel extends BaseViewModel {
+  FridgeItemDetailViewModel(this._foodService, this.fridgeItemId);
   final FoodService _foodService;
   final int fridgeItemId;
 
@@ -65,16 +65,12 @@ class FridgeItemViewModel extends BaseViewModel {
   );
 
   /// Trả về true nếu đã dùng hết (mục bị xóa khỏi tủ).
-  Future<bool> consume(
-    double quantity, {
-    required bool discard,
-    String? note,
-  }) => runSave(() async {
+  Future<bool> consume(ConsumeFridgeItemSubmitData data) => runSave(() async {
     final updatedFridgeItem = await _foodService.consume(
       _fridgeItem!,
-      quantity,
-      discard: discard,
-      note: note,
+      data.quantity,
+      discard: data.discard,
+      note: data.note,
     );
     if (updatedFridgeItem == null) {
       removed = true;
@@ -100,17 +96,12 @@ class FridgeItemViewModel extends BaseViewModel {
   //   ),
   // );
 
-  Future<void> update(
-    FridgeItem item, {
-    DateTime? useWithin,
-    StorageLocation? location,
-    String? note,
-  }) => runSave(
+  Future<void> update(FridgeItem item, FridgeItemSubmitData data) => runSave(
     () => _foodService.updateFridgeItem(
       item,
-      useWithin: useWithin,
-      location: location,
-      note: note,
+      useWithin: data.useWithin,
+      location: data.location,
+      note: data.note,
     ),
   );
   Future<void> delete() => runSave(() async {

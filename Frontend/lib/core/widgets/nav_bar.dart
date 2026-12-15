@@ -1,7 +1,7 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 class NavBar extends StatelessWidget {
   final int currentIndex;
@@ -12,69 +12,90 @@ class NavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: AppColor.white.withValues(alpha: 0.8),
-        border: Border.all(color: AppColor.white, width: 2),
-        borderRadius: BorderRadius.circular(32),
+        color: AppThemeColors.slateCard.resolve(context).withValues(alpha: 0.8),
+        backgroundBlendMode: BlendMode.overlay,
+        border: Border.all(
+          color: AppThemeColors.slateBorder.resolve(context),
+        ),
+        borderRadius: BorderRadius.circular(999),
         boxShadow: [
           BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
+            color: AppThemeColors.shadow.resolve(context),
             blurRadius: 4,
             offset: Offset(0, 4),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(32),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: _buildNavItem(LucideIcons.house, 'Trang chủ', 0),
-              ),
-              Expanded(
-                child: _buildNavItem(LucideIcons.shoppingBasket, 'Mua sắm', 1),
-              ),
-              Expanded(
-                child: _buildNavItem(LucideIcons.refrigerator, 'Tủ lạnh', 2),
-              ),
-              Expanded(
-                child: _buildNavItem(LucideIcons.utensils, 'Thực đơn', 3),
-              ),
-              Expanded(
-                child: _buildNavItem(LucideIcons.settings, 'Cài đặt', 4),
-              ),
-            ],
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildNavItem(context, LucideIcons.house, 'Trang chủ', 0),
           ),
-        ),
+          Expanded(
+            child: _buildNavItem(
+              context,
+              LucideIcons.shoppingBasket,
+              'Mua sắm',
+              1,
+            ),
+          ),
+          Expanded(
+            child: _buildNavItem(
+              context,
+              LucideIcons.refrigerator,
+              'Tủ lạnh',
+              2,
+            ),
+          ),
+          Expanded(
+            child: _buildNavItem(context, LucideIcons.utensils, 'Thực đơn', 3),
+          ),
+          Expanded(
+            child: _buildNavItem(context, LucideIcons.settings, 'Cài đặt', 4),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildNavItem(IconData icon, String label, int index) {
+  Widget _buildNavItem(
+    BuildContext context,
+    IconData icon,
+    String label,
+    int index,
+  ) {
     bool isSelected = currentIndex == index;
     return GestureDetector(
       onTap: () => onTap(index),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColor.emerald100.withValues(alpha: 0.8) : AppColor.transparent,
-          borderRadius: BorderRadius.circular(30),
+          color: isSelected
+              ? AppThemeColors.navigationBar
+                    .resolve(context)
+                    .withValues(alpha: 0.6)
+              : AppColor.transparent,
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
-              size: 24,
-              color: isSelected ? AppColor.primary : AppColor.gray500,
+              size: 20,
+              color: isSelected
+                  ? AppThemeColors.primary.resolve(context)
+                  : AppThemeColors.muted.resolve(context),
             ),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? AppColor.primary : AppColor.gray400,
+                color: isSelected
+                    ? AppThemeColors.primary.resolve(context)
+                    : AppThemeColors.muted.resolve(context),
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               ),

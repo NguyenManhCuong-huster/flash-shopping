@@ -9,8 +9,9 @@ class GroupRepository {
 
   Group _group(ApiResponse r) => Group.fromJson(asJson(r.map['group']));
 
-  Future<Group> get() async => _group(await _api.get('/user/group'));
-  Future<Group> create(String? name) async => _group(await _api.post('/user/group', data: {'name': name}));
+  Future<Group> getGroup() async => _group(await _api.get('/user/group'));
+  Future<Group> createGroup(String? name) async => _group(await _api.post('/user/group', data: {'name': name}));
+  Future<Group> join(String groupCode) async => _group(await _api.post('/user/group/join', data: {'groupCode': groupCode}));
   Future<Group> rename(String name) async => _group(await _api.put('/user/group', data: {'name': name}));
   Future<Group> addMember(String username) async => _group(await _api.post('/user/group/add', data: {'username': username}));
   Future<Group> removeMember(String username) async => _group(await _api.delete('/user/group', data: {'username': username}));

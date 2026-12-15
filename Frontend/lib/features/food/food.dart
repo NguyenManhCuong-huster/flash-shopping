@@ -2,24 +2,25 @@ import '../../core/model_common.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 enum CategoryType {
-  meat(1, 'Thịt', LucideIcons.beef, AppColor.red50, AppColor.red500),
-  seafood(2, 'Cá & hải sản', LucideIcons.fish, AppColor.blue50, AppColor.blue500),
-  vegetable(3, 'Rau củ', LucideIcons.leaf, AppColor.green50, AppColor.green500),
-  fruit(4, 'Trái cây', LucideIcons.apple, AppColor.amber50, AppColor.amber500),
-  dairy(5, 'Trứng & sữa', LucideIcons.egg, AppColor.amber50, AppColor.amber500),
-  canned(6, 'Đồ hộp', LucideIcons.can, AppColor.gray50, AppColor.gray500),
-  dryFood(7, 'Đồ khô', LucideIcons.wheat, AppColor.amber50, AppColor.amber500),
-  spice(8, 'Gia vị', LucideIcons.droplet, AppColor.amber50, AppColor.amber500),
-  drink(9, 'Đồ uống', LucideIcons.cupSoda, AppColor.blue50, AppColor.blue500),
-  unknown(10, 'Khác', LucideIcons.helpCircle, AppColor.gray50, AppColor.gray500);
+  meat(1, 'Thịt', LucideIcons.beef, AppThemeColors.redBadge, AppThemeColors.redBadgeLabel),
+  seafood(2, 'Cá & hải sản', LucideIcons.fish, AppThemeColors.blueBadge, AppThemeColors.blueBadge),
+  vegetable(3, 'Rau củ', LucideIcons.leaf, AppThemeColors.greenBadge, AppThemeColors.greenBadgeLabel),
+  fruit(4, 'Trái cây', LucideIcons.apple, AppThemeColors.amberBadge, AppThemeColors.amberBadgeLabel),
+  dairy(5, 'Trứng & sữa', LucideIcons.egg, AppThemeColors.amberBadge, AppThemeColors.amberBadgeLabel),
+  canned(6, 'Đồ hộp', LucideIcons.can, AppThemeColors.slateBadge, AppThemeColors.slateBadge),
+  dryFood(7, 'Đồ khô', LucideIcons.wheat, AppThemeColors.amberBadge, AppThemeColors.amberBadgeLabel),
+  spice(8, 'Gia vị', LucideIcons.droplet, AppThemeColors.amberBadge, AppThemeColors.amberBadgeLabel),
+  drink(9, 'Đồ uống', LucideIcons.cupSoda, AppThemeColors.blueBadge, AppThemeColors.blueBadge),
+  unknown(10, 'Khác', LucideIcons.helpCircle, AppThemeColors.slateBadge, AppThemeColors.slateBadge);
 
   final int id;
   final String label;
   final IconData icon;
-  final Color badgeColor;
-  final Color color;
+  final AppThemeColor badgeColor;
+  final AppThemeColor color;
 
   const CategoryType(this.id, this.label, this.icon, this.badgeColor, this.color);
 
@@ -61,6 +62,38 @@ class FoodSubmitData {
   });
 }
 
+/// Dữ liệu form cất món đã mua vào tủ lạnh.
+class AddPurchasedItemSubmitData {
+  const AddPurchasedItemSubmitData({
+    required this.useWithin,
+    required this.location,
+    this.note,
+  });
+  final DateTime useWithin;
+  final StorageLocation location;
+  final String? note;
+}
+
+/// Dữ liệu form sửa mục trong tủ lạnh (hạn dùng, vị trí, ghi chú).
+class FridgeItemSubmitData {
+  const FridgeItemSubmitData({this.useWithin, this.location, this.note});
+  final DateTime? useWithin;
+  final StorageLocation? location;
+  final String? note;
+}
+
+/// Dữ liệu form dùng/bỏ một phần hoặc hết mục trong tủ lạnh.
+class ConsumeFridgeItemSubmitData {
+  const ConsumeFridgeItemSubmitData({
+    required this.quantity,
+    required this.discard,
+    this.note,
+  });
+  final double quantity;
+  final bool discard;
+  final String? note;
+}
+
 class Food {
   const Food({
     required this.id,
@@ -85,14 +118,18 @@ class Food {
 }
 
 enum StorageLocation {
-  cool('cool', 'Ngăn mát', LucideIcons.airVent),
-  freezer('freezer', 'Ngăn đông', LucideIcons.snowflake),
-  other('other', 'Khác', LucideIcons.archive);
+  cool('cool', 'Ngăn mát', LucideIcons.airVent, AppThemeColors.greenBadge, AppThemeColors.greenBadgeLabel),
+  freezer('freezer', 'Ngăn đông', LucideIcons.snowflake, AppThemeColors.blueBadge, AppThemeColors.blueBadgeLabel),
+  other('other', 'Khác', LucideIcons.archive, AppThemeColors.slateBadge, AppThemeColors.slateBadgeLabel);
 
-  const StorageLocation(this.code, this.label, this.icon);
   final String code;
   final String label;
   final IconData? icon;
+  final AppThemeColor badgeColor;
+  final AppThemeColor color;
+
+  const StorageLocation(this.code, this.label, this.icon, this.badgeColor, this.color);
+
   static StorageLocation of(String? code) => StorageLocation.values.firstWhere(
     (l) => l.code == code,
     orElse: () => StorageLocation.cool,
@@ -100,15 +137,15 @@ enum StorageLocation {
 }
 
 enum FridgeItemStatus {
-  fresh('fresh', 'Tươi', AppColor.green50, AppColor.green500),
-  expiring('expiring', 'Sắp hết hạn', AppColor.amber50, AppColor.amber500),
-  expired('expired', 'Hết hạn', AppColor.red50, AppColor.red500);
+  fresh('fresh', 'Tươi', AppThemeColors.greenBadge, AppThemeColors.greenBadgeLabel),
+  expiring('expiring', 'Sắp hết hạn', AppThemeColors.amberBadge, AppThemeColors.amberBadgeLabel),
+  expired('expired', 'Hết hạn', AppThemeColors.redBadge, AppThemeColors.redBadgeLabel);
 
-  const FridgeItemStatus(this.code, this.label, this.badgeColor, this.labelColor);
+  const FridgeItemStatus(this.code, this.label, this.badgeColor, this.color);
   final String code;
   final String label;
-  final Color badgeColor;
-  final Color labelColor;
+  final AppThemeColor badgeColor;
+  final AppThemeColor color;
   static FridgeItemStatus of(String? code) => FridgeItemStatus.values
       .firstWhere((s) => s.code == code, orElse: () => FridgeItemStatus.fresh);
 }
@@ -166,6 +203,9 @@ class FridgeSummary {
 
   factory FridgeSummary.fromJson(Json j) => FridgeSummary(
     total: toInt(j['total']),
+    cool: toInt(j['cool']),
+    freezer: toInt(j['freezer']),
+    fresh: toInt(j['fresh']),
     expiring: toInt(j['expiring']),
     expired: toInt(j['expired']),
   );

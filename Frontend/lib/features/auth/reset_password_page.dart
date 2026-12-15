@@ -1,11 +1,11 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/utils/validators.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import 'auth_layout.dart';
 import '../../core/widgets/custom_text_form_field.dart';
 import '../../core/widgets/widgets_common.dart';
@@ -65,7 +65,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     } catch (e) {
       debugPrint('_sendOtp error: $e');
       if (!mounted) return;
-      showMessage(context, e.toString(), error: true);
+      showToastMessage(context, e.toString(), error: true);
     }
   }
 
@@ -81,7 +81,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     } catch (e) {
       debugPrint('_verifyOtp error: $e');
       if (!mounted) return;
-      showMessage(context, e.toString(), error: true);
+      showToastMessage(context, e.toString(), error: true);
     }
   }
 
@@ -93,7 +93,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     }
     if (_passwordController.text != _confirmPasswordController.text) {
       if (!mounted) return;
-      showMessage(context, 'Mật khẩu nhập lại không khớp', error: true);
+      showToastMessage(context, 'Mật khẩu nhập lại không khớp', error: true);
       return;
     }
     try {
@@ -102,15 +102,15 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     } catch (e) {
       debugPrint('_resetPassword error: $e');
       if (!mounted) return;
-      showMessage(context, e.toString(), error: true);
+      showToastMessage(context, e.toString(), error: true);
     }
   }
 
   Widget _buildStepIndicator() {
     const steps = [
       {'label': 'Nhập email', 'index': 0},
-      {'label': 'Nhập mã OTP', 'index': 1},
-      {'label': 'Đặt mật khẩu', 'index': 2},
+      {'label': 'Xác nhận OTP', 'index': 1},
+      {'label': 'Đặt mật khẩu mới', 'index': 2},
     ];
     final current = ResetStep.values.indexOf(_vm.step);
 
@@ -128,23 +128,23 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 height: 32,
                 decoration: BoxDecoration(
                   color: active || done
-                      ? AppColor.emerald500
-                      : AppColor.gray200,
+                      ? AppThemeColors.primary.resolve(context)
+                      : AppThemeColors.slateCard.resolve(context),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: done
                       ? const Icon(
                           LucideIcons.check,
-                          color: Colors.white,
                           size: 16,
+                          color: AppColor.white,
                         )
                       : Text(
                           '${i + 1}',
                           style: TextStyle(
                             color: active || done
                                 ? AppColor.white
-                                : AppColor.gray600,
+                                : AppThemeColors.muted.resolve(context),
                             fontSize: 16,
                             fontWeight: active
                                 ? FontWeight.w600
@@ -153,13 +153,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
                 steps[i]['label'] as String,
                 style: TextStyle(
                   color: active || done
-                      ? AppColor.emerald500
-                      : AppColor.gray600,
+                      ? AppThemeColors.primary.resolve(context)
+                      : AppThemeColors.muted.resolve(context),
                   fontSize: 16,
                   fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                 ),
@@ -186,7 +186,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildStepIndicator(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             _buildStepContent(vm),
           ],
         ),
@@ -245,7 +245,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           prefixIcon: LucideIcons.mail,
           validator: Validators.email,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         PrimaryButton(
           saving: _vm.saving,
           onPressed: _sendOtp,
@@ -276,13 +276,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           counterText: '',
           validator: Validators.otp,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         PrimaryButton(
           saving: _vm.saving,
           onPressed: _verifyOtp,
           label: 'Xác minh mã',
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         CustomTextButton(
           onPressed: _cooldown > 0 || _vm.saving
               ? null
@@ -325,7 +325,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           prefixIcon: LucideIcons.lock,
           validator: Validators.password,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         PrimaryButton(
           saving: _vm.saving,
           onPressed: _resetPassword,
@@ -345,24 +345,28 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const Icon(LucideIcons.checkCircle2, size: 80, color: AppColor.primary),
+        Icon(LucideIcons.checkCircle2, size: 72, color: AppThemeColors.primary.resolve(context)),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Đặt lại mật khẩu thành công',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: AppColor.gray800,
+            color: AppThemeColors.text.resolve(context),
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Bạn có thể đăng nhập bằng mật khẩu mới.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: AppColor.gray600),
+          style: TextStyle(
+            color: AppThemeColors.muted.resolve(context),
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
+          ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
         PrimaryButton(
           saving: false,
           onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),

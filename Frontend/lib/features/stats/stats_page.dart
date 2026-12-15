@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
+import 'package:lucide_flutter/lucide_flutter.dart';
 import 'insight_service.dart';
+import 'stats_view_model.dart';
+import 'stock_events_page.dart';
 import '../notifications/misc.dart';
-import '../../core/base_view_model.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/format.dart';
-import '../../core/utils/pickers.dart';
+import '../../core/widgets/custom_date_field.dart';
 import '../../core/widgets/async_section.dart';
+import '../../core/widgets/buttons/icon_button_widget.dart';
+import '../../core/widgets/filter_item.dart';
+import '../../core/widgets/stat_card.dart';
 import '../../core/widgets/widgets_common.dart';
 
 const eventLabels = {
@@ -20,26 +24,6 @@ const eventLabels = {
   'remove': 'Xóa khỏi tủ',
 };
 
-class StatsViewModel extends BaseViewModel {
-  StatsViewModel(this._insight);
-  final InsightService _insight;
-
-  DateTime from = FormatUtils.dateOnly(
-    DateTime.now(),
-  ).subtract(const Duration(days: 29));
-  DateTime to = FormatUtils.dateOnly(DateTime.now());
-  StatsReport? report;
-
-  Future<void> load() =>
-      runLoad(() async => report = await _insight.stats(from, to));
-
-  void setRange(DateTime f, DateTime t) {
-    from = f;
-    to = t;
-    load();
-  }
-}
-
 /// UC10 - Thống kê mua và tiêu thụ trong khoảng thời gian.
 class StatsPage extends StatelessWidget {
   const StatsPage({super.key});
@@ -47,198 +31,103 @@ class StatsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (c) => StatsViewModel(c.read<InsightService>())..load(),
-    child: const _View(),
+    child: const _StatsView(),
   );
 }
 
-class _View extends StatelessWidget {
-  const _View();
+class _StatsView extends StatefulWidget {
+  const _StatsView();
 
+  @override
+  State<_StatsView> createState() => _StatsViewState();
+}
+
+class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
+  
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<StatsViewModel>();
-    final r = vm.report;
+    final report = vm.report;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Thống kê'),
-        actions: [
-          IconButton(
-            tooltip: 'Lịch sử biến động',
-            icon: const Icon(Icons.history),
-            onPressed: () =>
-                pushPage(context, EventsPage(from: vm.from, to: vm.to)),
+      backgroundColor: AppThemeColors.background.resolve(context),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context, vm),
+            const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _buildDateRange(context, vm),
+                    const SizedBox(height: 16),
+                    _buildFilterBar(vm),
+                    const SizedBox(height: 16),
+                    _buildStatsCardSection(report),
+                    const SizedBox(height: 16),
+                    _buildCategoryStatsSection(vm, report),
+                    const SizedBox(height: 16),
+                    _buildFoodStatsSection(context, vm, report),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, StatsViewModel vm) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButtonWidget(
+            icon: LucideIcons.arrowLeft,
+            onTap: () {
+              Navigator.pop(context);
+            },
+          ),
+          Text(
+            'Thống kê & Báo cáo',
+            style: TextStyle(
+              color: AppThemeColors.text.resolve(context),
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+
+          IconButtonWidget(
+            icon: LucideIcons.rotateCcwClock,
+            onTap: () =>
+                pushPage(context, StockEventsPage(from: vm.from, to: vm.to)),
           ),
         ],
       ),
-      body: Column(
+    );
+  }
+
+  Widget _buildDateRange(BuildContext context, StatsViewModel vm) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: DateField(
-                    label: 'Từ ngày',
-                    value: vm.from,
-                    onChanged: (d) => vm.setRange(d, vm.to),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: DateField(
-                    label: 'Đến ngày',
-                    value: vm.to,
-                    onChanged: (d) => vm.setRange(vm.from, d),
-                  ),
-                ),
-              ],
+          Expanded(
+            child: DateField(
+              label: 'Từ ngày',
+              value: vm.from,
+              onChanged: (d) => vm.setRange(d, vm.to),
             ),
           ),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final days in [7, 30, 90])
-                ActionChip(
-                  label: Text('$days ngày'),
-                  onPressed: () => vm.setRange(
-                    FormatUtils.dateOnly(
-                      DateTime.now(),
-                    ).subtract(Duration(days: days - 1)),
-                    FormatUtils.dateOnly(DateTime.now()),
-                  ),
-                ),
-            ],
-          ),
+          const SizedBox(width: 16),
           Expanded(
-            child: AsyncSection(
-              loading: vm.loading,
-              error: vm.loadError,
-              isEmpty: r == null,
-              onRetry: vm.load,
-              child: r == null
-                  ? const SizedBox()
-                  : ListView(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            children: [
-                              _tile(
-                                'Lần mua',
-                                r.totals['purchase'] ?? 0,
-                                AppColor.primary,
-                              ),
-                              _tile(
-                                'Nhập tay',
-                                r.totals['add'] ?? 0,
-                                AppColor.primary,
-                              ),
-                              _tile(
-                                'Lần dùng',
-                                r.totals['consume'] ?? 0,
-                                Colors.blue,
-                              ),
-                              _tile(
-                                'Lần bỏ đi',
-                                r.totals['discard'] ?? 0,
-                                AppColor.danger,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Card(
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.delete_sweep_outlined,
-                              color: AppColor.danger,
-                            ),
-                            title: const Text('Tỉ lệ lãng phí'),
-                            subtitle: const Text(
-                              'Số lần bỏ đi / (dùng + bỏ đi)',
-                            ),
-                            trailing: NumText(
-                              '${(r.wasteRate * 100).toStringAsFixed(1)}%',
-                            ),
-                          ),
-                        ),
-                        Card(
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.shopping_cart_checkout,
-                              color: AppColor.primary,
-                            ),
-                            title: const Text('Đi chợ'),
-                            subtitle: Text('${r.lists} danh sách trong kỳ'),
-                            trailing: NumText(
-                              '${r.purchasedItems}/${r.items} món',
-                            ),
-                          ),
-                        ),
-                        if (r.byCategory.isNotEmpty)
-                          const SectionTitle('Theo danh mục (số lần)'),
-                        for (final c in r.byCategory)
-                          _categoryBar(
-                            c,
-                            r.byCategory
-                                .map(
-                                  (x) =>
-                                      x.inEvents +
-                                      x.consumeEvents +
-                                      x.discardEvents,
-                                )
-                                .reduce((a, b) => a > b ? a : b),
-                          ),
-                        if (r.byFood.isNotEmpty)
-                          const SectionTitle('Theo thực phẩm'),
-                        if (r.byFood.isNotEmpty)
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: DataTable(
-                              columnSpacing: 18,
-                              columns: const [
-                                DataColumn(label: Text('Thực phẩm')),
-                                DataColumn(label: Text('Mua'), numeric: true),
-                                DataColumn(label: Text('Dùng'), numeric: true),
-                                DataColumn(label: Text('Bỏ'), numeric: true),
-                              ],
-                              rows: [
-                                for (final f in r.byFood)
-                                  DataRow(
-                                    cells: [
-                                      DataCell(
-                                        Text('${f.foodName} (${f.unit})'),
-                                      ),
-                                      DataCell(
-                                        Text(FormatUtils.formatQuantity(f.purchased + f.added)),
-                                      ),
-                                      DataCell(Text(FormatUtils.formatQuantity(f.consumed))),
-                                      DataCell(
-                                        Text(
-                                          FormatUtils.formatQuantity(f.discarded),
-                                          style: TextStyle(
-                                            color: f.discarded > 0
-                                                ? AppColor.danger
-                                                : null,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                              ],
-                            ),
-                          ),
-                        if (r.byFood.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'Chưa có biến động kho trong khoảng thời gian này.',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                      ],
-                    ),
+            child: DateField(
+              label: 'Đến ngày',
+              value: vm.to,
+              onChanged: (d) => vm.setRange(vm.from, d),
             ),
           ),
         ],
@@ -246,218 +135,411 @@ class _View extends StatelessWidget {
     );
   }
 
-  Widget _tile(String label, int value, Color color) => SizedBox(
-    width: 160,
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Text(
-              '$value',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: color,
+  Widget _buildFilterBar(StatsViewModel vm) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilterItem(
+              label: '7 ngày',
+              isSelected: vm.selectedRange == 7,
+              onSelected: () => vm.setSelectedRange(7),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: FilterItem(
+              label: '30 ngày',
+              isSelected: vm.selectedRange == 30,
+              onSelected: () => vm.setSelectedRange(30),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: FilterItem(
+              label: '90 ngày',
+              isSelected: vm.selectedRange == 90,
+              onSelected: () => vm.setSelectedRange(90),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatsCardSection(StatsReport? report) {
+    final totalShoppingItemsCount = report?.totals['shopping'];
+    final totalAdd = report?.totals['add'];
+    final totalConsumed = report?.totals['consume'];
+    final totalDiscarded = report?.totals['discard'];
+    final wasteRate = report?.totals['wasteRate'];
+    final totalPurchasedItemsCount = report?.totals['purchase'];
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: StatCard(
+                  icon: LucideIcons.shoppingCart,
+                  value: '${totalShoppingItemsCount ?? 0} món',
+                  title: 'Cần mua',
+                  subtitle: 'Vui lòng mua ngay',
+                  color: AppColor.blue500,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: StatCard(
+                  icon: LucideIcons.cookingPot,
+                  value: '${totalAdd ?? 0} món',
+                  title: 'Đã thêm',
+                  subtitle: 'Xem chi tiết các món đã thêm',
+                  color: AppColor.amber500,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: StatCard(
+                  icon: LucideIcons.shoppingCart,
+                  value: '${totalConsumed ?? 0} món',
+                  title: 'Đã sử dụng',
+                  subtitle: 'Xem chi tiết các món đã sử dụng',
+                  color: AppColor.blue500,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: StatCard(
+                  icon: LucideIcons.cookingPot,
+                  value: '${totalDiscarded ?? 0} món',
+                  title: 'Đã bỏ',
+                  subtitle: 'Xem chi tiết các món đã bỏ',
+                  color: AppColor.amber500,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildRowStat(
+            'Tỉ lệ lãng phí',
+            'Số lần bỏ đi / (dùng + bỏ đi)',
+            '${((wasteRate ?? 0) * 100).toStringAsFixed(1)}%',
+            LucideIcons.trash2,
+            AppThemeColors.redCard,
+            AppThemeColors.danger,
+          ),
+          const SizedBox(height: 16),
+          _buildRowStat(
+            'Đi chợ',
+            'Số lượng đã mua/tổng số cần mua',
+            '${(totalPurchasedItemsCount ?? 0)} / ${(totalShoppingItemsCount ?? 1)}',
+            LucideIcons.checkCircle,
+            AppThemeColors.emeraldCard,
+            AppThemeColors.primary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRowStat(
+    String title,
+    String subtitle,
+    String value,
+    IconData icon,
+    AppThemeColor color,
+    AppThemeColor valueColor,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.resolve(context),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: valueColor.resolve(context)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppThemeColors.text.resolve(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: AppThemeColors.muted.resolve(context),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            value,
+            style: TextStyle(
+              color: valueColor.resolve(context),
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryStatsSection(StatsViewModel vm, StatsReport? report) {
+    final categories = report?.byCategory ?? [];
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          const SectionTitle('Thống kê theo danh mục'),
+          const SizedBox(height: 8),
+          AsyncSection(
+            loading: vm.loading,
+            error: vm.loadError,
+            isEmpty: categories.isEmpty,
+            onRetry: () => vm.load(),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppThemeColors.surface.resolve(context),
+                border: Border.all(
+                  color: AppThemeColors.slateBorder.resolve(context),
+                ),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 16),
+                itemCount: categories.length,
+                itemBuilder: (context, index) {
+                  final category = categories[index];
+                  return _categoryBar(
+                    context,
+                    category,
+                    categories
+                        .map(
+                          (e) => e.inEvents + e.consumeEvents + e.discardEvents,
+                        )
+                        .fold(0, (a, b) => a > b ? a : b),
+                  );
+                },
               ),
             ),
-            Text(label),
-          ],
-        ),
+          ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _categoryBar(CategoryStat c, int max) {
+  Widget _categoryBar(
+    BuildContext context,
+    CategoryStat categoryStat,
+    int max,
+  ) {
     Widget seg(int v, Color color) => v == 0
         ? const SizedBox()
         : Expanded(
             flex: v,
             child: Container(height: 12, color: color),
           );
-    final total = c.inEvents + c.consumeEvents + c.discardEvents;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 110,
-            child: Text(c.category, overflow: TextOverflow.ellipsis),
-          ),
-          Expanded(
-            child: Row(
-              children: [
-                Expanded(
-                  flex: total == 0 ? 1 : total,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: Row(
-                      children: [
-                        seg(c.inEvents, AppColor.primary),
-                        seg(c.consumeEvents, Colors.blue),
-                        seg(c.discardEvents, AppColor.danger),
-                      ],
-                    ),
-                  ),
-                ),
-                if (max - total > 0)
-                  Expanded(flex: max - total, child: const SizedBox()),
-              ],
+    final total =
+        categoryStat.inEvents +
+        categoryStat.consumeEvents +
+        categoryStat.discardEvents;
+    return Row(
+      children: [
+        SizedBox(
+          width: 80,
+          child: Text(
+            categoryStat.category,
+            style: TextStyle(
+              color: AppThemeColors.text.resolve(context),
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
             ),
+            overflow: TextOverflow.ellipsis,
           ),
-          SizedBox(width: 36, child: NumText('$total')),
-        ],
-      ),
-    );
-  }
-}
-
-/// Lịch sử biến động kho, tải cuộn 50 bản ghi mỗi lần (NFR08).
-class EventsPage extends StatefulWidget {
-  const EventsPage({super.key, required this.from, required this.to});
-  final DateTime from;
-  final DateTime to;
-  @override
-  State<EventsPage> createState() => _EventsPageState();
-}
-
-class _EventsPageState extends State<EventsPage> {
-  final _events = <StockEvent>[];
-  int _page = 0;
-  bool _hasMore = true;
-  bool _loading = false;
-  String? _error;
-  String? _type;
-
-  @override
-  void initState() {
-    super.initState();
-    _more();
-  }
-
-  Future<void> _reload() async {
-    setState(() {
-      _events.clear();
-      _page = 0;
-      _hasMore = true;
-    });
-    await _more();
-  }
-
-  Future<void> _more() async {
-    if (_loading || !_hasMore) return;
-    setState(() => _loading = true);
-    final r = await runAction(
-      context,
-      () => context.read<InsightService>().events(
-        widget.from,
-        widget.to,
-        type: _type,
-        page: _page + 1,
-      ),
-    );
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      if (r == null) {
-        _error = 'Không tải được lịch sử';
-        return;
-      }
-      _error = null;
-      _page = r.page;
-      _hasMore = r.hasMore;
-      _events.addAll(r.items);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Biến động kho ${FormatUtils.formatDate(widget.from)} - ${FormatUtils.formatDate(widget.to)}',
         ),
-      ),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.all(4),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ChoiceChip(
-                    label: const Text('Tất cả'),
-                    selected: _type == null,
-                    onSelected: (_) {
-                      _type = null;
-                      _reload();
-                    },
+        const SizedBox(width: 16),
+        Expanded(
+          child: Row(
+            children: [
+              Expanded(
+                flex: total == 0 ? 1 : total,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Row(
+                    children: [
+                      seg(
+                        categoryStat.inEvents,
+                        AppThemeColors.primary.resolve(context),
+                      ),
+                      seg(categoryStat.consumeEvents, Colors.blue),
+                      seg(categoryStat.discardEvents, AppColor.danger),
+                    ],
                   ),
                 ),
-                for (final e in eventLabels.entries)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: ChoiceChip(
-                      label: Text(e.value),
-                      selected: _type == e.key,
-                      onSelected: (_) {
-                        _type = e.key;
-                        _reload();
-                      },
-                    ),
-                  ),
+              ),
+              if (max - total > 0) ...[
+                Expanded(flex: max - total, child: const SizedBox()),
               ],
-            ),
+            ],
           ),
-          Expanded(
-            child: _error != null && _events.isEmpty
-                ? ErrorStateWidget(message: _error!, onRetry: _reload)
-                : NotificationListener<ScrollNotification>(
-                    onNotification: (n) {
-                      if (n.metrics.pixels > n.metrics.maxScrollExtent - 200)
-                        _more();
-                      return false;
-                    },
-                    child: ListView.builder(
-                      itemCount: _events.length + (_loading ? 1 : 0),
-                      itemBuilder: (_, i) {
-                        if (i >= _events.length)
-                          return const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        final e = _events[i];
-                        final sign = switch (e.type) {
-                          'purchase' || 'add' => '+',
-                          'adjust' => e.quantity >= 0 ? '+' : '',
-                          _ => '-',
-                        };
-                        return ListTile(
-                          title: Text(
-                            '${eventLabels[e.type] ?? e.type}: ${e.foodName}',
-                          ),
-                          subtitle: Text(
-                            '${FormatUtils.formatDateTime(e.occurredAt)}${e.actorName != null ? ' · ${e.actorName}' : ''}${e.note != null ? ' · ${e.note}' : ''}',
-                          ),
-                          trailing: NumText(
-                            '$sign${FormatUtils.formatQuantityUnit(e.quantity.abs(), e.unit)}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: sign == '+'
-                                  ? AppColor.primary
-                                  : AppColor.danger,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+        ),
+        const SizedBox(width: 16),
+        Text(
+          '$total',
+          style: TextStyle(
+            color: AppThemeColors.text.resolve(context),
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
           ),
-        ],
-      ),
+          textAlign: TextAlign.right,
+        ),
+      ],
     );
   }
+}
+
+Widget _buildFoodStatsSection(
+  BuildContext context,
+  StatsViewModel vm,
+  StatsReport? report,
+) {
+  final foodStats = report?.byFood ?? [];
+  return Container(
+    margin: const EdgeInsets.symmetric(horizontal: 16),
+    child: Column(
+      children: [
+        const SectionTitle('Thống kê theo thực phẩm'),
+        const SizedBox(height: 8),
+        AsyncSection(
+          loading: vm.loading,
+          error: vm.loadError,
+          isEmpty: foodStats.isEmpty,
+          onRetry: () => vm.load(),
+          child: DataTable(
+            decoration: BoxDecoration(
+              color: AppThemeColors.surface.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.slateBorder.resolve(context),
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            columnSpacing: 8,
+            columns: [
+              DataColumn(
+                label: Text(
+                  'Thực phẩm',
+                  style: TextStyle(
+                    color: AppThemeColors.secondary.resolve(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              DataColumn(
+                label: Text(
+                  'Đã mua',
+                  style: TextStyle(
+                    color: AppThemeColors.secondary.resolve(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                numeric: true,
+              ),
+              DataColumn(
+                label: Text(
+                  'Đã dùng',
+                  style: TextStyle(
+                    color: AppThemeColors.secondary.resolve(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                numeric: true,
+              ),
+              DataColumn(
+                label: Text(
+                  'Đã bỏ',
+                  style: TextStyle(
+                    color: AppThemeColors.secondary.resolve(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                numeric: true,
+              ),
+            ],
+            rows: [
+              for (final f in foodStats)
+                DataRow(
+                  cells: [
+                    DataCell(
+                      Text(
+                        '${f.foodName} (${f.unit})',
+                        style: TextStyle(
+                          color: AppThemeColors.text.resolve(context),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      Text(FormatUtils.formatQuantity(f.purchased + f.added)),
+                    ),
+                    DataCell(Text(FormatUtils.formatQuantity(f.consumed))),
+                    DataCell(
+                      Text(
+                        FormatUtils.formatQuantity(f.discarded),
+                        style: TextStyle(
+                          color: f.discarded > 0 ? AppColor.danger : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

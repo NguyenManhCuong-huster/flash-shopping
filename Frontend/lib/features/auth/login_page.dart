@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../group/account_service.dart';
+import '../user/user_service.dart';
 import './session_service.dart';
 import '../../core/utils/validators.dart';
 import '../../core/api_client.dart';
-import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/custom_text_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
@@ -22,7 +22,7 @@ class LoginPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (c) =>
-        AuthViewModel(c.read<SessionService>(), c.read<AccountService>()),
+        AuthViewModel(c.read<SessionService>(), c.read<UserService>()),
     child: const _LoginView(),
   );
 }
@@ -38,6 +38,7 @@ class _LoginViewState extends State<_LoginView> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
+  bool _rememberMe = false;
 
   @override
   void initState() {
@@ -45,7 +46,7 @@ class _LoginViewState extends State<_LoginView> {
     final expired = context.read<SessionService>().expiredMessage;
     if (expired != null) {
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => showMessage(context, expired, error: true),
+        (_) => showToastMessage(context, expired, error: true),
       );
     }
   }
@@ -56,7 +57,7 @@ class _LoginViewState extends State<_LoginView> {
     try {
       final r = await vm.login(_username.text, _password.text);
       if (r is LoginNeedsVerify && mounted) {
-        showMessage(
+        showToastMessage(
           context,
           'Email chưa được xác minh. Mã mới đã được gửi tới ${r.email}.',
         );
@@ -71,13 +72,13 @@ class _LoginViewState extends State<_LoginView> {
         );
       }
     } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
+      if (mounted) showToastMessage(context, e.message, error: true);
     }
   }
 
   Future<void> _editServer() async {
     final vm = context.read<AuthViewModel>();
-    final url = await promptText(
+    final url = await showInputDialog(
       context,
       title: 'Địa chỉ máy chủ API',
       label: 'Ví dụ http://192.168.1.10:3001',
@@ -97,7 +98,6 @@ class _LoginViewState extends State<_LoginView> {
     final vm = context.watch<AuthViewModel>();
     return AuthScaffoldLayout(
       title: 'Đăng nhập',
-      subtitle: 'Vui lòng đăng nhập để tiếp tục',
       child: Form(
         key: _form,
         child: Column(
@@ -107,7 +107,6 @@ class _LoginViewState extends State<_LoginView> {
               controller: _username,
               labelText: 'Tên đăng nhập',
               prefixIcon: LucideIcons.user,
-              hintText: 'Nhập tên đăng nhập của bạn',
               keyboardType: TextInputType.text,
               validator: Validators.username,
             ),
@@ -116,39 +115,61 @@ class _LoginViewState extends State<_LoginView> {
               controller: _password,
               labelText: 'Mật khẩu',
               prefixIcon: LucideIcons.lock,
-              hintText: 'Nhập mật khẩu',
+              hintText: 'Tối thiểu 8 ký tự',
               obscureText: _obscure,
               suffixIcon: _obscure ? LucideIcons.eye : LucideIcons.eyeOff,
               suffixIconOnTap: () => setState(() => _obscure = !_obscure),
               validator: Validators.password,
               onFieldSubmitted: () => _submit(),
             ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: CustomTextButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ResetPasswordPage()),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                CustomTextButton(
+                  onPressed: () {
+                    setState(() {
+                      _rememberMe = !_rememberMe;
+                    });
+                  },
+                  label: 'Ghi nhớ đăng nhập',
+                  icon: _rememberMe
+                      ? LucideIcons.squareCheck
+                      : LucideIcons.square,
+                  iconColor: _rememberMe
+                      ? AppThemeColors.primary.resolve(context)
+                      : AppThemeColors.muted.resolve(context),
                 ),
-                label: 'Quên mật khẩu?',
-              ),
+                CustomTextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ResetPasswordPage(),
+                    ),
+                  ),
+                  label: 'Quên mật khẩu?',
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             PrimaryButton(
               saving: vm.saving,
               onPressed: _submit,
               label: 'Đăng nhập',
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
+                Text(
                   'Chưa có tài khoản?',
-                  style: TextStyle(color: AppColor.gray500, fontSize: 16),
+                  style: TextStyle(
+                    color: AppThemeColors.muted.resolve(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 8),
                 CustomTextButton(
                   onPressed: () => Navigator.push(
                     context,
@@ -163,9 +184,7 @@ class _LoginViewState extends State<_LoginView> {
                 ),
               ],
             ),
-
             const SizedBox(height: 16),
-
             CustomTextButton(
               onPressed: _editServer,
               label: 'Máy chủ: ${vm.serverUrl}',

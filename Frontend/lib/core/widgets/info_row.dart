@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 class InfoRow extends StatelessWidget {
   const InfoRow({
@@ -21,13 +21,13 @@ class InfoRow extends StatelessWidget {
         Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, color: AppColor.gray600, size: 16),
-              const SizedBox(width: 4),
+              Icon(icon, size: 16, color: AppThemeColors.muted.resolve(context)),
+              const SizedBox(width: 8),
             ],
             Text(
               label,
-              style: const TextStyle(
-                color: AppColor.gray600,
+              style: TextStyle(
+                color: AppThemeColors.muted.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
@@ -36,8 +36,8 @@ class InfoRow extends StatelessWidget {
         ),
         Text(
           value,
-          style: const TextStyle(
-            color: AppColor.gray800,
+          style: TextStyle(
+            color: AppThemeColors.text.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),

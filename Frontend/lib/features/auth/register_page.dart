@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/validators.dart';
 import '../../core/api_client.dart';
-import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/widgets/custom_text_form_field.dart';
 import '../../core/widgets/buttons/primary_button.dart';
@@ -33,7 +33,7 @@ class _RegisterPageState extends State<RegisterPage> {
     try {
       final token = await vm.register(_email.text, _username.text, _password.text, _name.text);
       if (!mounted) return;
-      showMessage(
+      showToastMessage(
         context,
         'Đăng ký thành công. Mã xác minh đã được gửi tới email.',
       );
@@ -48,7 +48,7 @@ class _RegisterPageState extends State<RegisterPage> {
       );
     } on ApiException catch (e) {
       // Giữ nguyên dữ liệu đã nhập để người dùng sửa (NFR05)
-      if (mounted) showMessage(context, e.message, error: true);
+      if (mounted) showToastMessage(context, e.message, error: true);
     }
   }
 
@@ -56,8 +56,7 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget build(BuildContext context) {
     final vm = context.watch<AuthViewModel>();
     return AuthScaffoldLayout(
-      title: 'Đăng ký tài khoản',
-      subtitle: 'Vui lòng đăng ký để sử dụng các tính năng của ứng dụng.',
+      title: 'Đăng ký',
       child: Form(
         key: _form,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -71,8 +70,7 @@ class _RegisterPageState extends State<RegisterPage> {
               hintText: 'Nhập họ và tên của bạn',
               validator: Validators.name,
             ),
-
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             CustomTextFormField(
               controller: _email,
               labelText: 'Email',
@@ -81,9 +79,7 @@ class _RegisterPageState extends State<RegisterPage> {
               keyboardType: TextInputType.emailAddress,
               validator: Validators.email,
             ),
-
-            const SizedBox(height: 8),
-
+            const SizedBox(height: 16),
             CustomTextFormField(
               controller: _username,
               labelText: 'Tên đăng nhập',
@@ -91,7 +87,7 @@ class _RegisterPageState extends State<RegisterPage> {
               hintText: 'Nhập tên đăng nhập của bạn',
               validator: Validators.username,
             ),
-
+            const SizedBox(height: 16),
             CustomTextFormField(
               controller: _password,
               labelText: 'Mật khẩu',
@@ -100,9 +96,7 @@ class _RegisterPageState extends State<RegisterPage> {
               obscureText: true,
               validator: Validators.password,
             ),
-
-            const SizedBox(height: 8),
-
+            const SizedBox(height: 16),
             CustomTextFormField(
               controller: _confirm,
               labelText: 'Nhập lại mật khẩu',
@@ -112,25 +106,21 @@ class _RegisterPageState extends State<RegisterPage> {
               validator: (v) =>
                   v != _password.text ? 'Mật khẩu nhập lại không khớp' : null,
             ),
-
-
             const SizedBox(height: 16),
-
             PrimaryButton(
               saving: vm.saving,
               onPressed: _submit,
               label: 'Đăng ký',
             ),
-
             const SizedBox(height: 16),
-
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
+                Text(
                   'Đã có tài khoản?',
-                  style: TextStyle(color: AppColor.gray600, fontSize: 16),
+                  style: TextStyle(color: AppThemeColors.muted.resolve(context), fontSize: 16),
                 ),
+                const SizedBox(width: 8),
                 CustomTextButton(
                   onPressed: () => Navigator.push(
                     context,

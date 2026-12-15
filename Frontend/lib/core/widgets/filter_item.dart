@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 class FilterItem extends StatelessWidget {
   final String label;
@@ -18,17 +19,17 @@ class FilterItem extends StatelessWidget {
     return GestureDetector(
       onTap: onSelected,
       child: Container(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? AppColor.primary : AppColor.gray50,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? AppThemeColors.primary.resolve(context) : AppColor.transparent,
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? AppColor.white : AppColor.gray600,
+            color: isSelected ? AppColor.white : AppThemeColors.text.resolve(context),
             fontSize: 16,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
           ),
           textAlign: TextAlign.center,
         ),

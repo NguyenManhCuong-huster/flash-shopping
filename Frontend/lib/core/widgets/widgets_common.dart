@@ -1,16 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../features/notifications/media_resolver.dart';
 import '../api_client.dart';
-import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import 'app_toast.dart';
 import 'buttons/custom_text_button.dart';
+import 'base_modal_dialog.dart';
 
 /// Thông báo toast sau mỗi hành động. Hiển thị ở vị trí trên cùng, tự biến mất sau 3 giây.
 /// Giữ nguyên tên hàm showMessage để các trang đang gọi không bị lỗi,
 /// nhưng nội dung hiện đại đã chuyển sang widget toast.
-void showMessage(
+void showToastMessage(
   BuildContext context,
   String text, {
   bool error = false,
@@ -34,11 +36,11 @@ Future<T?> runAction<T>(
 }) async {
   try {
     final r = await action();
-    if (success != null && context.mounted) showMessage(context, success);
+    if (success != null && context.mounted) showToastMessage(context, success);
     return r;
   } on ApiException catch (e) {
     if (context.mounted) {
-      showMessage(
+      showToastMessage(
         context,
         e.message,
         error: true,
@@ -52,43 +54,28 @@ Future<T?> runAction<T>(
 }
 
 /// Hộp thoại nhập một dòng văn bản.
-Future<String?> promptText(
+///
+/// Nếu truyền [onConfirm], dialog sẽ không tự động đóng — caller tự gọi
+/// Navigator.pop khi xử lý xong.
+Future<String?> showInputDialog(
   BuildContext context, {
   required String title,
+  String? subtitle,
   String? label,
   String? initial,
   String? Function(String?)? validator,
   String confirmText = 'Lưu',
+  FutureOr<void> Function(String? result)? onConfirm,
 }) {
-  final ctrl = TextEditingController(text: initial);
-  final formKey = GlobalKey<FormState>();
-  return showDialog<String>(
+  return showBaseModalDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: Form(
-        key: formKey,
-        child: TextFormField(
-          controller: ctrl,
-          autofocus: true,
-          decoration: InputDecoration(labelText: label),
-          validator: validator,
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Hủy'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (formKey.currentState!.validate())
-              Navigator.pop(ctx, ctrl.text.trim());
-          },
-          child: Text(confirmText),
-        ),
-      ],
-    ),
+    title: title,
+    subtitle: subtitle,
+    label: label,
+    initial: initial,
+    validator: validator,
+    confirmText: confirmText,
+    onConfirm: onConfirm,
   );
 }
 
@@ -106,25 +93,22 @@ class SectionTitle extends StatelessWidget {
         Text(
           title,
           style: TextStyle(
-            color: AppColor.emerald800,
+            color: AppThemeColors.title.resolve(context),
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
         ),
         if (onPress != null)
-          CustomTextButton(
-            onPressed: onPress,
-            label: subtitle ?? 'Xem tất cả',
-          ),
-          if (onPress == null && subtitle != null)
-            Text(
-              subtitle!,
-              style: const TextStyle(
-                color: AppColor.gray600,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-              ),
+          CustomTextButton(onPressed: onPress, label: subtitle ?? 'Xem tất cả'),
+        if (onPress == null && subtitle != null)
+          Text(
+            subtitle!,
+            style: TextStyle(
+              color: AppThemeColors.muted.resolve(context),
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
             ),
+          ),
       ],
     );
   }
@@ -150,8 +134,12 @@ class NetImage extends StatelessWidget {
     final placeholder = Container(
       width: size,
       height: size,
-      color: AppColor.primary.withValues(alpha: 0.08),
-      child: Icon(icon, color: AppColor.primary, size: size * 0.55),
+      color: AppThemeColors.primary.resolve(context).withValues(alpha: 0.08),
+      child: Icon(
+        icon,
+        color: AppThemeColors.primary.resolve(context),
+        size: size * 0.55,
+      ),
     );
     final img = url == null
         ? placeholder
@@ -164,7 +152,7 @@ class NetImage extends StatelessWidget {
           );
     return circle
         ? ClipOval(child: img)
-        : ClipRRect(borderRadius: BorderRadius.circular(8), child: img);
+        : ClipRRect(borderRadius: BorderRadius.circular(16), child: img);
   }
 }
 
@@ -179,36 +167,6 @@ class NumText extends StatelessWidget {
     text,
     textAlign: TextAlign.right,
     style: style ?? const TextStyle(fontWeight: FontWeight.w600),
-  );
-}
-
-/// Hiển thị khi tính năng yêu cầu thuộc một nhóm gia đình.
-class NeedGroupView extends StatelessWidget {
-  const NeedGroupView({super.key, required this.onCreateGroup});
-  final VoidCallback onCreateGroup;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.family_restroom, size: 56, color: AppColor.primary),
-          const SizedBox(height: 12),
-          const Text(
-            'Bạn chưa thuộc nhóm gia đình nào.\nHãy tạo nhóm hoặc nhờ trưởng nhóm thêm bạn bằng tên người dùng.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: onCreateGroup,
-            icon: const Icon(Icons.group_add),
-            label: const Text('Tạo / xem nhóm'),
-          ),
-        ],
-      ),
-    ),
   );
 }
 

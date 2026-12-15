@@ -2,6 +2,7 @@ import 'package:di_cho_tien_loi/core/widgets/buttons/outline_button.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 class AsyncSection extends StatelessWidget {
   const AsyncSection({
@@ -58,11 +59,11 @@ class ErrorStateWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColor.white,
+              color: AppThemeColors.card.resolve(context),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.gray400.withValues(alpha: 0.2),
+                  color: AppThemeColors.shadow.resolve(context),
                   blurRadius: 4,
                   offset: const Offset(0, 4),
                 ),
@@ -77,8 +78,8 @@ class ErrorStateWidget extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             message,
-            style: const TextStyle(
-              color: AppColor.gray400,
+            style: TextStyle(
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
               fontStyle: FontStyle.italic,
@@ -112,27 +113,27 @@ class EmptyStateWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColor.white,
+              color: AppThemeColors.slateCard.resolve(context),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.gray400.withValues(alpha: 0.2),
+                  color: AppThemeColors.shadow.resolve(context),
                   blurRadius: 4,
                   offset: const Offset(0, 4),
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               LucideIcons.textSearch,
               size: 32,
-              color: AppColor.gray400,
+              color: AppThemeColors.muted.resolve(context),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             message,
-            style: const TextStyle(
-              color: AppColor.gray400,
+            style: TextStyle(
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
               fontStyle: FontStyle.italic,

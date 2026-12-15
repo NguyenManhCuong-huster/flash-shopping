@@ -1,4 +1,4 @@
-import '../group/account_service.dart';
+import '../user/user_service.dart';
 import '../../core/base_view_model.dart';
 /// Trạng thái của quy trình đặt lại mật khẩu (quên mật khẩu).
 enum ResetStep { email, otp, newPassword, success }
@@ -8,7 +8,7 @@ enum ResetStep { email, otp, newPassword, success }
 class ResetPasswordViewModel extends BaseViewModel {
   ResetPasswordViewModel(this._account);
 
-  final AccountService _account;
+  final UserService _account;
 
   ResetStep _step = ResetStep.email;
   String? _email;

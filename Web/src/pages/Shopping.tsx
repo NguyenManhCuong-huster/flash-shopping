@@ -60,15 +60,14 @@ function ListForm({ session, onClose, onSaved }: { session?: ShoppingSession; on
   async function save() {
     if (!f.name.trim()) return setErr('Tên danh sách không được để trống');
     if (session) {
-      const body: Record<string, unknown> = { sessionId: session.id };
+      const body: { newName?: string; newAssignToUsername?: string; newNote?: string } = {};
       if (f.name.trim() !== session.name) body.newName = f.name.trim();
-      if (f.date !== session.date) body.newDate = f.date;
       if (f.assignee !== (session.assignedTo?.username ?? '')) body.newAssignToUsername = f.assignee;
       if (f.note !== (session.note ?? '')) body.newNote = f.note;
-      if (Object.keys(body).length === 1) return onClose();
-      if (await run(() => shoppingApi.update(body), 'Đã cập nhật danh sách')) onSaved(session.id);
+      if (Object.keys(body).length === 0) return onClose();
+      if (await run(() => shoppingApi.update(session.id, body), 'Đã cập nhật danh sách')) onSaved(session.id);
     } else {
-      const r = await run(() => shoppingApi.create({ name: f.name.trim(), date: f.date, assignToUsername: f.assignee || undefined, note: f.note || undefined }), 'Đã tạo danh sách. Hãy thêm món cần mua.');
+      const r = await run(() => shoppingApi.create({ name: f.name.trim(), assignToUsername: f.assignee || undefined, note: f.note || undefined }), 'Đã tạo danh sách. Hãy thêm món cần mua.');
       if (r) onSaved(r.data.sessionId);
     }
   }
@@ -109,7 +108,7 @@ export function ShoppingDetail() {
     if (v === null) return;
     const q = parseQty(v);
     if (!(q > 0)) return alert('Số lượng phải là số lớn hơn 0');
-    await run(() => shoppingApi.updateTask({ taskId: t.id, newQuantity: q }), 'Đã cập nhật');
+    await run(() => shoppingApi.updateTask(s!.id, t.id, { newQuantity: q }), 'Đã cập nhật');
     reload();
   }
 
@@ -148,7 +147,7 @@ export function ShoppingDetail() {
                   <>
                     <button className="small ghost" onClick={() => editQty(t)}>Sửa SL</button>
                     <button className="small ghost" onClick={async () => {
-                      if (await confirm(`Xóa ${t.food.name} khỏi danh sách?`)) { await run(() => shoppingApi.removeTask(t.id), 'Đã xóa'); reload(); }
+                      if (await confirm(`Xóa ${t.food.name} khỏi danh sách?`)) { await run(() => shoppingApi.removeTask(s.id, t.id), 'Đã xóa'); reload(); }
                     }}>Xóa</button>
                   </>
                 )}

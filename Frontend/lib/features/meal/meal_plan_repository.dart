@@ -2,6 +2,7 @@ import '../../core/model_common.dart';
 import 'meal_plan.dart';
 import '../shopping/shopping.dart';
 import '../../core/api_client.dart';
+import '../../core/utils/validators.dart';
 
 /// UC07, UC08, UC09: công thức, kế hoạch bữa ăn, gợi ý món.
 class MealPlanRepository {
@@ -9,58 +10,55 @@ class MealPlanRepository {
   final ApiClient _api;
 
   // ---------- Kế hoạch bữa ăn ----------
-  Future<List<MealPlan>> mealPlans({
+  Future<List<MealPlan>> listMealPlans({
     required String from,
     required String to,
   }) async {
     final r = await _api.get('/meal', query: {'from': from, 'to': to});
-    return asList(r.map['mealPlans']).map(MealPlan.fromJson).toList();
+    return asList(r.map['plans']).map(MealPlan.fromJson).toList();
   }
 
-  Future<MealPlan> mealPlan(int id) async {
+  Future<MealPlan> getMealPlan(int id) async {
     final r = await _api.get('/meal/$id');
-    return MealPlan.fromJson(asJson(r.map['plan']));
+    return MealPlan.fromJson(asJson(r.map['mealPlan']));
   }
 
   Future<MealPlan> createMealPlan({
     required int recipeId,
-    required String date,
+    required DateTime plannedAt,
     required String period,
   }) async {
     final r = await _api.post(
       '/meal',
-      data: {'recipeId': recipeId, 'timestamp': date, 'period': period},
+      data: {'recipeId': recipeId, 'plannedAt': isoDate(plannedAt), 'mealPeriod': period},
     );
-    return MealPlan.fromJson(asJson(r.map['plan']));
+    return MealPlan.fromJson(asJson(r.map['mealPlan']));
   }
 
   Future<MealPlan> updateMealPlan(
     int mealPlanId, {
-    String? name,
-    String? foodName,
-    String? date,
-    String? meal,
+    int? recipeId,
+    DateTime? plannedAt,
+    String? period,
   }) async {
     final r = await _api.put(
-      '/meal',
+      '/meal/$mealPlanId',
       data: {
-        'planId': mealPlanId,
-        if (name != null) 'newName': name,
-        if (foodName != null) 'newFoodName': foodName,
-        if (date != null) 'newTimestamp': date,
-        if (meal != null) 'newName': meal,
+        if (recipeId != null) 'newRecipeId': recipeId,
+        if (plannedAt != null) 'newTimestamp': isoDate(plannedAt),
+        if (period != null) 'newMealPeriod': period,
       },
     );
-    return MealPlan.fromJson(asJson(r.map['plan']));
+    return MealPlan.fromJson(asJson(r.map['mealPlan']));
   }
 
   Future<void> deleteMealPlan(int mealPlanId) =>
-      _api.delete('/meal', data: {'mealPlanId': mealPlanId});
+      _api.delete('/meal/$mealPlanId');
 
-  Future<List<MealIngredient>> ingredients({int? planId, String? date}) async {
+  Future<List<MealIngredient>> ingredients({int? mealPlanId, String? date}) async {
     final r = await _api.get(
       '/meal/ingredients',
-      query: {'planId': planId, 'date': date},
+      query: {'planId': mealPlanId, 'date': date},
     );
     return asList(r.map['ingredients']).map(MealIngredient.fromJson).toList();
   }
@@ -86,8 +84,8 @@ class MealPlanRepository {
     }
 
     final r = await _api.post('/meal/missing-to-shopping', data: data);
-    return r.map['list'] == null
+    return r.map['session'] == null
         ? null
-        : ShoppingSession.fromJson(asJson(r.map['list']));
+        : ShoppingSession.fromJson(asJson(r.map['session']));
   }
 }

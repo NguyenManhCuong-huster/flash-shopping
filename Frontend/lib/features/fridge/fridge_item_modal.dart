@@ -1,58 +1,33 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../food/food_service.dart';
 import '../../core/utils/validators.dart';
 import '../food/food.dart';
-import '../../core/api_client.dart';
-import '../../core/widgets/widgets_common.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
-import 'fridge_view_model.dart';
 
-
-/// Sửa thực phẩm trong tủ lạnh: thực phẩm, số lượng, hạn dùng, vị trí, ghi chú.
-class FridgeItemModal extends StatelessWidget {
+/// Form sửa thực phẩm trong tủ lạnh (hạn dùng, vị trí, ghi chú): chỉ thu thập dữ liệu
+/// và trả về [FridgeItemSubmitData]; trả về null nếu không có gì thay đổi.
+class FridgeItemModal extends StatefulWidget {
   const FridgeItemModal({super.key, required this.item});
   final FridgeItem item;
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => FridgeItemViewModel(c.read<FoodService>(), item.id)..load(),
-    child: _FridgeItemForm(item: item),
-  );
+  State<FridgeItemModal> createState() => _FridgeItemModalState();
 }
 
-class _FridgeItemForm extends StatefulWidget {
-  const _FridgeItemForm({required this.item});
-  final FridgeItem item;
-  @override
-  State<_FridgeItemForm> createState() => _FridgeItemFormState();
-}
-
-class _FridgeItemFormState extends State<_FridgeItemForm> {
+class _FridgeItemModalState extends State<FridgeItemModal> {
   final _form = GlobalKey<FormState>();
-  Food? _food;
   late final TextEditingController _dateController = TextEditingController(
     text: FormatUtils.formatDate(widget.item.useWithin),
   );
   late final TextEditingController _noteController = TextEditingController(
     text: widget.item.note ?? '',
   );
-  DateTime? _useWithin;
-  StorageLocation _selectedLocation = StorageLocation.cool;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final fridgeItem = widget.item;
-    _food = fridgeItem.food;
-    _useWithin = fridgeItem.useWithin;
-    _selectedLocation = fridgeItem.location;
-  }
+  late DateTime _useWithin = widget.item.useWithin;
+  late StorageLocation _selectedLocation = widget.item.location;
 
   Future<void> _selectDate() async {
     DateTime? pickedDate = await showDatePicker(
@@ -63,7 +38,7 @@ class _FridgeItemFormState extends State<_FridgeItemForm> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(primary: AppColor.primary),
+            colorScheme: ColorScheme.light(primary: AppThemeColors.primary.resolve(context)),
           ),
           child: child!,
         );
@@ -79,45 +54,38 @@ class _FridgeItemFormState extends State<_FridgeItemForm> {
     }
   }
 
-  Future<void> _submit() async {
-    setState(() => _saving = true);
-    if (!_form.currentState!.validate() || _food == null || _useWithin == null)
-      return;
-    final vm = context.read<FridgeItemViewModel>();
+  void _submit() {
+    if (!_form.currentState!.validate()) return;
+    final item = widget.item;
     final note = _noteController.text.trim().isEmpty
         ? null
         : _noteController.text.trim();
-    try {
-      final fridgeItem = widget.item;
-      final useWithinChanged =
-          isoDate(_useWithin!) != isoDate(fridgeItem.useWithin);
-      if (!useWithinChanged &&
-          _selectedLocation == fridgeItem.location &&
-          note == fridgeItem.note) {
-        Navigator.pop(context, false);
-        return;
-      }
-      await vm.update(
-        fridgeItem,
+    final useWithinChanged = isoDate(_useWithin) != isoDate(item.useWithin);
+    if (!useWithinChanged &&
+        _selectedLocation == item.location &&
+        note == item.note) {
+      Navigator.pop(context);
+      return;
+    }
+    Navigator.pop(
+      context,
+      FridgeItemSubmitData(
         useWithin: useWithinChanged ? _useWithin : null,
         location: _selectedLocation,
         note: note,
-      );
-      if (!mounted) return;
-      showMessage(context, 'Đã cập nhật thông tin thực phẩm trong tủ lạnh');
-      Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      final msg = e.code == '00199'
-          ? '${e.message} Hãy mở mục đó và sửa số lượng.'
-          : e.message;
-      showMessage(context, msg, error: true, retry: e.network ? _submit : null);
-    }
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _dateController.dispose();
+    _noteController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<FridgeItemViewModel>();
     return Form(
       key: _form,
       child: Column(
@@ -143,7 +111,7 @@ class _FridgeItemFormState extends State<_FridgeItemForm> {
           ),
           const SizedBox(height: 16),
           PrimaryButton(
-            saving: _saving,
+            saving: false,
             onPressed: _submit,
             label: 'Lưu thông tin',
           ),
@@ -158,15 +126,15 @@ class _FridgeItemFormState extends State<_FridgeItemForm> {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Vị trí lưu trữ',
               style: TextStyle(
-                color: AppColor.gray600,
+                color: AppThemeColors.muted.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 8),
             const Text(
               '*',
               style: TextStyle(
@@ -181,9 +149,9 @@ class _FridgeItemFormState extends State<_FridgeItemForm> {
         Row(
           children: [
             Expanded(child: _buildLocationCard(StorageLocation.cool)),
-            const SizedBox(width: 8),
+            const SizedBox(width: 16),
             Expanded(child: _buildLocationCard(StorageLocation.freezer)),
-            const SizedBox(width: 8),
+            const SizedBox(width: 16),
             Expanded(child: _buildLocationCard(StorageLocation.other)),
           ],
         ),
@@ -198,12 +166,12 @@ class _FridgeItemFormState extends State<_FridgeItemForm> {
         setState(() => _selectedLocation = location);
       },
       child: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColor.emerald50 : AppColor.gray50,
-          borderRadius: BorderRadius.circular(8),
+          color: isSelected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColor.emerald500 : AppColor.gray200,
+            color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
           ),
         ),
         child: Column(
@@ -213,14 +181,14 @@ class _FridgeItemFormState extends State<_FridgeItemForm> {
           children: [
             Icon(
               location.icon,
-              color: isSelected ? AppColor.emerald500 : AppColor.gray600,
               size: 20,
+              color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
             ),
             const SizedBox(height: 4),
             Text(
               location.label,
               style: TextStyle(
-                color: isSelected ? AppColor.emerald500 : AppColor.gray600,
+                color: isSelected ? AppColor.emerald500 : AppThemeColors.muted.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),

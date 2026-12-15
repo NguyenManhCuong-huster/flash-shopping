@@ -94,7 +94,7 @@ class _UsersTabState extends State<_UsersTab> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: TextField(
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
@@ -269,7 +269,7 @@ class _CatalogTabState extends State<_CatalogTab> {
       floatingActionButton: FloatingActionButton(
         heroTag: widget.kind,
         onPressed: () async {
-          final name = await promptText(
+          final name = await showInputDialog(
             context,
             title: 'Thêm $_label',
             validator: (v) => Validators.required(v, 'Tên'),
@@ -301,7 +301,7 @@ class _CatalogTabState extends State<_CatalogTab> {
                     IconButton(
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () async {
-                        final name = await promptText(
+                        final name = await showInputDialog(
                           context,
                           title: 'Đổi tên $_label',
                           initial: it.name,

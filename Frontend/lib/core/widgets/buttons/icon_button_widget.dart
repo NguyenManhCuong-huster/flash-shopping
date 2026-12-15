@@ -1,11 +1,19 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../../utils/app_colors.dart';
+import '../../utils/app_theme_colors.dart';
 
 class IconButtonWidget extends StatefulWidget {
   final IconData icon;
+  final Color? buttonColor;
+  final Color? iconColor;
   final VoidCallback? onTap;
-  const IconButtonWidget({super.key, required this.icon, required this.onTap});
+  const IconButtonWidget({
+    super.key,
+    this.buttonColor,
+    this.iconColor,
+    required this.icon,
+    required this.onTap,
+  });
 
   @override
   State<IconButtonWidget> createState() => _IconButtonWidgetState();
@@ -19,25 +27,22 @@ class _IconButtonWidgetState extends State<IconButtonWidget> {
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColor.white.withValues(alpha: 0.8),
+          color:
+              widget.buttonColor ?? AppThemeColors.iconButton.resolve(context),
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: AppColor.gray500.withValues(alpha: 0.2),
-              blurRadius: 4,
-              offset: Offset(0, 4),
-            ),
-          ],
+          border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+          // boxShadow: [
+          //   BoxShadow(
+          //     color: AppThemeColors.shadow.resolve(context),
+          //     blurRadius: 4,
+          //     offset: Offset(0, 4),
+          //   ),
+          // ],
         ),
-        child: ClipRRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-            child: Icon(
-              widget.icon,
-              color: AppColor.primary,
-              size: 20,
-            ),
-          ),
+        child: Icon(
+          widget.icon,
+          size: 24,
+          color: widget.iconColor ?? AppThemeColors.primary.resolve(context),
         ),
       ),
     );

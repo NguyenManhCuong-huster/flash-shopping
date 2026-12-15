@@ -1,6 +1,24 @@
 import '../../core/model_common.dart';
 import 'package:flutter/material.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
+import '../recipe/recipe.dart';
+
+/// Dữ liệu form lên lịch bữa ăn: chọn công thức có sẵn ([recipeId]) hoặc công thức mới
+/// vừa soạn trong form ([newRecipe], sẽ được tạo trước khi lập kế hoạch).
+class MealPlanSubmitData {
+  final int? recipeId;
+  final RecipeSubmitData? newRecipe;
+  final DateTime date;
+  final MealPeriod mealPeriod;
+
+  MealPlanSubmitData({
+    this.recipeId,
+    this.newRecipe,
+    required this.date,
+    required this.mealPeriod,
+  });
+}
 
 /// Tham chiếu rút gọn tới thực phẩm (id, tên, đơn vị).
 class FoodRef {
@@ -19,15 +37,15 @@ class FoodRef {
 }
 
 enum MealPeriod {
-  breakfast('sáng', 'Bữa sáng', AppColor.amber50, AppColor.amber500),
-  lunch('trưa', 'Bữa trưa', AppColor.green50, AppColor.green500),
-  dinner('tối', 'Bữa tối', AppColor.blue50, AppColor.blue500);
+  breakfast('breakfast', 'Bữa sáng', AppThemeColors.amberBadge, AppThemeColors.amberBadgeLabel),
+  lunch('lunch', 'Bữa trưa', AppThemeColors.emeraldBadge, AppThemeColors.emeraldBadgeLabel),
+  dinner('dinner', 'Bữa tối', AppThemeColors.blueBadge, AppThemeColors.blueBadgeLabel);
 
   const MealPeriod(this.code, this.label, this.badgeColor, this.labelColor);
   final String code;
   final String label;
-  final Color badgeColor;
-  final Color labelColor;
+  final AppThemeColor badgeColor;
+  final AppThemeColor labelColor;
 
   static MealPeriod of(String? code) => MealPeriod.values.firstWhere(
     (m) => m.code == code,
@@ -39,56 +57,72 @@ class MealPlan {
   const MealPlan({
     required this.id,
     required this.name,
-    required this.date,
     required this.plannedAt,
     required this.mealPeriod,
-    required this.recipeId,
+    this.recipeId,
+    required this.ingredients,
+    required this.cookingTimeMinutes,
+    required this.servings,
   });
   final int id;
   final String name;
-  final DateTime date;
   final DateTime plannedAt;
   final MealPeriod mealPeriod;
-  final int recipeId;
+  final int? recipeId;
+  final List<MealIngredient> ingredients;
+  final int cookingTimeMinutes;
+  final int servings;
 
   factory MealPlan.fromJson(Json j) {
     final r = j['recipe'] is Map ? asJson(j['recipe']) : null;
     return MealPlan(
       id: toInt(j['id']),
-      name: r == null ? null : r['name'],
-      date: toDate(j['date']) ?? DateTime.now(),
+      name: r?['name']?.toString() ?? 'Chưa chọn công thức',
       plannedAt: toDate(j['plannedAt']) ?? DateTime.now(),
       mealPeriod: MealPeriod.of(j['mealPeriod']?.toString()),
-      recipeId: r == null ? null : r['id'],
+      recipeId: r == null ? null : toInt(r['id']),
+      ingredients: asList(
+        j['ingredients'],
+      ).map(MealIngredient.fromJson).toList(),
+      cookingTimeMinutes: r == null ? 0 : toInt(r['cookingTimeMinutes']),
+      servings: r == null ? 1 : toInt(r['servings']),
     );
   }
 }
 
 class MealIngredient {
   const MealIngredient({
-    required this.mealId,
     required this.foodId,
-    required this.requiredQuantity,
+    this.foodName = '',
+    this.unit = '',
+    this.requiredQuantity,
     required this.availableQuantity,
     required this.missingQuantity,
     required this.enough,
     this.expiringSoon = false,
   });
-  final int mealId;
   final int foodId;
-  final double requiredQuantity;
+  final String foodName;
+  final String unit;
+
+  /// null: công thức chỉ cần "có" nguyên liệu, không định lượng.
+  final double? requiredQuantity;
   final double availableQuantity;
   final double missingQuantity;
   final bool enough;
   final bool expiringSoon;
 
-  factory MealIngredient.fromJson(Json j) => MealIngredient(
-    mealId: toInt(j['mealId']),
-    foodId: toInt(j['foodId']),
-    requiredQuantity: toDouble(j['requiredQuantity']),
-    availableQuantity: toDouble(j['availableQuantity']),
-    missingQuantity: toDouble(j['missingQuantity']),
-    enough: j['enough'] == true,
-    expiringSoon: j['expiringSoon'] == true,
-  );
+  factory MealIngredient.fromJson(Json j) {
+    final food = asJson(j['food']);
+    return MealIngredient(
+      foodId: toInt(j['foodId'] ?? food['id']),
+      foodName: food['name']?.toString() ?? '',
+      unit: food['unit']?.toString() ?? '',
+      requiredQuantity: toDoubleOrNull(j['requiredQuantity']),
+      availableQuantity: toDouble(j['availableQuantity']),
+      missingQuantity: toDouble(j['missingQuantity']),
+      enough: j['enough'] == true,
+      expiringSoon: j['expiringSoon'] == true,
+    );
+  }
 }

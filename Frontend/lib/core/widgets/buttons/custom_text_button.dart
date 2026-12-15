@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../utils/app_colors.dart';
+import '../../utils/app_theme_colors.dart';
 
 class CustomTextButton extends StatelessWidget {
   const CustomTextButton({
@@ -20,7 +20,7 @@ class CustomTextButton extends StatelessWidget {
       onPressed: onPressed,
       style: TextButton.styleFrom(
         padding: EdgeInsets.zero,
-        minimumSize: const Size(50, 30),
+        minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         alignment: Alignment.center,
       ),
@@ -34,7 +34,7 @@ class CustomTextButton extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: AppColor.primary,
+              color: AppThemeColors.primary.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),

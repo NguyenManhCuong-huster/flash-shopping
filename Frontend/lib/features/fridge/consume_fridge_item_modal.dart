@@ -1,87 +1,41 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:lucide_flutter/lucide_flutter.dart';
-import '../food/food_service.dart';
-import '../../core/utils/validators.dart';
 import '../food/food.dart';
-import '../../core/api_client.dart';
-import '../../core/widgets/widgets_common.dart';
-import '../../core/utils/app_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
-import 'fridge_view_model.dart';
 
-class ConsumeFridgeItemModal extends StatelessWidget {
-  const ConsumeFridgeItemModal({super.key, required this.item, required this.discard});
+/// Form ghi nhận dùng/bỏ thực phẩm: chỉ thu thập dữ liệu và trả về [ConsumeFridgeItemSubmitData].
+class ConsumeFridgeItemModal extends StatefulWidget {
+  const ConsumeFridgeItemModal({
+    super.key,
+    required this.item,
+    required this.discard,
+  });
   final FridgeItem item;
   final bool discard;
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => FridgeItemViewModel(c.read<FoodService>(), item.id)..load(),
-    child: _ConsumeFridgeItemForm(item: item, discard: discard),
-  );
+  State<ConsumeFridgeItemModal> createState() => _ConsumeFridgeItemModalState();
 }
 
-class _ConsumeFridgeItemForm extends StatefulWidget {
-  const _ConsumeFridgeItemForm({required this.item, required this.discard});
-  final FridgeItem item;
-  final bool discard;
-  @override
-  State<_ConsumeFridgeItemForm> createState() => _ConsumeFridgeItemFormState();
-}
-
-class _ConsumeFridgeItemFormState extends State<_ConsumeFridgeItemForm> {
+class _ConsumeFridgeItemModalState extends State<ConsumeFridgeItemModal> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _quantityController = TextEditingController(
     text: FormatUtils.formatQuantity(widget.item.quantity).replaceAll(',', '.'),
   );
-  late final TextEditingController _noteController = TextEditingController(
-    text: widget.item.note ?? '',
-  );
-  bool _saving = false;
+  final TextEditingController _noteController = TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
-    final fridgeItem = widget.item;
-    _quantityController.text = FormatUtils.formatQuantity(
-      fridgeItem.quantity,
-    ).replaceAll(',', '.');
-    _noteController.text = fridgeItem.note ?? '';
-  }
-
-  Future<void> _submit() async {
+  void _submit() {
     if (!_form.currentState!.validate()) return;
-    final vm = context.read<FridgeItemViewModel>();
-    final quantity =
-        double.tryParse(_quantityController.text.replaceAll(',', '.')) ?? 0;
-    final discard = quantity == widget.item.quantity;
     final note = _noteController.text.trim();
-    setState(() => _saving = true);
-    try {
-      await vm.consume(quantity, discard: discard, note: note);
-      if (!mounted) return;
-      showMessage(
-        context,
-        discard
-            ? 'Đã bỏ ${widget.item.food.name}'
-            : 'Đã tiêu thụ ${widget.item.food.name}',
-      );
-      Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      final errorMessage = e.message ?? 'Đã xảy ra lỗi';
-      showMessage(
-        context,
-        errorMessage,
-        error: true,
-        retry: e.network ? _submit : null,
-      );
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    Navigator.pop(
+      context,
+      ConsumeFridgeItemSubmitData(
+        quantity: double.parse(_quantityController.text.replaceAll(',', '.')),
+        discard: widget.discard,
+        note: note.isEmpty ? null : note,
+      ),
+    );
   }
 
   @override
@@ -93,7 +47,6 @@ class _ConsumeFridgeItemFormState extends State<_ConsumeFridgeItemForm> {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<FridgeItemViewModel>();
     return Form(
       key: _form,
       child: Column(
@@ -111,7 +64,7 @@ class _ConsumeFridgeItemFormState extends State<_ConsumeFridgeItemForm> {
               if (quantity == null || quantity <= 0) {
                 return 'Số lượng không hợp lệ';
               }
-              if (quantity > vm.fridgeItem!.quantity) {
+              if (quantity > widget.item.quantity) {
                 return 'Số lượng vượt quá số lượng hiện có';
               }
               return null;
@@ -125,7 +78,7 @@ class _ConsumeFridgeItemFormState extends State<_ConsumeFridgeItemForm> {
             maxLength: 200,
           ),
           const SizedBox(height: 16),
-          PrimaryButton(saving: _saving, onPressed: _submit, label: 'Xác nhận'),
+          PrimaryButton(saving: false, onPressed: _submit, label: 'Xác nhận'),
         ],
       ),
     );

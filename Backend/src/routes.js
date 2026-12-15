@@ -30,6 +30,8 @@ r.post('/user/logout', h((req) => Auth.logout(req.body, req.headers.authorizatio
 r.post('/user/refresh-token', authLimiter, h((req) => Auth.refreshToken(req.body)));
 r.post('/user/send-verification-code', authLimiter, h((req) => Auth.sendVerificationCode(req.body)));
 r.post('/user/verify-email', authLimiter, h((req) => Auth.verifyEmail(req.body)));
+r.post('/user/send-password-reset-code', authLimiter, h((req) => Auth.sendPasswordResetCode(req.body)));
+r.post('/user/verify-password-reset-code', authLimiter, h((req) => Auth.verifyPasswordResetCode(req.body)));
 r.post('/user/reset-password', authLimiter, h((req) => Auth.resetPassword(req.body)));
 
 // ===== UC12 Tài khoản cá nhân =====
@@ -42,6 +44,7 @@ r.delete('/user/device', auth, h((req) => User.unregisterDevice(req.ctx, req.bod
 
 // ===== UC02 Nhóm gia đình =====
 r.post('/user/group', auth, h((req) => Group.createGroup(req.ctx, req.body)));
+r.post('/user/group/join', auth, h((req) => Group.joinGroup(req.ctx, req.body)));
 r.get('/user/group', auth, h((req) => Group.getGroup(req.ctx)));
 r.put('/user/group', auth, h((req) => Group.renameGroup(req.ctx, req.body)));
 r.delete('/user/group', auth, h((req) => Group.removeMember(req.ctx, req.body)));
@@ -66,7 +69,7 @@ r.put('/admin/users', admin, h((req) => Admin.updateUser(req.ctx, req.body)));
 r.get('/food/unit', auth, h(() => UnitService.list()));
 r.get('/food/category', auth, h(() => CategoryService.list()));
 r.get('/food', auth, h((req) => Food.listFoods(req.ctx, req.query)));
-r.get('/food/:foodId', auth, h((req) => Food.getFood(req.ctx, req.params.id)));
+r.get('/food/:foodId', auth, h((req) => Food.getFood(req.ctx, req.params.foodId)));
 r.post('/food', auth, imageUpload('foods'), h((req) => Food.createFood(req.ctx, req.body, req.file, publicUrl('foods', req.file))));
 r.put('/food', auth, imageUpload('foods'), h((req) => Food.updateFood(req.ctx, req.body, req.file, publicUrl('foods', req.file))));
 r.delete('/food', auth, h((req) => Food.deleteFood(req.ctx, req.body)));
@@ -84,30 +87,32 @@ r.get('/fridge/:foodName', auth, h((req) => Fridge.getByFoodName(req.ctx, req.pa
 
 // ===== UC03, UC04 Mua sắm =====
 r.post('/shopping/sessions', auth, h((req) => Shopping.createShoppingSession(req.ctx, req.body)));
-r.patch('/shopping/sessions/:sessionId', auth, h((req) => Shopping.updateShoppingSession(req.ctx, req.body)));
-r.delete('/shopping/sessions/:sessionId', auth, h((req) => Shopping.deleteShoppingSession(req.ctx, req.body)));
+r.post('/shopping/sessions/:sessionId/duplicate', auth, h((req) => Shopping.duplicateShoppingSession(req.ctx, req.params.sessionId, req.body)));
+r.patch('/shopping/sessions/:sessionId', auth, h((req) => Shopping.updateShoppingSession(req.ctx, req.params.sessionId, req.body)));
+r.delete('/shopping/sessions/:sessionId', auth, h((req) => Shopping.deleteShoppingSession(req.ctx, req.params.sessionId)));
 r.get('/shopping/sessions', auth, h((req) => Shopping.listShoppingSessions(req.ctx, req.query)));
-r.get('/shopping/sessions/:sessionId', auth, h((req) => Shopping.getShoppingSessionById(req.ctx, req.params.sessionId)));
-r.post('/shopping/sessions/:sessionId/items', auth, h((req) => Shopping.createShoppingItem(req.ctx, req.body)));
-r.patch('/shopping/sessions/:sessionId/items/:itemId', auth, h((req) => Shopping.updateShoppingItem(req.ctx, req.body)));
-r.delete('/shopping/sessions/:sessionId/items/:itemId', auth, h((req) => Shopping.deleteShoppingItem(req.ctx, req.body)));
-r.post('/shopping/sessions/:sessionId/purchases', auth, h((req) => Shopping.confirmShoppingPurchase(req.ctx, req.body, req.get('Idempotency-Key'))));
+r.get('/shopping/sessions/:sessionId', auth, h((req) => Shopping.shoppingSession(req.ctx, req.params.sessionId)));
+r.post('/shopping/sessions/:sessionId/items', auth, h((req) => Shopping.createShoppingItem(req.ctx, req.params.sessionId, req.body)));
+r.patch('/shopping/sessions/:sessionId/items/:itemId', auth, h((req) => Shopping.updateShoppingItem(req.ctx, req.params.sessionId, req.params.itemId, req.body)));
+r.delete('/shopping/sessions/:sessionId/items/:itemId', auth, h((req) => Shopping.deleteShoppingItem(req.ctx, req.params.sessionId, req.params.itemId)));
+r.post('/shopping/sessions/:sessionId/purchases', auth, h((req) => Shopping.confirmShoppingPurchase(req.ctx, req.params.sessionId, req.body, req.get('Idempotency-Key'))));
 
 // ===== UC08 Kế hoạch bữa ăn =====
 r.get('/meal', auth, h((req) => Meal.listPlans(req.ctx, req.query)));
 r.post('/meal', auth, h((req) => Meal.createPlan(req.ctx, req.body)));
-r.put('/meal', auth, h((req) => Meal.updatePlan(req.ctx, req.body)));
-r.delete('/meal', auth, h((req) => Meal.deletePlan(req.ctx, req.body)));
 r.get('/meal/ingredients', auth, h((req) => Meal.checkIngredients(req.ctx, req.query)));
 r.post('/meal/missing-to-shopping', auth, h((req) => Meal.addMissingToShopping(req.ctx, req.body)));
+r.get('/meal/:planId', auth, h((req) => Meal.getPlan(req.ctx, req.params.planId)));
+r.put('/meal/:planId', auth, h((req) => Meal.updatePlan(req.ctx, req.params.planId, req.body)));
+r.delete('/meal/:planId', auth, h((req) => Meal.deletePlan(req.ctx, req.params.planId)));
 
 // ===== UC07, UC09 Công thức & gợi ý =====
 r.get('/recipe', auth, h((req) => Recipe.listRecipes(req.ctx, req.query)));
 r.post('/recipe', auth, h((req) => Recipe.createRecipe(req.ctx, req.body)));
-r.put('/recipe', auth, h((req) => Recipe.updateRecipe(req.ctx, req.body)));
-r.delete('/recipe', auth, h((req) => Recipe.deleteRecipe(req.ctx, req.body)));
 r.get('/recipe/suggest', auth, h((req) => Recipe.suggestRecipes(req.ctx, req.query)));
 r.get('/recipe/:recipeId', auth, h((req) => Recipe.getRecipe(req.ctx, req.params.recipeId)));
+r.put('/recipe/:recipeId', auth, h((req) => Recipe.updateRecipe(req.ctx, req.params.recipeId, req.body)));
+r.delete('/recipe/:recipeId', auth, h((req) => Recipe.deleteRecipe(req.ctx, req.params.recipeId)));
 
 // ===== UC10 Thống kê =====
 r.get('/stats', auth, h((req) => Stats.summary(req.ctx, req.query)));

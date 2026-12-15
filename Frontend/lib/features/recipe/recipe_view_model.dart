@@ -26,6 +26,19 @@ class RecipesViewModel extends BaseViewModel {
     hasMore = r.hasMore;
     notifyListeners();
   }
+
+  Future<void> createRecipe(RecipeSubmitData data) => runSave(() async {
+    final created = await _recipeService.saveRecipe(
+      name: data.name,
+      description: data.description,
+      cookingTimeMinutes: data.cookingTimeMinutes,
+      servings: data.servings,
+      ingredients: data.ingredients,
+      steps: data.steps,
+    );
+    recipes = [created, ...recipes];
+    notifyListeners();
+  });
 }
 
 class RecipeDetailViewModel extends BaseViewModel {
@@ -43,6 +56,8 @@ class RecipeDetailViewModel extends BaseViewModel {
     final created = await _recipeService.saveRecipe(
       name: data.name,
       description: data.description,
+      cookingTimeMinutes: data.cookingTimeMinutes,
+      servings: data.servings,
       ingredients: data.ingredients,
       steps: data.steps,
     );
@@ -54,6 +69,8 @@ class RecipeDetailViewModel extends BaseViewModel {
       recipe: recipe,
       name: data.name,
       description: data.description,
+      cookingTimeMinutes: data.cookingTimeMinutes,
+      servings: data.servings,
       ingredients: data.ingredients,
       steps: data.steps,
     );
@@ -63,15 +80,30 @@ class RecipeDetailViewModel extends BaseViewModel {
   Future<void> deleteRecipe() => runSave(() => _recipeService.deleteRecipe(recipe));
 }
 
-class SuggestionsViewModel extends BaseViewModel {
-  SuggestionsViewModel(this._recipeService);
+/// Tìm công thức cho form chọn công thức (cung cấp bởi trang gọi form).
+class RecipePickerViewModel extends BaseViewModel {
+  RecipePickerViewModel(this._recipeService);
   final RecipeService _recipeService;
 
-  List<RecipeSuggestion> items = [];
+  List<Recipe> pickerRecipes = [];
+  String pickerQuery = '';
+
+  Future<void> searchPicker(String q) => runLoad(() async {
+    pickerQuery = q.trim();
+    final result = await _recipeService.listRecipes(q: pickerQuery);
+    pickerRecipes = result.items;
+  });
+}
+
+class RecipeSuggestionsViewModel extends BaseViewModel {
+  RecipeSuggestionsViewModel(this._recipeService);
+  final RecipeService _recipeService;
+
+  List<RecipeSuggestion> recipes = [];
   bool onlyCookable = false;
 
   Future<void> load() => runLoad(
-    () async => items = await _recipeService.suggestions(onlyCookable: onlyCookable),
+    () async => recipes = await _recipeService.suggestions(onlyCookable: onlyCookable),
   );
 
   void toggle() {

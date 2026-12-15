@@ -2,68 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import './account_service.dart';
+import 'group_service.dart';
+import 'group_modal.dart';
+import 'group_view_model.dart';
+import 'invite_member_modal.dart';
+import 'join_group_modal.dart';
 import '../auth/session_service.dart';
-import '../../core/utils/validators.dart';
 import '../user/user.dart';
-import './group_modal.dart';
-import './invite_member_modal.dart';
-
-import '../../core/api_client.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/utils/mock_data.dart';
-import '../../core/base_view_model.dart';
-import '../../core/widgets/widgets_common.dart';
-import '../../core/widgets/badge_widget.dart';
+import '../../core/utils/app_theme_colors.dart';
+import '../../core/utils/format.dart';
+import '../../core/widgets/async_section.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
-import '../../core/widgets/buttons/primary_button.dart';
-import '../../core/widgets/buttons/outline_button.dart';
+import '../../core/widgets/buttons/custom_text_button.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
+import '../../core/widgets/buttons/outline_button.dart';
+import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/confirm_dialog.dart';
-import '../../core/widgets/empty_state_widget.dart';
 import '../../core/widgets/info_row.dart';
-
-class GroupViewModel extends BaseViewModel {
-  GroupViewModel(this._account, this._session);
-  final AccountService _account;
-  final SessionService _session;
-
-  Group? group;
-  bool get hasGroup => _session.hasGroup;
-  bool get isLeader => _session.isLeader;
-  int? get myId => _session.user?.id;
-
-  Future<void> load() => runLoad(() async {
-    if (!_session.hasGroup) {
-      group = null;
-      return;
-    }
-    try {
-      group = await _account.group();
-    } on ApiException catch (e) {
-      if (e.code == '00096') {
-        // Đã bị xóa khỏi nhóm ở thiết bị khác
-        await _session.refreshProfile();
-        group = null;
-      } else {
-        rethrow;
-      }
-    }
-  });
-
-  Future<void> add(String username) =>
-      runSave(() async => group = await _account.addMember(username));
-  Future<void> remove(Member m) => runSave(
-    () async => group = await _account.removeMember(m.username ?? ''),
-  );
-  Future<void> transfer(Member m) => runSave(
-    () async => group = await _account.transferLeader(m.username ?? ''),
-  );
-  Future<void> leave() => runSave(() async {
-    await _account.leaveGroup();
-    group = null;
-  });
-}
+import '../../core/widgets/widgets_common.dart';
 
 /// UC02 - Quản lý nhóm gia đình.
 class GroupPage extends StatelessWidget {
@@ -72,7 +29,7 @@ class GroupPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (c) =>
-        GroupViewModel(c.read<AccountService>(), c.read<SessionService>())
+        GroupViewModel(c.read<GroupService>(), c.read<SessionService>())
           ..load(),
     child: const _GroupView(),
   );
@@ -84,111 +41,42 @@ class _GroupView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<GroupViewModel>();
-    final group = vm.group;
+    final group = vm.familyGroup;
     return Scaffold(
-      backgroundColor: AppColor.emerald50,
+      backgroundColor: AppThemeColors.background.resolve(context),
       extendBody: true,
-      // floatingActionButton: group != null && vm.isLeader
-      //     ? GestureDetector(
-      //         onTap: () async {
-      //           await promptText(
-      //             context,
-      //             title: 'Thêm thành viên',
-      //             label: 'Tên người dùng (username)',
-      //             validator: Validators.username,
-      //             confirmText: 'Thêm',
-      //           );
-      //         },
-      //         child: Container(
-      //           padding: const EdgeInsets.all(8),
-      //           decoration: BoxDecoration(
-      //             color: AppColor.primary,
-      //             borderRadius: BorderRadius.circular(8),
-      //             boxShadow: [
-      //               BoxShadow(
-      //                 color: AppColor.gray400.withValues(alpha: 0.2),
-      //                 blurRadius: 4,
-      //                 offset: Offset(0, 4),
-      //               ),
-      //             ],
-      //           ),
-      //           child: Icon(
-      //             LucideIcons.userPlus,
-      //             color: AppColor.white,
-      //             size: 20,
-      //           ),
-      //         ),
-      //       )
-      //     : null,
-      body: vm.loading && group == null
-          ? const Center(child: CircularProgressIndicator())
-          : SafeArea(
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context, vm),
+            const SizedBox(height: 16),
+            Expanded(
               child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    const SizedBox(height: 16),
-                    _buildHeader(context, vm),
-                    const SizedBox(height: 16),
-                    if (!vm.hasGroup)
-                      _buildCreateOrJoinGroupSection(context, vm)
-                    else ...[
-                      const SizedBox(height: 16),
-                      _buildGroupCard(context),
-                      const SizedBox(height: 16),
-                      _buildMemberSection(context, vm),
-                    ],
-                  ],
-                ),
-                // : AsyncSection(
-                //     loading: vm.loading,
-                //     error: vm.loadError,
-                //     isEmpty: g == null,
-                //     onRetry: vm.load,
-                //     child: ListView(
-                //       children: [
-                //         const Padding(
-                //           padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                //           child: Text(
-                //             'Thành viên chia sẻ chung danh sách mua sắm, tủ lạnh, công thức và kế hoạch bữa ăn.',
-                //             style: TextStyle(color: AppColor.muted),
-                //           ),
-                //         ),
-                //         for (final m in g?.members ?? const <Member>[])
-                //           _memberTile(context, vm, m),
-                //         const SizedBox(height: 16),
-                //         Padding(
-                //           padding: const EdgeInsets.symmetric(horizontal: 16),
-                //           child: OutlinedButton.icon(
-                //             style: OutlinedButton.styleFrom(
-                //               foregroundColor: AppColor.danger,
-                //             ),
-                //             onPressed: () async {
-                //               final alone = (g?.members.length ?? 0) <= 1;
-                //               final ok = await confirmDialog(
-                //                 context,
-                //                 title: 'Rời nhóm',
-                //                 message: alone
-                //                     ? 'Bạn là thành viên cuối cùng. Rời nhóm sẽ GIẢI TÁN nhóm và xóa toàn bộ dữ liệu của nhóm.'
-                //                     : 'Bạn sẽ không còn xem được dữ liệu của nhóm.',
-                //                 confirmText: 'Rời nhóm',
-                //               );
-                //               if (ok && context.mounted)
-                //                 await runAction(
-                //                   context,
-                //                   vm.leave,
-                //                   success: 'Đã rời nhóm',
-                //                 );
-                //             },
-                //             icon: const Icon(Icons.logout),
-                //             label: const Text('Rời nhóm'),
-                //           ),
-                //         ),
-                //         const SizedBox(height: 90),
-                //       ],
-                //     ),
-                //   ),
+                child: !vm.hasFamilyGroup
+                    ? _buildCreateOrJoinGroupSection(context, vm)
+                    : AsyncSection(
+                        loading: vm.loading,
+                        error: vm.loadError,
+                        isEmpty: group == null,
+                        onRetry: vm.load,
+                        emptyText: 'Không tải được thông tin nhóm.',
+                        child: group == null
+                            ? const SizedBox.shrink()
+                            : Column(
+                                children: [
+                                  _buildGroupCard(context, vm, group),
+                                  const SizedBox(height: 16),
+                                  _buildMemberSection(context, vm, group),
+                                  const SizedBox(height: 16),
+                                  _buildLeaveButton(context, vm, group),
+                                ],
+                              ),
+                      ),
               ),
             ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -200,39 +88,175 @@ class _GroupView extends StatelessWidget {
         children: [
           IconButtonWidget(
             icon: LucideIcons.arrowLeft,
-            onTap: () {
-              Navigator.pop(context);
-            },
+            onTap: () => Navigator.pop(context),
           ),
-          const Text(
+          Text(
             'Nhóm gia đình',
             style: TextStyle(
-              color: AppColor.gray800,
+              color: AppThemeColors.text.resolve(context),
               fontSize: 24,
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (vm.hasGroup)
+          if (vm.hasFamilyGroup && vm.isLeader)
             IconButtonWidget(
               icon: LucideIcons.squarePen,
-              onTap: () async {
-                final result = await showBaseModalBottomSheet<String>(
-                  context: context,
-                  title: 'Đổi tên nhóm',
-                  icon: LucideIcons.squarePen,
-                  subtitle: 'Tên nhóm mới sẽ hiển thị với các thành viên khác.',
-                  child: GroupModal(group: vm.group),
-                );
-                if (result != null && context.mounted) {
-                  vm.load();
-                }
-              },
+              onTap: () => _renameGroup(context, vm),
             )
           else
             const SizedBox(width: 48),
         ],
       ),
     );
+  }
+
+  Future<void> _renameGroup(BuildContext context, GroupViewModel vm) async {
+    final submitData = await showBaseModalBottomSheet<GroupSubmitData>(
+      context: context,
+      title: 'Đổi tên nhóm',
+      icon: LucideIcons.squarePen,
+      subtitle: 'Tên nhóm mới sẽ hiển thị với các thành viên khác.',
+      isScrollable: false,
+      child: GroupModal(group: vm.familyGroup),
+    );
+    if (submitData == null || !context.mounted) return;
+
+    await runAction(context, () async {
+      await vm.rename(submitData);
+      return true;
+    }, success: 'Đã đổi tên nhóm');
+  }
+
+  Future<void> _createGroup(BuildContext context, GroupViewModel vm) async {
+    final submitData = await showBaseModalBottomSheet<GroupSubmitData>(
+      context: context,
+      title: 'Tạo nhóm mới',
+      icon: LucideIcons.userStar,
+      subtitle: 'Người tạo nhóm trở thành trưởng nhóm.',
+      isScrollable: false,
+      child: const GroupModal(),
+    );
+    if (submitData == null || !context.mounted) return;
+
+    await runAction(context, () async {
+      await vm.createGroup(submitData);
+      return true;
+    }, success: 'Đã tạo nhóm thành công');
+  }
+
+  Future<void> _joinGroup(BuildContext context, GroupViewModel vm) async {
+    final submitData = await showBaseModalBottomSheet<JoinGroupSubmitData>(
+      context: context,
+      title: 'Tham gia nhóm',
+      icon: LucideIcons.logIn,
+      subtitle:
+          'Nhập mã nhóm do trưởng nhóm chia sẻ. Bạn sẽ là thành viên của nhóm.',
+      isScrollable: false,
+      child: const JoinGroupModal(),
+    );
+    if (submitData == null || !context.mounted) return;
+
+    await runAction(context, () async {
+      await vm.join(submitData);
+      return true;
+    }, success: 'Đã tham gia nhóm');
+  }
+
+  Future<void> _addMember(
+    BuildContext context,
+    GroupViewModel vm,
+    Group group,
+  ) async {
+    final submitData = await showBaseModalBottomSheet<InviteMemberSubmitData>(
+      context: context,
+      title: 'Thêm thành viên mới',
+      icon: LucideIcons.userPlus,
+      subtitle: 'Nhập tên người dùng của người bạn muốn thêm vào nhóm.',
+      isScrollable: false,
+      child: InviteMemberModal(
+        currentUsernames: group.members.map((m) => m.username).toList(),
+      ),
+    );
+    if (submitData == null || !context.mounted) return;
+
+    await runAction(context, () async {
+      await vm.addMember(submitData);
+      return true;
+    }, success: 'Đã thêm ${submitData.username} vào nhóm');
+  }
+
+  Future<void> _copyCode(BuildContext context, Group group) async {
+    await Clipboard.setData(ClipboardData(text: group.groupCode));
+    if (!context.mounted) return;
+    showToastMessage(context, 'Đã sao chép mã nhóm: ${group.groupCode}');
+  }
+
+  Future<void> _leaveGroup(
+    BuildContext context,
+    GroupViewModel vm,
+    Group group,
+  ) async {
+    final alone = group.members.length <= 1;
+    final confirmed = await confirmDialog(
+      context: context,
+      icon: LucideIcons.logOut,
+      title: 'Rời nhóm',
+      message: alone
+          ? 'Bạn là thành viên cuối cùng. Rời nhóm sẽ giải tán nhóm và xóa toàn bộ dữ liệu của nhóm.'
+          : 'Bạn sẽ không còn xem được dữ liệu của nhóm.',
+      confirmText: 'Rời nhóm',
+    );
+    if (!confirmed || !context.mounted) return;
+
+    await runAction(context, () async {
+      await vm.leave();
+      return true;
+    }, success: 'Đã rời nhóm');
+  }
+
+  Future<void> _transferLeader(
+    BuildContext context,
+    GroupViewModel vm,
+    Member member,
+  ) async {
+    final confirmed = await confirmDialog(
+      context: context,
+      icon: LucideIcons.crown,
+      title: 'Chuyển quyền trưởng nhóm',
+      message:
+          '${member.name} sẽ trở thành trưởng nhóm, bạn trở thành thành viên.',
+      confirmText: 'Chuyển',
+      danger: false,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    await runAction(context, () async {
+      await vm.transfer(member);
+      return true;
+    }, success: 'Đã chuyển quyền trưởng nhóm');
+  }
+
+  Future<void> _removeMember(
+    BuildContext context,
+    GroupViewModel vm,
+    Member member,
+  ) async {
+    final confirmed = await confirmDialog(
+      context: context,
+      icon: LucideIcons.trash2,
+      title: 'Xóa thành viên',
+      message:
+          'Xóa ${member.name} khỏi nhóm? Các danh sách giao cho người này sẽ chuyển về "chưa giao".',
+    );
+    if (!confirmed || !context.mounted) return;
+
+    final ok = await runAction(context, () async {
+      await vm.remove(member);
+      return true;
+    }, success: 'Đã xóa ${member.name} khỏi nhóm');
+    if (ok == true) {
+      vm.load();
+    }
   }
 
   Widget _buildCreateOrJoinGroupSection(
@@ -246,20 +270,20 @@ class _GroupView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColor.gray50,
+              color: AppThemeColors.surface.resolve(context),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.gray400.withValues(alpha: 0.2),
+                  color: AppThemeColors.shadow.resolve(context),
                   blurRadius: 4,
-                  offset: Offset(0, 4),
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Icon(
               LucideIcons.usersCollaboration,
               size: 32,
-              color: AppColor.gray400,
+              color: AppThemeColors.muted.resolve(context),
             ),
           ),
           const SizedBox(height: 16),
@@ -272,37 +296,41 @@ class _GroupView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Tạo nhóm mới hoặc tham gia nhóm bằng mã để chia sẻ danh sách mua sắm, tủ lạnh, công thức và kế hoạch bữa ăn',
             style: TextStyle(
-              color: AppColor.gray600,
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
             textAlign: TextAlign.center,
           ),
-
           const SizedBox(height: 16),
           PrimaryButton(
             saving: vm.saving,
-            onPressed: () async {
-              final result = await showBaseModalBottomSheet<int>(
-                context: context,
-                title: 'Tạo nhóm mới',
-                icon: LucideIcons.userStar,
-                subtitle: 'Người tạo nhóm trở thành trưởng nhóm.',
-                child: GroupModal(),
-              );
-
-              if (result != null && context.mounted) {
-                vm.load();
-              }
-            },
+            onPressed: () => _createGroup(context, vm),
             label: 'Tạo nhóm mới',
           ),
           const SizedBox(height: 8),
           OutlineButton(
-            onPressed: () {},
+            onPressed: () async {
+              final submitData =
+                  await showBaseModalBottomSheet<JoinGroupSubmitData>(
+                    context: context,
+                    title: 'Tham gia nhóm',
+                    icon: LucideIcons.logIn,
+                    subtitle:
+                        'Nhập mã nhóm do trưởng nhóm chia sẻ. Bạn sẽ là thành viên của nhóm.',
+                    isScrollable: false,
+                    child: const JoinGroupModal(),
+                  );
+              if (submitData == null || !context.mounted) return;
+
+              await runAction(context, () async {
+                await vm.join(submitData);
+                return true;
+              }, success: 'Đã tham gia nhóm');
+            },
             backgroundColor: AppColor.amber50,
             labelColor: AppColor.amber500,
             label: 'Tham gia nhóm bằng mã',
@@ -312,168 +340,135 @@ class _GroupView extends StatelessWidget {
     );
   }
 
-  Widget _buildGroupCard(BuildContext context) {
-    final Group group = MockData.getCurrentGroup();
-    final Member leader = group.members.firstWhere((m) => m.role == 'admin');
-    final User currentUser = MockData.getCurrentUser();
+  Widget _buildGroupCard(BuildContext context, GroupViewModel vm, Group group) {
+    final shownMembers = group.members.take(5).toList();
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColor.primary,
+        gradient: AppThemeColors.amberGradient.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
-            blurRadius: 4,
-            offset: Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            child: Text(
-              group.name,
-              style: const TextStyle(
-                color: AppColor.white,
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              borderRadius: BorderRadius.all(Radius.circular(16)),
-              color: AppColor.white,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        SizedBox(
-                          height: 36,
-                          width: group.members.length > 5
-                              ? 5 * 24.0 + 12
-                              : (group.members.isEmpty
-                                    ? 0
-                                    : (group.members.length - 1) * 24.0 + 36),
-                          child: Stack(
-                            children: List.generate(
-                              group.members.length > 5
-                                  ? 5
-                                  : group.members.length,
-                              (index) {
-                                return Positioned(
-                                  left: index * 24.0,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: CircleAvatar(
-                                      radius: 16,
-                                      backgroundColor: AppColor.gray200,
-                                      child: Text(
-                                        group.members.isNotEmpty
-                                            ? group.members[0].name[0]
-                                            : '',
-                                        style: const TextStyle(
-                                          color: AppColor.gray500,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-
-                        if (group.members.length > 5) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            '+${group.members.length - 5} thành viên',
-                            style: const TextStyle(
-                              color: AppColor.gray600,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      ],
+                    Text(
+                      group.name,
+                      style: TextStyle(
+                        color: AppThemeColors.secondary.resolve(context),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     Text(
-                      '${group.members.length.toString()} thành viên',
-                      style: const TextStyle(
-                        color: AppColor.gray600,
-                        fontSize: 16,
+                      'Ngày tạo: ${FormatUtils.formatDate(group.createdAt)}',
+                      style: TextStyle(
+                        color: AppThemeColors.muted.resolve(context),
+                        fontSize: 12,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
                 ),
-                const Divider(
-                  height: 17,
-                  color: AppColor.gray200,
-                  thickness: 1,
+                Row(
+                  children: [
+                    SizedBox(
+                      height: 36,
+                      width: shownMembers.isEmpty
+                          ? 0
+                          : (shownMembers.length - 1) * 24.0 + 36,
+                      child: Stack(
+                        children: [
+                          for (var i = 0; i < shownMembers.length; i++)
+                            Positioned(
+                              left: i * 24.0,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppThemeColors.slateBorder.resolve(
+                                      context,
+                                    ),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: CircleAvatar(
+                                  radius: 16,
+                                  backgroundColor: AppThemeColors.slateCard
+                                      .resolve(context),
+                                  child: Text(
+                                    shownMembers[i].name.isNotEmpty
+                                        ? shownMembers[i].name[0]
+                                        : '',
+                                    style: TextStyle(
+                                      color: AppThemeColors.muted.resolve(
+                                        context,
+                                      ),
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (group.members.length > 5) ...[
+                      const SizedBox(width: 16),
+                      Text(
+                        '+${group.members.length - 5}',
+                        style: TextStyle(
+                          color: AppThemeColors.muted.resolve(context),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                InfoRow(label: 'Trưởng nhóm', value: leader.name),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppThemeColors.surface.resolve(context),
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+            ),
+            child: Column(
+              children: [
+                InfoRow(
+                  label: 'Trưởng nhóm',
+                  value: group.leader?.name ?? 'Chưa có',
+                ),
                 const SizedBox(height: 8),
-                InfoRow(label: 'Mã nhóm', value: '1A2B3C4D'),
-                const SizedBox(height: 8),
-                InfoRow(label: 'Ngày tạo', value: '11/11/2026'),
-                const SizedBox(height: 8),
-                if (currentUser.groupRole == 'admin') ...[
-                  OutlineButton(
-                    onPressed: () {
-                      showBaseModalBottomSheet(
-                        context: context,
-                        title: 'Mời thành viên mới',
-                        icon: LucideIcons.userPlus,
-                        subtitle: 'Nhập tên người dùng của người bạn muốn mời.',
-                        child: InviteMemberModal(
-                          currentMemberIds: group.members
-                              .map((m) => m.id)
-                              .toList(),
-                        ),
-                      );
-                    },
-                    label: 'Thêm thành viên',
-                  ),
-                  const SizedBox(height: 8),
-                  OutlineButton(
-                    onPressed: () async {
-                      // 1. Lưu mã nhóm vào bộ nhớ tạm
-                      await Clipboard.setData(ClipboardData(text: '1A2B3C4D'));
-
-                      // 2. Kiểm tra context còn tồn tại trước khi hiện thông báo
-                      if (!context.mounted) return;
-
-                      // 3. Hiển thị thông báo xác nhận cho người dùng[cite: 5]
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Đã sao chép mã nhóm: 1A2B3C4D'),
-                          duration: const Duration(seconds: 3),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
-                    backgroundColor: AppColor.amber50,
-                    label: 'Sao chép mã nhóm',
-                    labelColor: AppColor.amber500,
-                  ),
-                ],
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Mã nhóm',
+                      style: TextStyle(
+                        color: AppThemeColors.muted.resolve(context),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    CustomTextButton(
+                      icon: LucideIcons.copy,
+                      iconColor: AppThemeColors.muted.resolve(context),
+                      label: group.groupCode,
+                      onPressed: () => _copyCode(context, group),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -482,21 +477,20 @@ class _GroupView extends StatelessWidget {
     );
   }
 
-  Widget _buildMemberSection(BuildContext context, GroupViewModel vm) {
-    // final group = vm.group;
-    final group = MockData.getCurrentGroup();
+  Widget _buildMemberSection(
+    BuildContext context,
+    GroupViewModel vm,
+    Group group,
+  ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          SectionTitle(
             'Danh sách thành viên',
-            style: TextStyle(
-              color: AppColor.gray800,
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-            ),
+            onPress: () => _addMember(context, vm, group),
+            subtitle: 'Thêm thành viên',
           ),
           const SizedBox(height: 8),
           if (group.members.isEmpty)
@@ -507,139 +501,154 @@ class _GroupView extends StatelessWidget {
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
               itemCount: group.members.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final member = group.members[index];
-                return _buildMemberItemCard(member);
-              },
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
+              itemBuilder: (context, index) =>
+                  _buildMemberItemCard(context, vm, group.members[index]),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildMemberItemCard(Member member) {
+  Widget _buildMemberItemCard(
+    BuildContext context,
+    GroupViewModel vm,
+    Member member,
+  ) {
+    final isMe = member.id == vm.myId;
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        color: AppThemeColors.card.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColor.gray200,
+            radius: 24,
+            backgroundColor: AppThemeColors.slateCard.resolve(context),
             child: Text(
               member.name.isNotEmpty ? member.name[0] : '',
-              style: const TextStyle(
-                color: AppColor.gray500,
-                fontSize: 16,
+              style: TextStyle(
+                color: AppThemeColors.muted.resolve(context),
+                fontSize: 24,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 16),
           Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  member.name,
-                  style: const TextStyle(
-                    color: AppColor.gray600,
+                  isMe ? '${member.name} (bạn)' : member.name,
+                  style: TextStyle(
+                    color: AppThemeColors.text.resolve(context),
                     fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '@${member.username}',
+                  style: TextStyle(
+                    color: AppThemeColors.muted.resolve(context),
+                    fontSize: 12,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
-                if (member.isLeader)
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColor.amber100,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      LucideIcons.crown,
-                      color: AppColor.secondary,
-                      size: 16,
-                    ),
-                  ),
               ],
             ),
           ),
+          if (member.isLeader)
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppThemeColors.amberCard.resolve(context),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                LucideIcons.crown,
+                size: 20,
+                color: AppThemeColors.secondary.resolve(context),
+              ),
+            ),
+          if (vm.isLeader && !isMe) ...[
+            const SizedBox(width: 8),
+            IconButton(
+              onPressed: () async {
+                final confirmed = await confirmDialog(
+                  context: context,
+                  icon: LucideIcons.userShield,
+                  title: 'Chuyển quyền trưởng nhóm',
+                  message:
+                      '${member.name} sẽ trở thành trưởng nhóm, bạn trở thành thành viên.',
+                  confirmText: 'Chuyển',
+                  danger: false,
+                );
+                if (!confirmed || !context.mounted) return;
+
+                final ok = await runAction(context, () async {
+                  await vm.transfer(member);
+                  return true;
+                }, success: 'Đã chuyển quyền trưởng nhóm');
+                if (ok == true) {
+                  vm.load();
+                }
+              },
+              icon: const Icon(
+                LucideIcons.userShield,
+                size: 20,
+                color: AppColor.green500,
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              onPressed: () async {
+                final confirmed = await confirmDialog(
+                  context: context,
+                  icon: LucideIcons.trash2,
+                  title: 'Xóa thành viên',
+                  message:
+                      'Xóa ${member.name} khỏi nhóm? Các danh sách giao cho người này sẽ chuyển về "chưa giao".',
+                );
+                if (!confirmed || !context.mounted) return;
+
+                final ok = await runAction(context, () async {
+                  await vm.remove(member);
+                  return true;
+                }, success: 'Đã xóa ${member.name} khỏi nhóm');
+                if (ok == true) {
+                  vm.load();
+                }
+              },
+              icon: const Icon(
+                LucideIcons.trash2,
+                size: 20,
+                color: AppColor.red500,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _memberTile(BuildContext context, GroupViewModel vm, Member m) {
-    final isMe = m.id == vm.myId;
-    return Card(
-      child: ListTile(
-        leading: NetImage(m.imageUrl, circle: true, icon: Icons.person),
-        title: Text(isMe ? '${m.name} (bạn)' : m.name),
-        subtitle: Text(
-          m.username != null ? '@${m.username}' : 'Chưa đặt username',
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (m.isLeader)
-              const BadgeWidget(
-                label: 'Trưởng nhóm',
-                badgeColor: AppColor.primary,
-                labelColor: AppColor.white,
-              ),
-            if (vm.isLeader && !isMe)
-              PopupMenuButton<String>(
-                onSelected: (v) async {
-                  if (v == 'leader') {
-                    if (await confirmDialog(
-                          context: context,
-                          icon: LucideIcons.crown,
-                          title: 'Chuyển quyền trưởng nhóm',
-                          message:
-                              '${m.name} sẽ trở thành trưởng nhóm, bạn trở thành thành viên.',
-                          confirmText: 'Chuyển',
-                          danger: false,
-                        ) &&
-                        context.mounted) {
-                      await runAction(
-                        context,
-                        () => vm.transfer(m),
-                        success: 'Đã chuyển quyền trưởng nhóm',
-                      );
-                    }
-                  } else if (v == 'remove') {
-                    if (await confirmDialog(
-                          context: context,
-                          icon: LucideIcons.trash2,
-                          title: 'Xóa thành viên',
-                          message:
-                              'Xóa ${m.name} khỏi nhóm? Các danh sách giao cho người này sẽ chuyển về "chưa giao".',
-                        ) &&
-                        context.mounted) {
-                      await runAction(
-                        context,
-                        () => vm.remove(m),
-                        success: 'Đã xóa ${m.name} khỏi nhóm',
-                      );
-                    }
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: 'leader',
-                    child: Text('Chuyển quyền trưởng nhóm'),
-                  ),
-                  PopupMenuItem(value: 'remove', child: Text('Xóa khỏi nhóm')),
-                ],
-              ),
-          ],
-        ),
+  Widget _buildLeaveButton(
+    BuildContext context,
+    GroupViewModel vm,
+    Group group,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: PrimaryButton(
+        saving: false,
+        onPressed: () => _leaveGroup(context, vm, group),
+        buttonColor: AppThemeColors.danger.resolve(context),
+        label: 'Rời nhóm',
       ),
     );
   }

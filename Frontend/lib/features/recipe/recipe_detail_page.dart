@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../auth/session_service.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/buttons/primary_button.dart';
@@ -39,28 +39,33 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
   Widget build(BuildContext context) {
     final vm = context.watch<RecipeDetailViewModel>();
     final session = context.watch<SessionService>();
-    // final r = vm.recipe;
-    final recipe = MockData.recipes.firstWhere((r) => r.id == vm.recipe.id, orElse: () => vm.recipe);
+    final recipe = vm.recipe;
     // Người tạo hoặc trưởng nhóm được sửa/xóa (backend kiểm tra lại)
     final canEdit = recipe.createdById == session.user?.id || session.isLeader;
     return Scaffold(
-      backgroundColor: AppColor.emerald50,
+      backgroundColor: AppThemeColors.background.resolve(context),
 
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              _buildHeader(context, vm, recipe),
-              const SizedBox(height: 16),
-              _buildRecipeInfo(vm, recipe, canEdit),
-              const SizedBox(height: 16),
-              _buildIngredientsSection(vm, recipe.ingredients),
-              const SizedBox(height: 16),
-              _buildStepsSection(vm, recipe.steps),
-            ],
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(context, vm, recipe),
+            const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildRecipeInfo(vm, recipe, canEdit),
+                    const SizedBox(height: 16),
+                    _buildIngredientsSection(vm, recipe.ingredients),
+                    const SizedBox(height: 16),
+                    _buildStepsSection(vm, recipe.steps),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -82,10 +87,10 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
               Navigator.pop(context);
             },
           ),
-          const Text(
+          Text(
             'Chi tiết công thức',
             style: TextStyle(
-              color: AppColor.gray800,
+              color: AppThemeColors.text.resolve(context),
               fontSize: 24,
               fontWeight: FontWeight.w600,
             ),
@@ -124,7 +129,7 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
+            color: AppThemeColors.shadow.resolve(context),
             blurRadius: 4,
             offset: const Offset(0, 4),
           ),
@@ -135,16 +140,12 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColor.amber100, AppColor.amber50],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: AppThemeColors.amberGradient.resolve(context),
               borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
               ),
             ),
             child: Column(
@@ -160,8 +161,8 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                 ),
                 Text(
                   recipe?.description ?? 'Mô tả công thức chưa có',
-                  style: const TextStyle(
-                    color: AppColor.gray600,
+                  style: TextStyle(
+                    color: AppThemeColors.muted.resolve(context),
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                   ),
@@ -170,12 +171,12 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
             ),
           ),
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColor.white,
+              color: AppThemeColors.surface.resolve(context),
               borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(16),
-                bottomRight: Radius.circular(16),
+                bottomLeft: Radius.circular(18),
+                bottomRight: Radius.circular(18),
               ),
             ),
             child: Column(
@@ -190,10 +191,10 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                 const SizedBox(height: 8),
                 InfoRow(label: 'Khẩu phần', value: '${recipe?.servings ?? 0} người'),
                 if (canEdit) ...[
-                  const Divider(
+                  Divider(
                     height: 17,
                     thickness: 1,
-                    color: AppColor.gray200,
+                    color: AppThemeColors.divider.resolve(context),
                   ),
                   PrimaryButton(
                     saving: vm.saving,
@@ -244,14 +245,14 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
             onRetry: vm.load,
             emptyText: 'Không có nguyên liệu nào.',
             child: Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
                 color: AppColor.white,
-                border: Border.all(color: AppColor.gray200),
-                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+                borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.gray400.withValues(alpha: 0.2),
+                    color: AppThemeColors.shadow.resolve(context),
                     blurRadius: 4,
                     offset: const Offset(0, 4),
                   ),
@@ -261,22 +262,21 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 padding: EdgeInsets.zero,
-                separatorBuilder: (context, index) => const Divider(
+                separatorBuilder: (context, index) => Divider(
                   height: 17,
                   thickness: 1,
-                  color: AppColor.gray200,
+                  color: AppThemeColors.divider.resolve(context),
                 ),
                 itemCount: ingredients.length,
                 itemBuilder: (context, index) {
                   final ingredient = ingredients[index];
-                  final food = MockData.getFoodById(ingredient.foodId);
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        food.name,
-                        style: const TextStyle(
-                          color: AppColor.gray800,
+                        ingredient.foodName ?? '',
+                        style: TextStyle(
+                          color: AppThemeColors.text.resolve(context),
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -284,9 +284,9 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                       Text(
                         FormatUtils.formatQuantityUnit(
                           ingredient.quantity,
-                          food.unit.name,
+                          ingredient.unit ?? '',
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColor.emerald500,
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
@@ -302,6 +302,7 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
       ),
     );
   }
+  
 
   Widget _buildStepsSection(RecipeDetailViewModel vm, List<RecipeStep> steps) {
     return Container(
@@ -344,14 +345,14 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
 
   Widget _buildRecipeStepCard(RecipeStep step) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
+            color: AppThemeColors.shadow.resolve(context),
             blurRadius: 4,
             offset: const Offset(0, 4),
           ),
@@ -380,11 +381,11 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 16),
               Text(
                 step.title,
-                style: const TextStyle(
-                  color: AppColor.gray800,
+                style: TextStyle(
+                  color: AppThemeColors.text.resolve(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -394,8 +395,8 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
           const SizedBox(height: 8),
           Text(
             step.description,
-            style: const TextStyle(
-              color: AppColor.gray600,
+            style: TextStyle(
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 12,
               fontWeight: FontWeight.w400,
             ),

@@ -41,6 +41,7 @@ class RecipeIngredient {
     foodName: j['foodName']?.toString(),
     unit: j['unit']?.toString(),
     quantity: toDouble(j['quantity']),
+    isMainIngredient: j['isMainIngredient'] == true,
   );
 }
 
@@ -89,6 +90,8 @@ class Recipe {
       id: toInt(j['id']),
       name: j['name']?.toString() ?? '',
       description: j['description']?.toString() ?? '',
+      cookingTimeMinutes: j['cookingTimeMinutes'] == null ? null : toInt(j['cookingTimeMinutes']),
+      servings: j['servings'] == null ? null : toInt(j['servings']),
       createdById: toInt(j['createdById']),
       createdByName: j['createdByName']?.toString() ?? '',
       ingredients: asList(
@@ -116,7 +119,7 @@ class RecipeSuggestion {
   final List<MealIngredient> ingredients;
 
   List<MealIngredient> get missing =>
-      ingredients.where((i) => !i.enough).toList();
+      ingredients.where((ingredient) => !ingredient.enough).toList();
 
   factory RecipeSuggestion.fromJson(Json j) => RecipeSuggestion(
     recipe: Recipe.fromJson(asJson(j['recipe'])),

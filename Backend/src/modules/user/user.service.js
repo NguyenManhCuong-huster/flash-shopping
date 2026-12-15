@@ -11,7 +11,7 @@ import { toUserDto } from './user.mapper.js';
 
 async function profile(userId) {
   const { rows } = await query(
-    `SELECT u.*, gm.group_id, gm.role AS group_role, g.name AS group_name
+    `SELECT u.*, gm.group_id, gm.role AS group_role, g.name AS group_name, g.is_personal AS is_personal
        FROM users u
        LEFT JOIN group_members gm ON gm.user_id = u.id
        LEFT JOIN groups g ON g.id = gm.group_id
@@ -22,7 +22,7 @@ async function profile(userId) {
   if (!u) throw new AppError('00007');
   return {
     ...toUserDto(u),
-    group: u.group_id ? { id: u.group_id, name: u.group_name, role: u.group_role } : null,
+    group: u.group_id ? { id: u.group_id, name: u.group_name, role: u.group_role, isPersonal: u.is_personal } : null,
   };
 }
 
@@ -106,14 +106,14 @@ export async function deleteMe(ctx) {
     ensure(me.rows[0], '00007');
     const m = await db.query('SELECT group_id, role FROM group_members WHERE user_id = $1 FOR UPDATE', [ctx.userId]);
     const membership = m.rows[0];
-    if (membership?.role === 'admin') {
+    if (membership?.role === 'leader') {
       const next = await db.query(
         `SELECT user_id FROM group_members WHERE group_id = $1 AND user_id <> $2 ORDER BY joined_at LIMIT 1`,
         [membership.group_id, ctx.userId],
       );
       if (next.rows[0]) {
         await db.query(`UPDATE group_members SET role = 'member' WHERE user_id = $1`, [ctx.userId]);
-        await db.query(`UPDATE group_members SET role = 'admin' WHERE user_id = $1`, [next.rows[0].user_id]);
+        await db.query(`UPDATE group_members SET role = 'leader' WHERE user_id = $1`, [next.rows[0].user_id]);
       } else {
         await db.query('DELETE FROM groups WHERE id = $1', [membership.group_id]);
       }

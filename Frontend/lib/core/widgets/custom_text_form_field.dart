@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
+import 'app_input_decoration.dart';
 
 class CustomTextFormField extends StatelessWidget {
   final IconData? labelIcon;
@@ -64,126 +65,45 @@ class CustomTextFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Hiển thị label nếu có
-        if (labelText != null && labelText!.isNotEmpty) ...[
-          Row(
-            children: [
-              if (labelIcon != null) ...[
-                Icon(labelIcon, color: AppColor.gray600, size: 16),
-                const SizedBox(width: 4),
-              ],
-              Text(
-                labelText!,
-                style: const TextStyle(
-                  color: AppColor.gray600,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              if (required == true) ...[
-                const SizedBox(width: 4),
-                const Text(
-                  '*',
-                  style: TextStyle(
-                    color: AppColor.red500,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ],
+    return TextFormField(
+      controller: controller,
+      readOnly: readOnly,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      onTap: onTap,
+      onChanged: onChanged,
+      onFieldSubmitted: onFieldSubmitted != null
+          ? (_) => onFieldSubmitted!()
+          : null,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      focusNode: focusNode,
+      obscureText: obscureText,
+      validator: validator,
+      autovalidateMode: autovalidateMode,
+      decoration: AppInputDecoration.build(
+        context,
+        labelText: labelText,
+        hintText: hintText,
+        prefixIcon: prefixIcon,
+        prefixText: prefixText,
+        suffixIcon: suffixIcon,
+        suffixIconOnTap: suffixIconOnTap,
+        suffixText: suffixText,
+        hasError: hasError,
+        errorText: errorText,
+        counterText: counterText,
+        maxLines: maxLines,
+        maxLength: maxLength,
+      ),
+      textAlign: textAlign ?? TextAlign.start,
+      style:
+          style ??
+          TextStyle(
+            color: AppThemeColors.text.resolve(context),
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
           ),
-          const SizedBox(height: 8),
-        ],
-        // TextFormField với các thuộc tính được truyền vào
-        TextFormField(
-          controller: controller,
-          readOnly: readOnly,
-          keyboardType: keyboardType,
-          inputFormatters: inputFormatters,
-          onTap: onTap,
-          onChanged: onChanged,
-          onFieldSubmitted: onFieldSubmitted != null
-              ? (_) => onFieldSubmitted!()
-              : null,
-          maxLines: maxLines,
-          maxLength: maxLength,
-          focusNode: focusNode,
-          obscureText: obscureText,
-          validator: validator,
-          autovalidateMode: autovalidateMode,
-          decoration: InputDecoration(
-            contentPadding: const EdgeInsets.all(8),
-            hintText: hintText,
-            hintStyle: const TextStyle(
-              color: AppColor.gray400,
-              fontSize: 16,
-              fontWeight: FontWeight.w400,
-            ),
-            counterText: counterText,
-            prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, color: AppColor.gray600, size: 16)
-                : null,
-            prefixText: prefixText,
-            suffixIcon: suffixIcon != null
-                ? (suffixIconOnTap != null
-                      ? IconButton(
-                          icon: Icon(
-                            suffixIcon,
-                            color: AppColor.gray600,
-                            size: 16,
-                          ),
-                          onPressed: suffixIconOnTap,
-                        )
-                      : Icon(suffixIcon, color: AppColor.gray600, size: 16))
-                : null,
-              suffixText: suffixText,
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(
-                color: hasError == true ? AppColor.red500 : AppColor.gray200,
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColor.primary),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColor.red500),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColor.red500),
-            ),
-            filled: true,
-            fillColor: AppColor.gray50,
-          ),
-          textAlign: textAlign ?? TextAlign.start,
-          style:
-              style ??
-              const TextStyle(
-                color: AppColor.gray800,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-        ),
-        if (hasError == true) ...[
-          const SizedBox(height: 4),
-          Text(
-            errorText ?? 'Invalid input',
-            style: const TextStyle(
-              color: AppColor.red500,
-              fontSize: 16,
-              fontWeight: FontWeight.w400,
-            ),
-            softWrap: true,
-          ),
-        ],
-      ],
     );
   }
 }

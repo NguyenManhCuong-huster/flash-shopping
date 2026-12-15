@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'ai.dart';
+import 'ai_repository.dart';
 import '../../core/model_common.dart';
 import '../notifications/misc.dart';
 import '../user/user.dart';
@@ -30,6 +31,8 @@ class AiService {
 
   Future<List<AiConversation>> conversations() => _repo.conversations();
   Future<AiConversationDetail> conversation(int id) => _repo.conversation(id);
+  Future<AiConversation> createConversation(String title) => _repo.createConversation(title.trim());
+  Future<AiConversation> updateConversation(int id, {String? title}) => _repo.updateConversation(id, title: title?.trim());
   Future<void> deleteConversation(int id) => _repo.deleteConversation(id);
 
   Future<AiChatResult> send({int? conversationId, required String message, File? image}) async {

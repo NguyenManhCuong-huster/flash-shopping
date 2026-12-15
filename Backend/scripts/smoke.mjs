@@ -149,8 +149,8 @@ async function main() {
   expect('B tạo danh sách (không phải trưởng nhóm)', await call('POST', '/shopping', { token: B.token, body: { name: 'Đi chợ' } }), '00104');
   expect('Giao cho người nhóm khác', await call('POST', '/shopping', { token: A.token, body: { name: 'Đi chợ', date: today, assignToUsername: C.username } }), '00104');
   expect('Tên danh sách sai', await call('POST', '/shopping', { token: A.token, body: { name: '' } }), '00239');
-  const sl = expect('A tạo danh sách giao cho B', await call('POST', '/shopping', { token: A.token, body: { name: 'Đi chợ sáng', assignToUsername: B.username } }), '00249');
-  const sessionId = sl.data.sessionId;
+  const ss = expect('A tạo danh sách giao cho B', await call('POST', '/shopping', { token: A.token, body: { name: 'Đi chợ sáng', assignToUsername: B.username } }), '00249');
+  const sessionId = ss.data.sessionId;
   const tk = expect(
     'Thêm mục: 1 hợp lệ, 1 không tồn tại, 1 trùng',
     await call('POST', '/shopping/item', {
@@ -215,11 +215,11 @@ async function main() {
   const tomorrow = new Date(Date.now() + 86400_000).toISOString().slice(0, 10);
   expect('B lập kế hoạch (không phải trưởng nhóm)', await call('POST', '/meal', { token: B.token, body: { foodName: 'Thịt bò', timestamp: tomorrow, name: 'tối' } }), '00104');
   expect('Bữa không hợp lệ', await call('POST', '/meal', { token: A.token, body: { foodName: 'Thịt bò', timestamp: tomorrow, name: 'khuya' } }), '00316');
-  const mp = expect('A lập bữa tối ngày mai theo công thức', await call('POST', '/meal', { token: A.token, body: { recipeId, timestamp: tomorrow, name: 'tối' } }), '00322', (d) => d.plan.date === tomorrow);
+  const mp = expect('A lập bữa tối ngày mai theo công thức', await call('POST', '/meal', { token: A.token, body: { recipeId, timestamp: tomorrow, name: 'tối' } }), '00322', (d) => d.meal_plan.date === tomorrow);
   expect('B xem lịch ngày mai', await call('GET', `/meal?date=${tomorrow}`, { token: B.token }), '00348', (d) => d.plans.length === 1);
-  expect('Kiểm tra nguyên liệu', await call('GET', `/meal/ingredients?planId=${mp.data.plan.id}`, { token: B.token }), '00535', (d) => d.missing.length === 2);
+  expect('Kiểm tra nguyên liệu', await call('GET', `/meal/ingredients?planId=${mp.data.meal_plan.id}`, { token: B.token }), '00535', (d) => d.missing.length === 2);
   const itemsBefore = (await call('GET', `/shopping/${sessionId}`, { token: A.token })).data.session.items.length;
-  expect('Thêm nguyên liệu thiếu vào danh sách', await call('POST', '/meal/missing-to-shopping', { token: A.token, body: { planId: mp.data.plan.id, sessionId } }), '00536', (d) => d.session.items.length === itemsBefore + 1);
+  expect('Thêm nguyên liệu thiếu vào danh sách', await call('POST', '/meal/missing-to-shopping', { token: A.token, body: { planId: mp.data.meal_plan.id, sessionId } }), '00536', (d) => d.session.items.length === itemsBefore + 1);
 
   section('UC10 Thống kê');
   expect('Báo cáo', await call('GET', '/stats', { token: B.token }), '00107', (d) => d.totals.purchase === 2 && d.totals.consume === 1 && d.totals.discard === 1);

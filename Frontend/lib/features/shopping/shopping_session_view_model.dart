@@ -1,5 +1,5 @@
 import 'dart:async';
-import '../group/account_service.dart';
+import '../group/group_service.dart';
 import '../../core/base_view_model.dart';
 import '../../core/utils/validators.dart';
 import '../food/food.dart';
@@ -8,145 +8,166 @@ import './shopping.dart';
 import '../user/user.dart';
 
 class ShoppingSessionViewModel extends BaseViewModel {
-  ShoppingSessionViewModel(this._shopping);
-  final ShoppingService _shopping;
+  ShoppingSessionViewModel(this._shoppingService, this._groupService);
+  final ShoppingService _shoppingService;
+  final GroupService _groupService;
 
   List<ShoppingSession> shoppingSessions = [];
-  bool done = false;
-  bool mine = false;
+  bool? isCompleted;
+  bool isAssignedToMe = false;
+  String query = '';
   int _page = 1;
   bool hasMore = false;
 
   Future<void> load() => runLoad(() async {
     _page = 1;
-    final r = await _shopping.sessions(done: done, assignedToMe: mine);
+    final r = await _shoppingService.sessions(done: isCompleted, assignedToMe: isAssignedToMe, query: query);
     shoppingSessions = r.items;
     hasMore = r.hasMore;
   });
 
+  /// Làm mới danh sách âm thầm (không chớp màn hình loading) khi quay lại từ chi tiết hoặc kéo làm mới.
+  Future<void> refresh() async {
+    try {
+      _page = 1;
+      final r = await _shoppingService.sessions(done: isCompleted, assignedToMe: isAssignedToMe, query: query);
+      shoppingSessions = r.items;
+      hasMore = r.hasMore;
+      notifyListeners();
+    } catch (_) {}
+  }
+
   Future<void> loadMore() async {
     if (!hasMore || loading) return;
-    final r = await _shopping.sessions(
-      done: done,
-      assignedToMe: mine,
+    final r = await _shoppingService.sessions(
+      done: isCompleted,
+      assignedToMe: isAssignedToMe,
       page: ++_page,
+      query: query,
     );
     shoppingSessions = [...shoppingSessions, ...r.items];
     hasMore = r.hasMore;
     notifyListeners();
   }
 
-  void setDone(bool value) {
-    done = value;
+  void setCompleted(bool? value) {
+    isCompleted = value;
+    notifyListeners();
     load();
   }
 
-  void toggleMine() {
-    mine = !mine;
+  void toggle() {
+    isAssignedToMe = !isAssignedToMe;
+    notifyListeners();
     load();
   }
-}
 
-class ShoppingSessionFormViewModel extends BaseViewModel {
-  ShoppingSessionFormViewModel(this._shopping, this._account);
-  final ShoppingService _shopping;
-  final AccountService _account;
+  Future<List<Member>> groupMembers() async => (await _groupService.group()).members;
 
-  List<Member> members = [];
-
-  Future<void> load() => runLoad(() async => members = (await _account.group()).members);
-
-  Future<ShoppingSession> submitForm({
-    ShoppingSession? existing,
-    required String name,
-    String? assignee,
-    String? note,
-  }) => runSave(
-    () => existing == null
-        ? _shopping.createSession(
-            name: name,
-            assignToUsername: assignee,
-            note: note,
-          )
-        : _shopping.updateSession(
-            existing,
-            name: name,
-            assignToUsername: assignee,
-            note: note,
-          ),
-  );
+  Future<ShoppingSession> createSession(ShoppingSessionSubmitData data) =>
+      runSave(() async {
+        final created = await _shoppingService.createSession(
+          name: data.name,
+          assignToUsername: data.assignToUsername,
+          note: data.note,
+        );
+        if (isCompleted != true) {
+          shoppingSessions = [created, ...shoppingSessions];
+          notifyListeners();
+        }
+        return created;
+      });
 }
 
 class ShoppingSessionDetailViewModel extends BaseViewModel {
   ShoppingSessionDetailViewModel(
-    this._shopping,
+    this._shoppingService,
+    this._groupService,
     this.shoppingSessionId);
-  final ShoppingService _shopping;
+  final ShoppingService _shoppingService;
+  final GroupService _groupService;
   final int shoppingSessionId;
 
   ShoppingSession? _session;
   ShoppingSession? get shoppingSession => _session;
 
-  Future<void> load() => runLoad(() async => _session = await _shopping.getSession(shoppingSessionId));
+  Future<void> load() => runLoad(() async => _session = await _shoppingService.getSession(shoppingSessionId));
 
-  Future<ItemBatchResult> addItem({
-    required int sessionId,
-    required int? foodId,
-    required String foodName,
-    required int? categoryId,
-    required int? unitId,
-    required double quantity,
-    String? note,
-  }) => runSave(() async {
-    final r = await _shopping.addItem(
-      sessionId: shoppingSessionId,
-      foodId: foodId,
-      foodName: foodName,
-      categoryId: categoryId,
-      unitId: unitId,
-      quantity: quantity,
-      note: note,
+  Future<List<Member>> groupMembers() async => (await _groupService.group()).members;
+
+  Future<void> updateSession(ShoppingSessionSubmitData data) => runSave(() async {
+    _session = await _shoppingService.updateSession(
+      _session!,
+      name: data.name,
+      assignToUsername: data.assignToUsername,
+      note: data.note,
     );
-    if (r.session != null) _session = r.session;
-    return r;
   });
 
-    Future<void> updateItem({
-    required int shoppingItemId,
-    double? quantity,
-    String? note,
-  }) => runSave(
-    () => _shopping.updateItem(shoppingItemId, quantity: quantity, note: note),
-  );
+  Future<ShoppingSession> duplicateSession(ShoppingSessionSubmitData data) =>
+      runSave(
+        () => _shoppingService.duplicateSession(
+          _session!,
+          name: data.name,
+          assignToUsername: data.assignToUsername,
+          note: data.note,
+        ),
+      );
+
+  Future<void> addItem(ShoppingItemSubmitData data) => runSave(() async {
+    await _shoppingService.addItem(
+      sessionId: shoppingSessionId,
+      foodId: data.foodId,
+      foodName: data.foodName,
+      categoryId: data.categoryId,
+      unitId: data.unitId,
+      quantity: data.quantity,
+      note: data.note,
+    );
+    _session = await _shoppingService.getSession(shoppingSessionId);
+  });
+
+  Future<void> updateItem(int itemId, UpdateShoppingItemSubmitData data) =>
+      runSave(() async {
+        await _shoppingService.updateItem(
+          shoppingSessionId,
+          itemId,
+          quantity: data.quantity,
+          note: data.note,
+        );
+        _session = await _shoppingService.getSession(shoppingSessionId);
+      });
 
   Future<void> deleteItem(int itemId) => runSave(() async {
-    await _shopping.deleteItem(itemId);
-    _session = await _shopping.getSession(shoppingSessionId);
+    await _shoppingService.deleteItem(shoppingSessionId, itemId);
+    _session = await _shoppingService.getSession(shoppingSessionId);
   });
 
-  Future<void> purchaseItem(ShoppingItem item, double purchasedQuantity) =>
+  Future<void> purchaseItem(ShoppingItem item, ConfirmPurchasePendingItemSubmitData data) =>
+      
       runSave(() async {
-        _session = await _shopping.purchase(_session!, [
-          PurchaseItem(itemId: item.id, purchasedQuantity: purchasedQuantity),
+        _session = await _shoppingService.purchase(_session!, [
+          PurchaseItem(
+            itemId: item.id,
+            purchasedQuantity: data.quantity,
+          ),
         ], newIdempotencyKey());
       });
 
   Future<void> addItemToFridge(
-    ShoppingItem item, {
-    required DateTime useWithin,
-    required StorageLocation location,
-    String? note,
-  }) => runSave(() async {
-    _session = await _shopping.addPurchasedToFridge(_session!, [
-      {
-        'itemId': item.id,
-        'useWithin': useWithin.toIso8601String(),
-        'location': location.code,
-        'note': note,
-      },
-    ], newIdempotencyKey());
+    ShoppingItem item,
+    AddPurchasedItemSubmitData data,
+  ) => runSave(() async {
+    _session = await _shoppingService.addPurchasedToFridge(
+      _session!,
+      itemId: item.id,
+      useWithin: isoDate(data.useWithin),
+      location: data.location.code,
+      note: data.note,
+      idempotencyKey: newIdempotencyKey(),
+    );
   });
 
   Future<void> deleteSession() =>
-      runSave(() => _shopping.deleteSession(_session!));
+      runSave(() => _shoppingService.deleteSession(_session!));
 }

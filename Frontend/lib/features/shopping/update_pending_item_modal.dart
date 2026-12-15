@@ -1,51 +1,21 @@
-import 'package:di_cho_tien_loi/features/shopping/shopping_session_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
-import 'shopping_service.dart';
 import 'shopping.dart';
-import '../../core/api_client.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/custom_text_form_field.dart';
-import '../../core/widgets/widgets_common.dart';
 
-class UpdatePendingItemModal extends StatelessWidget {
-  const UpdatePendingItemModal({
-    super.key,
-    required this.shoppingItem,
-    required this.shoppingSessionId,
-  });
+/// Form sửa mặt hàng chưa mua: chỉ thu thập dữ liệu và trả về [UpdateShoppingItemSubmitData].
+class UpdatePendingItemModal extends StatefulWidget {
+  const UpdatePendingItemModal({super.key, required this.shoppingItem});
   final ShoppingItem shoppingItem;
-  final int shoppingSessionId;
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => ShoppingSessionDetailViewModel(
-      c.read<ShoppingService>(),
-      shoppingSessionId,
-    ),
-    child: UpdatePendingItemForm(
-      shoppingItem: shoppingItem,
-      shoppingSessionId: shoppingSessionId,
-    ),
-  );
+  State<UpdatePendingItemModal> createState() => _UpdatePendingItemModalState();
 }
 
-class UpdatePendingItemForm extends StatefulWidget {
-  const UpdatePendingItemForm({
-    super.key,
-    required this.shoppingItem,
-    required this.shoppingSessionId,
-  });
-  final ShoppingItem shoppingItem;
-  final int shoppingSessionId;
-
-  @override
-  State<UpdatePendingItemForm> createState() => _UpdatePendingItemFormState();
-}
-
-class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
+class _UpdatePendingItemModalState extends State<UpdatePendingItemModal> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _quantityController = TextEditingController(
     text: widget.shoppingItem.quantity.toString(),
@@ -53,39 +23,17 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
   late final TextEditingController _noteController = TextEditingController(
     text: widget.shoppingItem.note ?? '',
   );
-  bool saving = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _quantityController.text = widget.shoppingItem.quantity.toString();
-    _noteController.text = widget.shoppingItem.note ?? '';
-  }
-
-  Future<void> _submit() async {
+  void _submit() {
     if (!_form.currentState!.validate()) return;
-    final vm = context.read<ShoppingSessionDetailViewModel>();
-    try {
-      await vm.updateItem(
-        shoppingItemId: widget.shoppingItem.id,
+    final note = _noteController.text.trim();
+    Navigator.pop(
+      context,
+      UpdateShoppingItemSubmitData(
         quantity: double.tryParse(_quantityController.text),
-        note: _noteController.text.isNotEmpty ? _noteController.text : null,
-      );
-      if (!mounted) return;
-      showMessage(context, 'Cập nhật mặt hàng thành công.');
-      Navigator.pop(context);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      if (e.code == '00005') {
-        Navigator.pop(context);
-      } else {}
-      showMessage(
-        context,
-        e.message,
-        error: true,
-        retry: e.network ? _submit : null,
-      );
-    }
+        note: note.isNotEmpty ? note : null,
+      ),
+    );
   }
 
   @override
@@ -97,7 +45,6 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<ShoppingSessionDetailViewModel>();
     return Form(
       key: _form,
       child: Column(
@@ -110,10 +57,10 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Thực phẩm',
                     style: TextStyle(
-                      color: AppColor.gray600,
+                      color: AppThemeColors.muted.resolve(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w400,
                     ),
@@ -121,8 +68,8 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
                   const SizedBox(height: 4),
                   Text(
                     widget.shoppingItem.food.name,
-                    style: const TextStyle(
-                      color: AppColor.primary,
+                    style: TextStyle(
+                      color: AppThemeColors.primary.resolve(context),
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                     ),
@@ -132,10 +79,10 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
+                  Text(
                     'Định lượng ban đầu',
                     style: TextStyle(
-                      color: AppColor.gray600,
+                      color: AppThemeColors.muted.resolve(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w400,
                     ),
@@ -153,33 +100,15 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
               ),
             ],
           ),
-          const Divider(height: 33, thickness: 1, color: AppColor.gray200),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: CustomTextFormField(
-                  labelText: 'Định lượng mới (Tùy chọn)',
-                  hintText: 'Nhập định lượng mới',
-                  controller: _quantityController,
-                  keyboardType: TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 80,
-                child: CustomTextFormField(
-                  labelText: 'Đơn vị',
-                  hintText: widget.shoppingItem.food.unit.name,
-                  controller: TextEditingController(
-                    text: widget.shoppingItem.food.unit.name,
-                  ),
-                  readOnly: true,
-                ),
-              ),
+          Divider(height: 33, color: AppThemeColors.divider.resolve(context)),
+          CustomTextFormField(
+            labelText: 'Định lượng mới (Tùy chọn)',
+            hintText: 'Nhập định lượng mới',
+            controller: _quantityController,
+            suffixText: widget.shoppingItem.food.unit.name,
+            keyboardType: TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
             ],
           ),
           const SizedBox(height: 16),
@@ -192,7 +121,7 @@ class _UpdatePendingItemFormState extends State<UpdatePendingItemForm> {
           ),
           const SizedBox(height: 16),
           PrimaryButton(
-            saving: vm.saving,
+            saving: false,
             onPressed: _submit,
             label: 'Lưu thông tin',
           ),

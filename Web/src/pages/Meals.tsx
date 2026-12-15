@@ -17,7 +17,7 @@ export function MealsPage() {
   const [week, setWeek] = useState(monday(today()));
   const [selected, setSelected] = useState(today());
   const [adding, setAdding] = useState(false);
-  const [check, setCheck] = useState<{ plan?: MealPlan; date?: string } | null>(null);
+  const [check, setCheck] = useState<{ meal_plan?: MealPlan; date?: string } | null>(null);
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const { data: plans, loading, error, reload } = useLoad(() => mealApi.plans(isoDate(week), isoDate(addDays(week, 6))), [week.getTime()]);
   if (!s.hasGroup) return <NeedGroup />;
@@ -58,7 +58,7 @@ export function MealsPage() {
                     <div className="title">{p.recipe?.name ?? p.food.name}</div>
                     <div className="sub">{p.recipe ? `Công thức · nguyên liệu chính: ${p.food.name}` : 'Thực phẩm'}</div>
                   </div>
-                  <button className="small ghost" onClick={() => setCheck({ plan: p })}>Nguyên liệu</button>
+                  <button className="small ghost" onClick={() => setCheck({ meal_plan: p })}>Nguyên liệu</button>
                   {p.recipe && <Link className="btn small" to={`/recipes/${p.recipe.id}`} style={{ background: 'transparent', color: 'var(--primary)' }}>Công thức</Link>}
                   {s.isLeader && (
                     <button className="small ghost" onClick={async () => {
@@ -123,19 +123,19 @@ function MealForm({ date, onClose }: { date: Date; onClose: (ok: boolean) => voi
 }
 
 /** UC08 bước 3-4: nguyên liệu cần / có / thiếu; tùy chọn thêm phần thiếu vào danh sách mua (extend). */
-function Ingredients({ plan, date, onClose }: { plan?: MealPlan; date?: string; onClose: () => void }) {
+function Ingredients({ meal_plan, date, onClose }: { meal_plan?: MealPlan; date?: string; onClose: () => void }) {
   const s = useSession();
   const nav = useNavigate();
   const { run, busy } = useAction();
-  const { data, loading, error, reload } = useLoad(() => mealApi.ingredients(plan ? { planId: plan.id } : { date }), [plan?.id, date]);
+  const { data, loading, error, reload } = useLoad(() => mealApi.ingredients(meal_plan ? { planId: meal_plan.id } : { date }), [meal_plan?.id, date]);
   const sessions = useLoad(() => shoppingApi.sessions({ status: 'open' }).then((r) => r.sessions), []);
   const [target, setTarget] = useState('new');
   async function addMissing() {
-    const r = await run(() => mealApi.missingToShopping({ ...(plan ? { planId: plan.id } : { date }), sessionId: target === 'new' ? undefined : Number(target) }), 'Đã thêm nguyên liệu còn thiếu vào danh sách mua');
+    const r = await run(() => mealApi.missingToShopping({ ...(meal_plan ? { planId: meal_plan.id } : { date }), sessionId: target === 'new' ? undefined : Number(target) }), 'Đã thêm nguyên liệu còn thiếu vào danh sách mua');
     if (r?.data.sessionId) nav(`/shopping/${r.data.sessionId}`);
   }
   return (
-    <Modal title={`Nguyên liệu: ${plan ? plan.recipe?.name ?? plan.food.name : `ngày ${fmtDate(date!)}`}`} onClose={onClose} wide>
+    <Modal title={`Nguyên liệu: ${meal_plan ? meal_plan.recipe?.name ?? meal_plan.food.name : `ngày ${fmtDate(date!)}`}`} onClose={onClose} wide>
       <Async loading={loading} error={error} empty={!data?.ingredients.length} onRetry={reload} emptyText="Không có nguyên liệu nào cần kiểm tra.">
         {data && (
           <>

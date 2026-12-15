@@ -98,8 +98,8 @@ export interface FoodRef {
   imageUrl?: string | null;
 }
 
-export type MealName = 'sáng' | 'trưa' | 'tối';
-export const MEALS: MealName[] = ['sáng', 'trưa', 'tối'];
+export type MealName = 'breakfast' | 'lunch' | 'dinner';
+export const MEALS: MealName[] = ['breakfast', 'lunch', 'dinner'];
 
 export interface MealPlan {
   id: number;

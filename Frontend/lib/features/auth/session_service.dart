@@ -10,7 +10,7 @@ enum SessionStatus { unknown, loggedOut, loggedIn }
 /// Trạng thái phiên đăng nhập và vai trò hiện tại (dùng để ẩn/hiện thao tác theo quyền).
 /// Giao diện chỉ ẩn thao tác không phù hợp; backend vẫn kiểm tra quyền cho mọi yêu cầu.
 class SessionService extends ChangeNotifier {
-  SessionService(this._auth, ApiClient api, this._settings) {
+  SessionService(this._authRepo, ApiClient api, this._settings) {
     api.onSessionExpired = () {
       if (_status == SessionStatus.loggedIn) {
         expiredMessage = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
@@ -19,7 +19,7 @@ class SessionService extends ChangeNotifier {
     };
   }
 
-  final AuthRepository _auth;
+  final AuthRepository _authRepo;
   final SettingsStore _settings;
   SessionStatus _status = SessionStatus.unknown;
   User? _user;
@@ -31,18 +31,22 @@ class SessionService extends ChangeNotifier {
 
   SessionStatus get status => _status;
   User? get user => _user;
-  bool get hasGroup => _user?.group != null;
+  /// Có nhóm gia đình thực sự (không phải nhóm cá nhân ngầm). Dùng để hiển thị trang Nhóm gia đình.
+  bool get hasFamilyGroup => _user?.group != null && !(_user?.group?.isPersonal ?? false);
+
+  /// Có bất kỳ nhóm nào (cá nhân hoặc gia đình). Mọi user đã đăng nhập đều có ít nhất một nhóm cá nhân.
+  bool get hasAnyGroup => _user?.group != null;
   bool get isLeader => _user?.group?.isLeader ?? false;
   bool get isSystemAdmin => _user?.isSystemAdmin ?? false;
 
   /// Khôi phục phiên khi mở ứng dụng.
   Future<void> restore() async {
     try {
-      if (!_auth.hasSession) {
+      if (!_authRepo.hasSession) {
         if (_status != SessionStatus.loggedOut) _setLoggedOut();
         return;
       }
-      _user = await _auth.me();
+      _user = await _authRepo.me();
       if (_status != SessionStatus.loggedIn) {
         _status = SessionStatus.loggedIn;
         notifyListeners();
@@ -64,7 +68,7 @@ class SessionService extends ChangeNotifier {
   }
 
   Future<void> login(String username, String password) async {
-    final tokens = await _auth.login(username.trim(), password);
+    final tokens = await _authRepo.login(username.trim(), password);
     _user = tokens.user;
     _status = SessionStatus.loggedIn;
     expiredMessage = null;
@@ -73,7 +77,7 @@ class SessionService extends ChangeNotifier {
 
   /// Tải lại hồ sơ + nhóm + vai trò (sau khi tạo/rời nhóm, đổi trưởng nhóm...).
   Future<void> refreshProfile() async {
-    _user = await _auth.me();
+    _user = await _authRepo.me();
     notifyListeners();
   }
 
@@ -83,7 +87,7 @@ class SessionService extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _auth.logout();
+    await _authRepo.logout();
     _setLoggedOut();
   }
 

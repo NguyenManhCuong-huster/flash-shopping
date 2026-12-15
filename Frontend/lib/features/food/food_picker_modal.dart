@@ -5,10 +5,10 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'food.dart';
 import 'food_view_model.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
-import '../../core/widgets/widgets_common.dart';
 
 class FoodPickerModal extends StatefulWidget {
   const FoodPickerModal({super.key});
@@ -88,21 +88,21 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
             },
             onChanged: (v) => _onSearchChanged(v, vm),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           if (vm.loading || vm.saving)
-            const LinearProgressIndicator(
+            LinearProgressIndicator(
               minHeight: 2,
-              color: AppColor.primary,
+              color: AppThemeColors.primary.resolve(context),
             ),
           if (vm.loadError != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Text(
                 vm.loadError!,
                 style: const TextStyle(color: AppColor.red500, fontSize: 13),
               ),
             ),
-          Expanded(
+          Flexible(
             child: shouldShowCreate
                 ? _buildQuickCreateSection(vm)
                 : _buildFoodsSection(vm, foods, hasExactMatch),
@@ -122,13 +122,21 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(LucideIcons.search, size: 48, color: AppColor.gray400),
-            const SizedBox(height: 12),
+            Icon(
+              LucideIcons.search,
+              size: 48,
+              color: AppThemeColors.muted.resolve(context),
+            ),
+            const SizedBox(height: 16),
             Text(
               vm.pickerQuery.isEmpty
                   ? 'Nhập tên thực phẩm để tìm kiếm'
                   : 'Không tìm thấy thực phẩm nào',
-              style: const TextStyle(color: AppColor.gray500, fontSize: 14),
+              style: TextStyle(
+                color: AppThemeColors.muted.resolve(context),
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ],
         ),
@@ -146,7 +154,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
           return GestureDetector(
             onTap: () => vm.setShowCreateForm(true),
             child: Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
                 color: AppColor.amber50,
                 border: Border.all(color: AppColor.amber500),
@@ -169,8 +177,8 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                         const SizedBox(height: 4),
                         Text(
                           'Thực phẩm "${vm.pickerQuery}" chưa có trong danh mục',
-                          style: const TextStyle(
-                            color: AppColor.gray600,
+                          style: TextStyle(
+                            color: AppThemeColors.muted.resolve(context),
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
                           ),
@@ -178,7 +186,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 16),
                   const Icon(
                     LucideIcons.chevronRight,
                     size: 20,
@@ -199,52 +207,51 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
     return GestureDetector(
       onTap: () => Navigator.pop(context, food),
       child: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: AppColor.gray50,
-          border: Border.all(color: AppColor.gray200),
+          color: AppThemeColors.card.resolve(context),
+          border: Border.all(
+            color: AppThemeColors.slateBorder.resolve(context),
+          ),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: CategoryType.getCategoryTypeFromId(
                   food.category.id,
-                ).badgeColor,
-                borderRadius: BorderRadius.circular(8),
+                ).badgeColor.resolve(context),
+                borderRadius: BorderRadius.circular(4),
               ),
               child: Icon(
                 CategoryType.getCategoryTypeFromId(food.category.id).icon,
                 size: 20,
                 color: CategoryType.getCategoryTypeFromId(
                   food.category.id,
-                ).color,
+                ).color.resolve(context),
               ),
             ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  food.name,
-                  style: const TextStyle(
-                    color: AppColor.gray800,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                food.name,
+                style: TextStyle(
+                  color: AppThemeColors.text.resolve(context),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  'Đơn vị: ${food.unit.name}',
-                  style: const TextStyle(
-                    color: AppColor.gray600,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Text(
+              food.unit.name,
+              style: TextStyle(
+                color: AppThemeColors.muted.resolve(context),
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ],
         ),
@@ -258,11 +265,13 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColor.amber50,
+              color: AppThemeColors.amberCard.resolve(context),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColor.amber200),
+              border: Border.all(
+                color: AppThemeColors.amberBorder.resolve(context),
+              ),
             ),
             child: Row(
               children: [
@@ -271,12 +280,12 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                   size: 20,
                   color: AppColor.amber500,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 16),
                 Expanded(
                   child: RichText(
                     text: TextSpan(
-                      style: const TextStyle(
-                        color: AppColor.gray600,
+                      style: TextStyle(
+                        color: AppThemeColors.muted.resolve(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
@@ -284,7 +293,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                         const TextSpan(text: 'Thực phẩm '),
                         TextSpan(
                           text: '"${vm.pickerQuery}"',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColor.amber600,
                             fontWeight: FontWeight.w600,
                           ),
@@ -301,32 +310,29 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Danh mục thực phẩm',
             style: TextStyle(
-              color: AppColor.gray600,
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 12,
+            runSpacing: 12,
             children: vm.categories.map((category) {
               final selected = vm.selectedCategory?.id == category.id;
               return GestureDetector(
                 onTap: () => vm.selectCategory(category),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
+                  padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: selected ? AppColor.emerald50 : AppColor.gray50,
-                    borderRadius: BorderRadius.circular(8),
+                    color: selected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: selected ? AppColor.emerald500 : AppColor.gray200,
+                      color: selected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
                     ),
                   ),
                   child: Row(
@@ -337,13 +343,15 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                         size: 16,
                         color: CategoryType.getCategoryTypeFromId(
                           category.id,
-                        ).color,
+                        ).color.resolve(context),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 8),
                       Text(
                         category.name,
                         style: TextStyle(
-                          color: selected ? AppColor.primary : AppColor.gray600,
+                          color: selected
+                              ? AppThemeColors.primary.resolve(context)
+                              : AppThemeColors.muted.resolve(context),
                           fontSize: 12,
                           fontWeight: selected
                               ? FontWeight.w600
@@ -357,38 +365,37 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
             }).toList(),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Đơn vị tính',
             style: TextStyle(
-              color: AppColor.gray600,
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 12,
+            runSpacing: 12,
             children: vm.units.map((unit) {
               final selected = vm.selectedUnit?.id == unit.id;
               return GestureDetector(
                 onTap: () => vm.selectUnit(unit),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
+                  padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: selected ? AppColor.emerald50 : AppColor.gray50,
-                    borderRadius: BorderRadius.circular(8),
+                    color: selected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: selected ? AppColor.emerald500 : AppColor.gray200,
+                      color: selected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
                     ),
                   ),
                   child: Text(
                     unit.name,
                     style: TextStyle(
-                      color: selected ? AppColor.primary : AppColor.gray600,
+                      color: selected
+                          ? AppThemeColors.primary.resolve(context)
+                          : AppThemeColors.muted.resolve(context),
                       fontSize: 12,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     ),

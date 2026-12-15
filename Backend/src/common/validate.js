@@ -90,14 +90,14 @@ export function maybeJson(v) {
 }
 
 export const LOCATIONS = ['cool', 'freezer', 'other'];
-export const MEAL_NAMES = ['sáng', 'trưa', 'tối'];
+export const MEAL_NAMES = ['breakfast', 'lunch', 'dinner'];
 
 const MEAL_ALIASES = {
-  sang: 'sáng', 'sáng': 'sáng', breakfast: 'sáng',
-  trua: 'trưa', 'trưa': 'trưa', lunch: 'trưa',
-  toi: 'tối', 'tối': 'tối', dinner: 'tối',
+  breakfast: 'breakfast',
+  lunch: 'lunch',
+  dinner: 'dinner',
 };
-export function mealName(v) {
+export function mealPeriod(v) {
   if (typeof v !== 'string') return null;
   return MEAL_ALIASES[v.normalize('NFC').trim().toLowerCase()] ?? null;
 }

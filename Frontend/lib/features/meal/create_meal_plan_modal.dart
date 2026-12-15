@@ -1,121 +1,105 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import 'meal_service.dart';
 import 'meal_plan.dart';
 import '../recipe/recipe.dart';
-import '../recipe/recipe_service.dart';
-import '../../core/api_client.dart';
+import '../recipe/recipe_form_page.dart';
+import '../recipe/recipe_view_model.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
+import '../../core/utils/app_theme_colors.dart';
+import '../../core/widgets/custom_text_form_field.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/outline_button.dart';
-import '../../core/widgets/empty_state_widget.dart';
 import '../../core/widgets/filter_item.dart';
-import 'meal_plan_view_model.dart';
 
-class CreateMealPlanModal extends StatelessWidget {
+/// Form lên lịch bữa ăn: chỉ thu thập dữ liệu và trả về [MealPlanSubmitData].
+/// Cần [RecipePickerViewModel] do trang gọi form cung cấp (tìm công thức).
+class CreateMealPlanModal extends StatefulWidget {
   const CreateMealPlanModal({super.key, required this.date});
   final DateTime date;
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => CreateMealPlanModalViewModel(c.read<MealService>(), c.read<RecipeService>())..loadRecipes(),
-    child: _MealPlanForm(date: date),
-  );
+  State<CreateMealPlanModal> createState() => _CreateMealPlanModalState();
 }
 
-class _MealPlanForm extends StatefulWidget {
-  const _MealPlanForm({required this.date});
-  final DateTime date;
-  @override
-  State<_MealPlanForm> createState() => _MealPlanFormState();
-}
-
-class _MealPlanFormState extends State<_MealPlanForm> {
-  final _form = GlobalKey<FormState>();
-  late final TextEditingController _nameController = TextEditingController();
-  late final TextEditingController _dateController = TextEditingController(
-    text: FormatUtils.formatDate(widget.date),
-  );
-  DateTime _date = DateTime.now();
+class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
+  final TextEditingController _searchController = TextEditingController();
   MealPeriod _mealPeriod = MealPeriod.breakfast;
-  Recipe _recipe = MockData.recipes.first;
-  bool _saving = false;
+  Recipe? _recipe;
+  RecipeSubmitData? _newRecipe;
+  Timer? _debounce;
 
-  Future<void> _submit() async {
-    setState(() => _saving = true);
-    if (_nameController.text.trim().isEmpty) {
-      return showMessage(context, 'Hãy nhập tên bữa ăn', error: true);
-    }
+  void _onSearchChanged(String query, RecipePickerViewModel vm) {
+    _debounce?.cancel();
+    _debounce = Timer(
+      const Duration(milliseconds: 350),
+      () => vm.searchPicker(query),
+    );
+  }
 
-    final vm = context.read<CreateMealPlanModalViewModel>();
-    try {
-      await vm.createMealPlan(
-        recipe: _recipe,
-        date: _date,
-        period: _mealPeriod,
-      );
-      if (!mounted) return;
-      showMessage(
-        context,
-        'Đã thêm vào kế hoạch. Có thể kiểm tra nguyên liệu từ lịch bữa ăn.',
-      );
-      Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      if (e.code == '00005') {
-        Navigator.pop(context);
-      } else {
-        showMessage(
-          context,
-          e.message,
-          error: true,
-          retry: e.network ? _submit : null,
-        );
-      }
+  Future<void> _navigateToCreateRecipe() async {
+    final submitData = await pushPage<RecipeSubmitData>(
+      context,
+      const RecipeFormPage(),
+    );
+    if (submitData == null || !mounted) return;
+    setState(() {
+      _newRecipe = submitData;
+      _recipe = null;
+    });
+  }
+
+  void _submit() {
+    if (_recipe == null && _newRecipe == null) {
+      return showToastMessage(context, 'Hãy chọn công thức món ăn', error: true);
     }
+    Navigator.pop(
+      context,
+      MealPlanSubmitData(
+        recipeId: _recipe?.id,
+        newRecipe: _recipe == null ? _newRecipe : null,
+        date: widget.date,
+        mealPeriod: _mealPeriod,
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _dateController.dispose();
+    _debounce?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<CreateMealPlanModalViewModel>();
-    return Form(
-      key: _form,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _buildMealPeriodSelector(),
-          const SizedBox(height: 16),
-          _buildRecipeSection(vm),
-          const SizedBox(height: 16),
-          PrimaryButton(
-            saving: vm.saving,
-            onPressed: _submit,
-            label: 'Tạo kế hoạch bữa ăn',
+    final vm = context.watch<RecipePickerViewModel>();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildMealPeriodSelector(),
+        const SizedBox(height: 16),
+        _buildRecipeSelector(vm),
+        const SizedBox(height: 16),
+        PrimaryButton(
+          saving: false,
+          onPressed: _submit,
+          label: 'Tạo kế hoạch bữa ăn',
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Lập lịch bữa ăn không đồng nghĩa với việc mua nguyên liệu. Hãy kiểm tra nguyên liệu trong tủ lạnh và danh sách mua sắm.',
+          style: TextStyle(
+            color: AppThemeColors.muted.resolve(context),
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+            fontStyle: FontStyle.italic,
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Lập lịch bữa ăn không đồng nghĩa với việc mua nguyên liệu. Hãy kiểm tra nguyên liệu trong tủ lạnh và danh sách mua sắm.',
-            style: TextStyle(
-              color: AppColor.gray600,
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
-              fontStyle: FontStyle.italic,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 
@@ -123,10 +107,10 @@ class _MealPlanFormState extends State<_MealPlanForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Chọn bữa ăn',
           style: TextStyle(
-            color: AppColor.gray600,
+            color: AppThemeColors.muted.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
@@ -135,41 +119,24 @@ class _MealPlanFormState extends State<_MealPlanForm> {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: AppColor.white,
-            border: Border.all(color: AppColor.gray200),
-            borderRadius: BorderRadius.circular(16),
+            color: AppThemeColors.surface.resolve(context),
+            border: Border.all(
+              color: AppThemeColors.slateBorder.resolve(context),
+            ),
+            borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
             children: [
-              Expanded(
-                child: FilterItem(
-                  label: MealPeriod.breakfast.label,
-                  isSelected: _mealPeriod == MealPeriod.breakfast,
-                  onSelected: () {
-                    setState(() => _mealPeriod = MealPeriod.breakfast);
-                  },
+              for (final period in MealPeriod.values) ...[
+                if (period != MealPeriod.values.first) const SizedBox(width: 4),
+                Expanded(
+                  child: FilterItem(
+                    label: period.label,
+                    isSelected: _mealPeriod == period,
+                    onSelected: () => setState(() => _mealPeriod = period),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: FilterItem(
-                  label: MealPeriod.lunch.label,
-                  isSelected: _mealPeriod == MealPeriod.lunch,
-                  onSelected: () {
-                    setState(() => _mealPeriod = MealPeriod.lunch);
-                  },
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: FilterItem(
-                  label: MealPeriod.dinner.label,
-                  isSelected: _mealPeriod == MealPeriod.dinner,
-                  onSelected: () {
-                    setState(() => _mealPeriod = MealPeriod.dinner);
-                  },
-                ),
-              ),
+              ],
             ],
           ),
         ),
@@ -177,103 +144,268 @@ class _MealPlanFormState extends State<_MealPlanForm> {
     );
   }
 
-  Widget _buildRecipeSection(CreateMealPlanModalViewModel vm) {
-    // final List<Recipe> recipes = vm.recipes;
-    final List<Recipe> recipes = MockData.recipes;
+  Widget _buildRecipeSelector(RecipePickerViewModel vm) {
+    final recipes = vm.pickerRecipes;
+    final bool hasExactMatch = recipes.any(
+      (r) => r.name.toLowerCase() == vm.pickerQuery.toLowerCase(),
+    );
+    final bool shouldShowCreate =
+        recipes.isEmpty && !vm.loading && vm.pickerQuery.isNotEmpty;
+    final bool showAddOption = vm.pickerQuery.isNotEmpty && !hasExactMatch;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Chọn món ăn',
+        Text(
+          'Chọn công thức món ăn',
           style: TextStyle(
-            color: AppColor.gray600,
+            color: AppThemeColors.muted.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
         ),
         const SizedBox(height: 8),
+        if (_newRecipe != null) ...[
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppThemeColors.primary
+                  .resolve(context)
+                  .withValues(alpha: 0.06),
+              border: Border.all(
+                color: AppThemeColors.primary.resolve(context),
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Công thức mới: ${_newRecipe!.name}',
+                    style: TextStyle(
+                      color: AppThemeColors.text.resolve(context),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Icon(
+                  LucideIcons.circleCheck,
+                  size: 20,
+                  color: AppThemeColors.primary.resolve(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        CustomTextFormField(
+          controller: _searchController,
+          prefixIcon: LucideIcons.search,
+          hintText: 'Tìm theo tên công thức...',
+          suffixIcon: vm.pickerQuery.isNotEmpty ? LucideIcons.x : null,
+          suffixIconOnTap: () {
+            _searchController.clear();
+            _debounce?.cancel();
+            vm.searchPicker('');
+          },
+          onChanged: (v) => _onSearchChanged(v, vm),
+        ),
+        const SizedBox(height: 16),
         if (vm.loading)
-          const Center(child: CircularProgressIndicator())
-        else if (vm.loadError != null)
+          LinearProgressIndicator(
+            minHeight: 2,
+            color: AppThemeColors.primary.resolve(context),
+          ),
+        if (vm.loadError != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              vm.loadError!,
+              style: const TextStyle(color: AppColor.red500, fontSize: 13),
+            ),
+          ),
+        if (shouldShowCreate)
           Column(
             children: [
-              Text(
-                'Không tải được công thức. ${vm.loadError}',
-                style: const TextStyle(color: AppColor.red500),
+              Icon(
+                LucideIcons.search,
+                size: 40,
+                color: AppThemeColors.muted.resolve(context),
               ),
               const SizedBox(height: 8),
-              OutlineButton(onPressed: vm.loadRecipes, label: 'Thử lại'),
+              Text(
+                'Không tìm thấy công thức "${vm.pickerQuery}"',
+                style: TextStyle(
+                  color: AppThemeColors.muted.resolve(context),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlineButton(
+                onPressed: _navigateToCreateRecipe,
+                backgroundColor: AppThemeColors.amberCard.resolve(context),
+                borderColor: AppThemeColors.amberBorder.resolve(context),
+                label: 'Tạo công thức mới',
+                labelColor: AppThemeColors.secondary.resolve(context),
+              ),
             ],
           )
-        else if (recipes.isEmpty)
-          const EmptyStateWidget(
-            message: 'Chưa có công thức nào. Hãy tạo công thức trước.',
+        else if (recipes.isEmpty && !vm.loading)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+              child: Column(
+                children: [
+                  Icon(
+                    LucideIcons.search,
+                    size: 40,
+                    color: AppThemeColors.muted.resolve(context),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    vm.pickerQuery.isEmpty
+                        ? 'Nhập tên công thức để tìm kiếm'
+                        : 'Không tìm thấy công thức nào',
+                    style: TextStyle(
+                      color: AppThemeColors.muted.resolve(context),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           )
         else
-          // Expanded(
-          //   child: 
-            ListView.separated(
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 260),
+            child: ListView.separated(
+              shrinkWrap: true,
               padding: EdgeInsets.zero,
-              separatorBuilder: (context, index) => const SizedBox(height: 8),
-              itemCount: recipes.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
+              itemCount: recipes.length + (showAddOption ? 1 : 0),
               itemBuilder: (context, index) {
-                final recipe = recipes[index];
-                return _buildRecipeCard(recipe);
+                if (showAddOption && index == recipes.length) {
+                  return _buildCreateRecipeOption(vm);
+                }
+                return _buildRecipeItemCard(recipes[index]);
               },
             ),
-          // ),
+          ),
       ],
     );
   }
 
-  Widget _buildRecipeCard(Recipe recipe) {
-    final isSelected = _recipe == recipe;
+  Widget _buildCreateRecipeOption(RecipePickerViewModel vm) {
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _recipe = recipe;
-        });
-      },
+      onTap: _navigateToCreateRecipe,
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColor.white,
-          border: isSelected
-              ? Border.all(color: AppColor.primary)
-              : Border.all(color: AppColor.gray200),
+          color: AppThemeColors.amberCard.resolve(context),
+          border: Border.all(
+            color: AppThemeColors.amberBorder.resolve(context),
+          ),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  recipe.name,
-                  style: const TextStyle(
-                    color: AppColor.gray800,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Tạo công thức mới',
+                    style: TextStyle(
+                      color: AppColor.amber600,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  recipe.description,
-                  style: const TextStyle(
-                    color: AppColor.gray600,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    fontStyle: FontStyle.italic,
+                  const SizedBox(height: 4),
+                  Text(
+                    'Công thức "${vm.pickerQuery}" chưa có trong danh mục',
+                    style: TextStyle(
+                      color: AppThemeColors.muted.resolve(context),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 20,
+              color: AppColor.amber500,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecipeItemCard(Recipe recipe) {
+    final isSelected = _recipe?.id == recipe.id;
+    return GestureDetector(
+      onTap: () => setState(() {
+        _recipe = recipe;
+        _newRecipe = null;
+      }),
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppThemeColors.emeraldCard.resolve(context)
+              : AppThemeColors.slateCard.resolve(context),
+          border: Border.all(
+            color: isSelected
+                ? AppThemeColors.emeraldBorder.resolve(context)
+                : AppThemeColors.slateBorder.resolve(context),
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    recipe.name,
+                    style: TextStyle(
+                      color: AppThemeColors.text.resolve(context),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    recipe.description.isNotEmpty
+                        ? recipe.description
+                        : 'Không có mô tả',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppThemeColors.muted.resolve(context),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(width: 8),
             Icon(
               isSelected ? LucideIcons.circleCheck : LucideIcons.circle,
-              color: isSelected ? AppColor.primary : AppColor.gray400,
               size: 20,
+              color: isSelected
+                  ? AppThemeColors.primary.resolve(context)
+                  : AppThemeColors.muted.resolve(context),
             ),
           ],
         ),

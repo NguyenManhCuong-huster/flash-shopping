@@ -15,7 +15,7 @@ class IngredientsViewModel extends BaseViewModel {
     this.day,
   });
   final FoodService _foodService;
-  final MealService _mealService;
+  final MealPlanService _mealService;
   final ShoppingService _shopping;
   final MealPlan? mealPlan;
   final DateTime? day;

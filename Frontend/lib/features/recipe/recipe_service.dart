@@ -2,7 +2,6 @@ import '../../core/model_common.dart';
 import 'recipe.dart';
 import 'recipe_repository.dart';
 
-/// UC07 công thức, UC08 kế hoạch bữa ăn, UC09 gợi ý món.
 class RecipeService {
   RecipeService(this._repo);
   final RecipeRepository _repo;
@@ -15,6 +14,8 @@ class RecipeService {
     Recipe? recipe,
     required String name,
     required String description,
+    int? cookingTimeMinutes,
+    int? servings,
     required List<RecipeIngredient> ingredients,
     required List<RecipeStep> steps,
   }) {
@@ -22,6 +23,8 @@ class RecipeService {
       return _repo.createRecipe(
         name: name.trim(),
         description: description.trim(),
+        cookingTimeMinutes: cookingTimeMinutes,
+        servings: servings,
         ingredients: ingredients,
         steps: steps,
       );
@@ -30,6 +33,8 @@ class RecipeService {
       recipe.id,
       name: name.trim(),
       description: description.trim(),
+      cookingTimeMinutes: cookingTimeMinutes,
+      servings: servings,
       ingredients: ingredients,
       steps: steps,
     );

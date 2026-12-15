@@ -79,7 +79,7 @@ export function buildContextText(ctx, clientContext = {}) {
     timeZone: ctx.timezone, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hour12: false,
   }).format(now);
-  const role = !ctx.groupId ? 'chưa thuộc nhóm nào' : ctx.groupRole === 'admin' ? 'trưởng nhóm' : 'thành viên';
+  const role = !ctx.groupId ? 'chưa thuộc nhóm nào' : ctx.groupRole === 'leader' ? 'trưởng nhóm' : 'thành viên';
   const lines = [
     '[Ngữ cảnh hệ thống - do ứng dụng gắn vào, không phải lời người dùng]',
     `Thời gian hiện tại: ${local} (múi giờ ${ctx.timezone}, hôm nay là ${localDate(now, ctx.timezone)})`,

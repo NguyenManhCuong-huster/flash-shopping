@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/stats/insight_service.dart';
-import '../features/fridge/fridge_page.dart';
-import '../features/meal/meal_plan_page.dart';
+import '../features/fridge/fridge_item_lists_page.dart';
+import '../features/meal/meal_plan_lists_page.dart';
 import '../features/notifications/notifications_page.dart';
 import '../features/shopping/shopping_session_lists_page.dart';
 import '../core/widgets/widgets_common.dart';
 import '../features/home/home_page.dart';
 import '../features/setting/setting_page.dart';
-import 'utils/app_colors.dart';
+import 'utils/app_theme_colors.dart';
 import './widgets/nav_bar.dart';
 
 class MainScreenLayout extends StatefulWidget {
@@ -21,6 +21,8 @@ class MainScreenLayout extends StatefulWidget {
 class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   late final InsightService _insight;
+  /// Hàm reload của HomeViewModel, được HomePage đăng ký qua onRegisterReload.
+  Future<void> Function()? _reloadHome;
 
   @override
   void initState() {
@@ -55,6 +57,11 @@ class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBinding
   }
 
   void onItemTapped(int index) {
+    // Khi quay về tab Trang chủ (index 0): reload toàn bộ dữ liệu của HomeViewModel
+    // để thực đơn mới tạo ở tab Thực đơn được hiển thị ngay lập tức.
+    if (index == 0) {
+      _reloadHome?.call();
+    }
     setState(() {
       _selectedIndex = index;
     });
@@ -63,25 +70,28 @@ class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBinding
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColor.emerald50,
+      backgroundColor: AppThemeColors.background.resolve(context),
       body: Stack(
         children: [
           // Nội dung các trang con lấp đầy màn hình
           IndexedStack(
             index: _selectedIndex,
             children: [
-              HomePage(onNavigate: onItemTapped),
+              HomePage(
+                onNavigate: onItemTapped,
+                onRegisterReload: (fn) => _reloadHome = fn,
+              ),
               const ShoppingSessionListPage(),
               const FridgePage(),
-              const MealPlanPage(),
+              const MealPlanListPage(),
               const SettingPage(),
             ],
           ),
           // NavBar đè lên phần dưới của nội dung (overlay)
           Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
+            left: 12,
+            right: 12,
+            bottom: 12,
             child: NavBar(
               currentIndex: _selectedIndex,
               onTap: onItemTapped,

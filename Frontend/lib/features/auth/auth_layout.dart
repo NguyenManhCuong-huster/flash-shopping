@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 class AuthScaffoldLayout extends StatelessWidget {
   final Widget child;
   final IconData? icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
 
   const AuthScaffoldLayout({
     super.key,
     required this.child,
     this.icon,
     this.title = '',
-    this.subtitle = '',
+    this.subtitle,
   });
 
   @override
@@ -36,13 +37,13 @@ class AuthScaffoldLayout extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColor.white,
+                      color: AppThemeColors.surface.resolve(context),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.gray200.withValues(alpha: 0.5),
-                          blurRadius: 10,
-                          offset: const Offset(0, 5),
+                          color: AppThemeColors.shadow.resolve(context),
+                          blurRadius: 4,
+                          offset: const Offset(0, 4),
                         ),
                       ],
                     ),
@@ -51,16 +52,17 @@ class AuthScaffoldLayout extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (icon  != null) ...[
-                          SizedBox(
-                            height: 72,
-                            width: 72,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: AppColor.emerald100,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(icon, size: 48, color: AppColor.primary),
+                        if (icon != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppThemeColors.emeraldCard.resolve(context),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              icon,
+                              size: 32,
+                              color: AppThemeColors.primary.resolve(context),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -68,22 +70,24 @@ class AuthScaffoldLayout extends StatelessWidget {
                         Text(
                           title,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColor.gray800,
+                          style: TextStyle(
+                            color: AppThemeColors.text.resolve(context),
                             fontSize: 32,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          subtitle,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColor.gray400,
-                            fontSize: 16,
-                            fontWeight: FontWeight.normal,
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            subtitle!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppThemeColors.muted.resolve(context),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                            ),
                           ),
-                        ),
+                        ],
                         const SizedBox(height: 16),
                         child,
                       ],

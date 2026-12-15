@@ -25,7 +25,7 @@ async function insertSuggestion(groupId, type, dedupeKey, title, payload, expire
 export async function generateSuggestions({ groupId = null, force = false } = {}) {
   const { rows: groups } = await query(
     `SELECT gm.group_id, u.timezone FROM group_members gm JOIN users u ON u.id = gm.user_id
-      WHERE gm.role = 'admin' AND ($1::bigint IS NULL OR gm.group_id = $1)`,
+      WHERE gm.role = 'leader' AND ($1::bigint IS NULL OR gm.group_id = $1)`,
     [groupId],
   );
   let created = 0;
@@ -50,7 +50,7 @@ export async function generateSuggestions({ groupId = null, force = false } = {}
     }
 
     // 2) shopping_from_plan: bữa ngày mai thiếu nguyên liệu -> tạo danh sách + thêm nhiệm vụ
-    const sysCtx = { groupId: g.group_id, groupRole: 'admin', timezone: g.timezone };
+    const sysCtx = { groupId: g.group_id, groupRole: 'leader', timezone: g.timezone };
     const check = await Meal.checkIngredients(sysCtx, { date: tomorrow });
     const missing = check.data.missing;
     if (missing.length) {

@@ -1,15 +1,17 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../auth/session_service.dart';
+import '../group/group_service.dart';
 import './shopping_service.dart';
 import './shopping.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
-import '../../core/widgets/buttons/outline_button.dart';
+import '../../core/widgets/buttons/custom_switch.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/badge_widget.dart';
 import '../../core/widgets/filter_item.dart';
@@ -24,7 +26,10 @@ class ShoppingSessionListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => ShoppingSessionViewModel(c.read<ShoppingService>())..load(),
+    create: (c) => ShoppingSessionViewModel(
+      c.read<ShoppingService>(),
+      c.read<GroupService>(),
+    )..load(),
     child: const _ShoppingSessionView(),
   );
 }
@@ -36,164 +41,174 @@ class _ShoppingSessionView extends StatefulWidget {
   State<_ShoppingSessionView> createState() => _ShoppingSessionListViewState();
 }
 
-class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
-  String _query = '';
-  bool? _filterDone;
-  bool _showMine = false;
-  List<ShoppingSession> _filterSessions(
-    List<ShoppingSession> shoppingSessions,
-    int? userId,
-  ) {
-    final lowerCaseQuery = _query.toLowerCase();
-    return shoppingSessions.where((session) {
-      final matchesQuery =
-          lowerCaseQuery.isEmpty ||
-          session.name.toLowerCase().contains(lowerCaseQuery) ||
-          (session.note?.toLowerCase().contains(lowerCaseQuery) ?? false) ||
-          (session.assignedTo?.name.toLowerCase().contains(lowerCaseQuery) ??
-              false);
-      final matchesDone = _filterDone == null || session.done == _filterDone;
-      final matchesMine = _showMine == null || session.assignedTo?.id == userId;
-      return matchesQuery && matchesDone && matchesMine;
-    }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
+    with WidgetsBindingObserver {
+  Timer? _debounceSearch;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<ShoppingSessionViewModel>().refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _debounceSearch?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ShoppingSessionViewModel>();
-    final session = context.watch<SessionService>();
-
-    // final filteredShoppingSessions = _filterSessions(
-    //   MockData.shoppingSessions,
-    //   1,
-    // );
-    final filteredShoppingSessions = _filterSessions(
-      vm.shoppingSessions,
-      session.user?.id,
-    );
+    final isLeader = context.watch<SessionService>().isLeader;
+    final shoppingSessions = vm.shoppingSessions;
     return Scaffold(
       backgroundColor: AppColor.transparent,
       extendBody: true,
-      floatingActionButton: session.isLeader
-          ? GestureDetector(
-              onTap: () async {
-                final id = await showBaseModalBottomSheet<int>(
-                  context: context,
-                  title: 'Tạo phiên mua sắm mới',
-                  icon: LucideIcons.shoppingCart,
-                  subtitle: 'Hãy tạo phiên mua sắm để thêm các món cần mua',
-                  child: const ShoppingSessionModal(),
-                );
-                if (id != null && context.mounted) {
-                  await pushPage(
-                    context,
-                    ShoppingSessionDetailPage(
-                      sessionId: id,
-                      openAddItems: true,
-                    ),
-                  );
-                  vm.load();
-                }
-              },
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 76),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColor.primary,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.gray400.withValues(alpha: 0.2),
-                      blurRadius: 4,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  LucideIcons.filePlusCorner,
-                  color: AppColor.white,
-                  size: 20,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(vm, isLeader),
+            const SizedBox(height: 16),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: vm.refresh,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 80),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSearchField(vm),
+                      const SizedBox(height: 8),
+                      _buildFilterBar(vm),
+                      const SizedBox(height: 8),
+                      _buildToggleSection(vm),
+                      const SizedBox(height: 16),
+                      _buildShoppingSessionsSection(vm, shoppingSessions),
+                    ],
+                  ),
                 ),
               ),
-            )
-          : null,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 92),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              _buildHeader(vm),
-              const SizedBox(height: 16),
-              _buildSearchField(),
-              const SizedBox(height: 8),
-              _buildFilterBar(vm),
-              const SizedBox(height: 16),
-              _buildShoppingSessionSection(vm, filteredShoppingSessions),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(ShoppingSessionViewModel vm) {
+  Widget _buildHeader(ShoppingSessionViewModel vm, bool isLeader) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
+          Text(
             'Quản lý mua sắm',
             style: TextStyle(
-              color: AppColor.primary,
-              fontSize: 24,
+              color: AppThemeColors.title.resolve(context),
+              fontSize: 32,
               fontWeight: FontWeight.w700,
             ),
           ),
-          IconButtonWidget(icon: LucideIcons.refreshCw, onTap: vm.load),
+          if (isLeader)
+            IconButtonWidget(
+              onTap: () async {
+                final members = await runAction(context, vm.groupMembers);
+                if (members == null || !mounted) return;
+                final submitData =
+                    await showBaseModalBottomSheet<ShoppingSessionSubmitData>(
+                      context: context,
+                      title: 'Tạo phiên mua sắm mới',
+                      icon: LucideIcons.shoppingCart,
+                      subtitle: 'Hãy tạo phiên mua sắm để thêm các món cần mua',
+                      isScrollable: false,
+                      child: ShoppingSessionModal(
+                        members: members,
+                        currentUsername: context
+                            .read<SessionService>()
+                            .user
+                            ?.username,
+                      ),
+                    );
+                if (submitData == null || !mounted) return;
+
+                final created = await runAction(
+                  context,
+                  () => vm.createSession(submitData),
+                  success: 'Đã tạo phiên mua sắm. Hãy thêm các món cần mua.',
+                );
+                if (created == null || !mounted) return;
+
+                await pushPage(
+                  context,
+                  ShoppingSessionDetailPage(
+                    sessionId: created.id,
+                    openAddItems: true,
+                  ),
+                );
+                if (mounted) vm.refresh();
+              },
+              icon: LucideIcons.plus,
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildSearchField() {
+  Widget _buildSearchField(ShoppingSessionViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: TextField(
         decoration: InputDecoration(
           contentPadding: const EdgeInsets.all(8),
-          hintText: 'Tìm danh sách mua sắm...',
-          hintStyle: const TextStyle(
-            color: AppColor.gray400,
+          hintText: 'Tìm kiếm phiên mua sắm...',
+          hintStyle: TextStyle(
+            color: AppThemeColors.muted.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             LucideIcons.search,
-            color: AppColor.gray600,
             size: 16,
+            color: AppThemeColors.muted.resolve(context),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColor.gray200),
+            borderRadius: BorderRadius.circular(999),
+            borderSide: BorderSide(
+              color: AppThemeColors.slateBorder.resolve(context),
+            ),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColor.primary),
+            borderRadius: BorderRadius.circular(999),
+            borderSide: BorderSide(
+              color: AppThemeColors.primary.resolve(context),
+            ),
           ),
           filled: true,
-          fillColor: AppColor.white,
+          fillColor: AppThemeColors.surface.resolve(context),
         ),
-        style: const TextStyle(
-          color: AppColor.gray800,
+        style: TextStyle(
+          color: AppThemeColors.text.resolve(context),
           fontSize: 16,
           fontWeight: FontWeight.w500,
         ),
-        onChanged: (query) => setState(() {
-          _query = query;
-        }),
+        onChanged: (value) {
+          _debounceSearch?.cancel();
+          _debounceSearch = Timer(const Duration(milliseconds: 400), () {
+            vm.query = value;
+            vm.load();
+          });
+        },
       ),
     );
   }
@@ -203,45 +218,87 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
-        borderRadius: BorderRadius.circular(16),
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
           Expanded(
             child: FilterItem(
               label: 'Tất cả',
-              isSelected: _filterDone == null,
-              onSelected: () {
-                setState(() => _filterDone = null);
-              },
+              isSelected: vm.isCompleted == null,
+              onSelected: () => vm.setCompleted(null),
             ),
           ),
           const SizedBox(width: 4),
           Expanded(
             child: FilterItem(
               label: 'Chưa mua',
-              isSelected: _filterDone == false,
-              onSelected: () => setState(() => _filterDone = false),
+              isSelected: vm.isCompleted == false,
+              onSelected: () => vm.setCompleted(false),
             ),
           ),
           const SizedBox(width: 4),
           Expanded(
             child: FilterItem(
               label: 'Đã mua',
-              isSelected: _filterDone == true,
-              onSelected: () => setState(() => _filterDone = true),
+              isSelected: vm.isCompleted == true,
+              onSelected: () => vm.setCompleted(true),
             ),
           ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: FilterItem(
-              label: 'Của tôi',
-              isSelected: _showMine,
-              onSelected: () {
-                setState(() => _showMine = !_showMine);
-                vm.toggleMine();
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToggleSection(ShoppingSessionViewModel vm) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: CustomSwitch(
+        title: 'Phiên mua sắm của tôi',
+        value: vm.isAssignedToMe,
+        onChanged: (value) {
+          vm.toggle();
+        },
+      ),
+    );
+  }
+
+  Widget _buildShoppingSessionsSection(
+    ShoppingSessionViewModel vm,
+    List<ShoppingSession> shoppingSessions,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          SectionTitle(
+            'Danh sách phiên mua sắm',
+            subtitle: '${shoppingSessions.length} phiên',
+          ),
+          const SizedBox(height: 8),
+          AsyncSection(
+            loading: vm.loading,
+            error: vm.loadError,
+            isEmpty: shoppingSessions.isEmpty,
+            onRetry: () => vm.load(),
+            emptyText: 'Bạn chưa có phiên mua sắm nào.',
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
+              itemCount: shoppingSessions.length,
+              itemBuilder: (context, index) {
+                final session = shoppingSessions[index];
+                return _buildShoppingSessionCard(session);
               },
             ),
           ),
@@ -250,45 +307,18 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
     );
   }
 
-  Widget _buildShoppingSessionSection(
-    ShoppingSessionViewModel vm,
-    List<ShoppingSession> shoppingSessions,
-  ) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: AsyncSection(
-        loading: vm.loading,
-        error: vm.loadError,
-        isEmpty: shoppingSessions.isEmpty,
-        onRetry: () => vm.load(),
-        emptyText: 'Bạn chưa có phiên mua sắm nào. Hãy tạo phiên mới để thêm các món cần mua.',
-        child: ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          separatorBuilder: (context, index) => const SizedBox(height: 16),
-          itemCount: shoppingSessions.length,
-          itemBuilder: (context, index) {
-            final session = shoppingSessions[index];
-            return _buildShoppingSessionCard(session);
-          },
-        ),
-      ),
-    );
-  }
-
   Widget _buildShoppingSessionCard(ShoppingSession session) {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        color: AppThemeColors.card.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
-            blurRadius: 4,
-            offset: Offset(0, 4),
+            color: AppThemeColors.shadow.resolve(context),
+            blurRadius: 2,
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -304,8 +334,8 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
                 children: [
                   Text(
                     session.name,
-                    style: const TextStyle(
-                      color: AppColor.gray800,
+                    style: TextStyle(
+                      color: AppThemeColors.text.resolve(context),
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       overflow: TextOverflow.ellipsis,
@@ -313,33 +343,64 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Tạo ngày: ${FormatUtils.formatDateTime(session.createdAt)}',
-                    style: const TextStyle(
-                      color: AppColor.gray600,
+                    'Ngày tạo: ${FormatUtils.formatDate(session.createdAt)}',
+                    style: TextStyle(
+                      color: AppThemeColors.muted.resolve(context),
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                     ),
                   ),
                 ],
               ),
+              IconButton(
+                onPressed: () async {
+                  await pushPage(
+                    context,
+                    ShoppingSessionDetailPage(sessionId: session.id),
+                  );
+                  if (mounted) {
+                    context.read<ShoppingSessionViewModel>().refresh();
+                  }
+                },
+                icon: Icon(
+                  LucideIcons.ellipsisVertical,
+                  size: 20,
+                  color: AppThemeColors.muted.resolve(context),
+                ),
+              ),
+            ],
+          ),
+          Divider(
+            height: 17,
+            thickness: 1,
+            color: AppThemeColors.divider.resolve(context),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Trạng thái',
+                style: TextStyle(
+                  color: AppThemeColors.muted.resolve(context),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
               BadgeWidget(
                 label: session.done
                     ? ShoppingStatus.bought.label
                     : ShoppingStatus.pending.label,
                 badgeColor: session.done
-                    ? ShoppingStatus.bought.badgeColor
-                    : ShoppingStatus.pending.badgeColor,
+                    ? AppThemeColors.emeraldBadge.resolve(context)
+                    : AppThemeColors.amberBadge.resolve(context),
                 labelColor: session.done
-                    ? ShoppingStatus.bought.labelColor
-                    : ShoppingStatus.pending.labelColor,
+                    ? AppThemeColors.emeraldBadgeLabel.resolve(context)
+                    : AppThemeColors.amberBadgeLabel.resolve(context),
               ),
             ],
           ),
-          const Divider(height: 17, color: AppColor.gray200, thickness: 1),
-          InfoRow(
-            label: 'Người mua',
-            value: session.assignedTo?.name ?? 'Chưa giao',
-          ),
+          const SizedBox(height: 8),
+          InfoRow(label: 'Người mua', value: session.assignedTo.name),
           const SizedBox(height: 8),
           Column(
             children: [
@@ -348,12 +409,12 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
                 value:
                     '${session.purchasedItemsCount}/${session.totalItems} món',
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Container(
                 height: 8,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: AppColor.gray200,
+                  color: AppThemeColors.slateBorder.resolve(context),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: FractionallySizedBox(
@@ -364,7 +425,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
                             .clamp(0.0, 1.0),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: AppColor.primary,
+                      color: AppThemeColors.primary.resolve(context),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -374,10 +435,12 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColor.amber50,
-              border: Border.all(color: AppColor.amber200),
+              color: AppThemeColors.amberCard.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.amberBorder.resolve(context),
+              ),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
@@ -387,25 +450,25 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
                   children: [
                     Icon(
                       LucideIcons.filePenLine,
-                      color: AppColor.gray600,
+                      color: AppThemeColors.muted.resolve(context),
                       size: 16,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       'Ghi chú',
-                      style: const TextStyle(
-                        color: AppColor.gray600,
+                      style: TextStyle(
+                        color: AppThemeColors.muted.resolve(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 Text(
                   session.note ?? 'Không có ghi chú',
-                  style: const TextStyle(
-                    color: AppColor.gray800,
+                  style: TextStyle(
+                    color: AppThemeColors.text.resolve(context),
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     fontStyle: FontStyle.italic,
@@ -413,35 +476,6 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView> {
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              if (MockData.currentUser.groupRole == 'admin') ...[
-                Expanded(
-                  child: OutlineButton(
-                    onPressed: () {},
-                    backgroundColor: AppColor.amber50,
-                    label: 'Tạo phiên mới',
-                    labelColor: AppColor.secondary,
-                    icon: LucideIcons.copyPlus,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: OutlineButton(
-                  onPressed: () async {
-                    await pushPage(
-                      context,
-                      ShoppingSessionDetailPage(sessionId: session.id),
-                    );
-                  },
-                  label: 'Xem chi tiết',
-                  icon: LucideIcons.arrowRight,
-                ),
-              ),
-            ],
           ),
         ],
       ),

@@ -50,11 +50,11 @@
 //         .where((s) => mealPlan != null && s.foodId == mealPlan.recipe.food.id)
 //         .toList();
 //     return Scaffold(
-//       backgroundColor: AppColor.emerald50,
+//       backgroundColor: AppThemeColors.background.resolve(context),
 //       bottomNavigationBar: vm.missing.isNotEmpty && isLeader
 //           ? SafeArea(
 //               child: Padding(
-//                 padding: const EdgeInsets.all(12),
+//                 padding: const EdgeInsets.all(16),
 //                 child: PrimaryButton(
 //                   saving: vm.saving,
 //                   onPressed: () => _addMissing(context, vm),
@@ -84,7 +84,7 @@
 //               //           style: TextStyle(
 //               //             fontWeight: FontWeight.bold,
 //               //             color: vm.missing.isEmpty
-//               //                 ? AppColor.primary
+//               //                 ? AppThemeColors.primary.resolve(context)
 //               //                 : AppColor.warning,
 //               //           ),
 //               //         ),
@@ -94,7 +94,7 @@
 //               //           child: ListTile(
 //               //             leading: Icon(
 //               //               i.enough ? Icons.check_circle : Icons.error_outline,
-//               //               color: i.enough ? AppColor.primary : AppColor.warning,
+//               //               color: i.enough ? AppThemeColors.primary.resolve(context) : AppColor.warning,
 //               //             ),
 //               //             title: Text(i.food.name),
 //               //             subtitle: Text(
@@ -137,7 +137,7 @@
 //           const Text(
 //             'Kiểm tra nguyên liệu',
 //             style: TextStyle(
-//               color: AppColor.gray800,
+//               color: AppThemeColors.text.resolve(context),
 //               fontSize: 24,
 //               fontWeight: FontWeight.w600,
 //             ),
@@ -188,14 +188,14 @@
 
 //   Widget _buildIngredientCard(RecipeIngredientStatus ingredient) {
 //     return Container(
-//       padding: const EdgeInsets.all(8),
+//       padding: const EdgeInsets.all(6),
 //       decoration: BoxDecoration(
 //         color: AppColor.white,
-//         border: Border.all(color: AppColor.gray200),
+//         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
 //         borderRadius: BorderRadius.circular(16),
 //         boxShadow: [
 //           BoxShadow(
-//             color: AppColor.gray400.withValues(alpha: 0.2),
+//             color: AppColor.gray500.withValues(alpha: 0.1),
 //             blurRadius: 4,
 //             offset: const Offset(0, 4),
 //           ),
@@ -208,9 +208,9 @@
 //                 ? LucideIcons.squareCheck
 //                 : LucideIcons.square,
 //             size: 32,
-//             color: ingredient.enough ? AppColor.primary : AppColor.gray400,
+//             color: ingredient.enough ? AppThemeColors.primary.resolve(context) : AppColor.gray400,
 //           ),
-//           const SizedBox(width: 8),
+//           const SizedBox(width: 16),
 //           Expanded(
 //             child: Column(
 //               crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,7 +218,7 @@
 //                 Text(
 //                   ingredient.food.name,
 //                   style: const TextStyle(
-//                     color: AppColor.gray800,
+//                     color: AppThemeColors.text.resolve(context),
 //                     fontSize: 24,
 //                     fontWeight: FontWeight.w600,
 //                   ),
@@ -228,7 +228,7 @@
 //                   'Cần: ${ingredient.requiredQuantity == null ? 'có trong tủ' : FormatUtils.formatQuantityUnit(ingredient.requiredQuantity!, ingredient.food.unit)} · Đang có: ${FormatUtils.formatQuantityUnit(ingredient.available, ingredient.food.unit)}'
 //                   '${ingredient.expiringSoon ? ' · sắp hết hạn' : ''}',
 //                   style: const TextStyle(
-//                     color: AppColor.gray600,
+//                     color: AppThemeColors.muted.resolve(context),
 //                     fontSize: 16,
 //                   ),
 //                 ),
@@ -250,7 +250,7 @@
 //     // ListTile(
 //     //   leading: Icon(
 //     //     ingredient.enough ? Icons.check_circle : Icons.error_outline,
-//     //     color: ingredient.enough ? AppColor.primary : AppColor.warning,
+//     //     color: ingredient.enough ? AppThemeColors.primary.resolve(context) : AppColor.warning,
 //     //   ),
 //     //   title: Text(ingredient.food.name),
 //     //   subtitle: Text(

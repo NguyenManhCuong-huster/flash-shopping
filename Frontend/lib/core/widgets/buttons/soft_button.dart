@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
-import '../../utils/app_colors.dart';
+import '../../utils/app_theme_colors.dart';
 
 class SoftButton extends StatelessWidget {
   const SoftButton({
     super.key,
     required this.onPressed,
+
     this.label = 'Lưu',
+    this.labelColor,
+    this.borderRadius = 16,
   });
 
   final VoidCallback? onPressed;
+  final double borderRadius;
   final String label;
+  final Color? labelColor;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -17,14 +22,14 @@ class SoftButton extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColor.gray50,
-        borderRadius: BorderRadius.circular(8),
+        color: AppThemeColors.surface.resolve(context),
+        borderRadius: BorderRadius.circular(borderRadius),
       ),
       child: Center(
         child: Text(
           label,
-          style: const TextStyle(
-            color: AppColor.primary,
+          style: TextStyle(
+            color: labelColor ?? AppThemeColors.primary.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),

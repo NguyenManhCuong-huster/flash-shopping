@@ -65,6 +65,7 @@ class ApiClient {
   Future<ApiResponse> post(String path, {Object? data, Map<String, String>? headers}) =>
       _request('POST', path, data: () => data, headers: headers);
   Future<ApiResponse> put(String path, {Object? data}) => _request('PUT', path, data: () => data);
+  Future<ApiResponse> patch(String path, {Object? data}) => _request('PATCH', path, data: () => data);
   Future<ApiResponse> delete(String path, {Object? data}) => _request('DELETE', path, data: () => data);
 
   /// Gửi multipart (trường text + một ảnh tùy chọn ở trường `image`).

@@ -7,13 +7,13 @@ import 'meal_plan_view_model.dart';
 import '../recipe/recipe.dart';
 import '../recipe/recipe_form_page.dart';
 import '../recipe/recipe_service.dart';
-import '../food/food.dart';
-import '../group/account_service.dart';
+import '../group/group_service.dart';
+import '../auth/session_service.dart';
 import 'ingredients/add_missing_ingredient_modal.dart';
 import '../shopping/shopping_session_detail_page.dart';
 import '../shopping/shopping_service.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/utils/mock_data.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/badge_widget.dart';
@@ -32,8 +32,8 @@ class MealPlanDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (c) => MealPlanDetailViewModel(
-      c.read<AccountService>(),
-      c.read<MealService>(),
+      c.read<GroupService>(),
+      c.read<MealPlanService>(),
       c.read<RecipeService>(),
       c.read<ShoppingService>(),
       mealPlan,
@@ -55,30 +55,36 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
 
   @override
   Widget build(BuildContext context) {
-    final mealPlan = widget.mealPlan;
     final vm = context.watch<MealPlanDetailViewModel>();
-    // final recipe = vm.recipe;
-    // final ingredients = vm.ingredients;
-    final recipe = MockData.getRecipeByMealPlanId(mealPlan.id);
-    final ingredients = MockData.getMealIngredientByMealId(mealPlan.id);
-    final isLeader = true; // Giả sử người dùng hiện tại là leader
+    final mealPlan = vm.mealPlan;
+    final recipe = vm.recipe;
+    final ingredients = vm.ingredients;
+    final isLeader = context.watch<SessionService>().isLeader;
 
     return Scaffold(
-      backgroundColor: AppColor.emerald50,
+      backgroundColor: AppThemeColors.background.resolve(context),
       body: SafeArea(
         child: Column(
           children: [
+            _buildHeader(context, vm, mealPlan, isLeader),
             const SizedBox(height: 16),
-            _buildHeader(context, vm, mealPlan, true),
-            const SizedBox(height: 16),
-            _buildMealPlanInfo(recipe),
-            const SizedBox(height: 16),
-            _buildTabBar(),
-            const SizedBox(height: 16),
-            if (_selectedSection == 'recipe')
-              _buildRecipeSection(recipe, vm)
-            else
-              _buildIngredientSection(vm, ingredients, isLeader),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _buildMealPlanInfo(recipe),
+                    const SizedBox(height: 16),
+                    _buildTabBar(),
+                    const SizedBox(height: 16),
+                    if (_selectedSection == 'recipe')
+                      _buildRecipeSection(recipe, vm)
+                    else
+                      _buildIngredientSection(vm, ingredients, isLeader),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -102,10 +108,10 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               Navigator.pop(context);
             },
           ),
-          const Text(
+          Text(
             'Chi tiết thực đơn',
             style: TextStyle(
-              color: AppColor.gray800,
+              color: AppThemeColors.text.resolve(context),
               fontSize: 24,
               fontWeight: FontWeight.w600,
             ),
@@ -120,7 +126,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
                       icon: LucideIcons.trash2,
                       title: 'Xóa thực đơn',
                       message:
-                          'Xóa thực đơn "${mealPlan.name}" cho ${mealPlan.mealPeriod.label} ngày ${FormatUtils.formatDate(mealPlan.date)}?',
+                          'Xóa thực đơn "${mealPlan.name}" cho ${mealPlan.mealPeriod.label} ngày ${FormatUtils.formatDate(mealPlan.plannedAt)}?',
                     ) &&
                     context.mounted) {
                   final ok = await runAction(context, () async {
@@ -133,7 +139,8 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
                 }
               },
             ),
-          ],
+          ] else
+            const SizedBox(width: 42),
         ],
       ),
     );
@@ -142,27 +149,18 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
   Widget _buildMealPlanInfo(Recipe? recipe) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
-            blurRadius: 4,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColor.amber100, AppColor.amber50],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+              gradient: AppThemeColors.amberGradient.resolve(context),
+              border: Border.fromBorderSide(
+                BorderSide(
+                  color: AppThemeColors.amberBorder.resolve(context),
+                  width: 1,
+                ),
               ),
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(16),
@@ -174,16 +172,16 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               children: [
                 Text(
                   recipe?.name ?? 'Tên công thức chưa có',
-                  style: const TextStyle(
-                    color: AppColor.amber500,
+                  style: TextStyle(
+                    color: AppThemeColors.secondary.resolve(context),
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   recipe?.description ?? 'Mô tả công thức chưa có',
-                  style: const TextStyle(
-                    color: AppColor.gray600,
+                  style: TextStyle(
+                    color: AppThemeColors.muted.resolve(context),
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                   ),
@@ -194,7 +192,10 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColor.white,
+              color: AppThemeColors.surface.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.slateBorder.resolve(context),
+              ),
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(16),
                 bottomRight: Radius.circular(16),
@@ -208,9 +209,15 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
                   value: recipe?.createdByName ?? 'Chưa có thông tin',
                 ),
                 const SizedBox(height: 8),
-                InfoRow(label: 'Thời gian nấu', value: '45 phút'),
+                InfoRow(
+                  label: 'Thời gian nấu',
+                  value: '${recipe?.cookingTimeMinutes ?? 0} phút',
+                ),
                 const SizedBox(height: 8),
-                InfoRow(label: 'Khẩu phần', value: '4 người'),
+                InfoRow(
+                  label: 'Khẩu phần',
+                  value: '${recipe?.servings ?? 0} người',
+                ),
               ],
             ),
           ),
@@ -224,9 +231,8 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
-        borderRadius: BorderRadius.circular(16),
+        color: AppThemeColors.surface.resolve(context),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
@@ -237,7 +243,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               onSelected: () => setState(() => _selectedSection = 'ingredient'),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
           Expanded(
             child: TabBarWidget(
               label: 'Công thức',
@@ -258,7 +264,6 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionTitle('Nguyên liệu', subtitle: '${ingredients.length} món'),
           const SizedBox(height: 8),
@@ -267,7 +272,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
             error: vm.loadError,
             isEmpty: ingredients.isEmpty,
             onRetry: vm.load,
-            emptyText: 'Không có nguyên liệu nào cần kiểm tra.',
+            emptyText: 'Chưa có nguyên liệu nào.',
             child: ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -276,12 +281,11 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               itemCount: ingredients.length,
               itemBuilder: (context, index) {
                 final ingredient = ingredients[index];
-                final food = MockData.getFoodById(ingredient.foodId);
-                return _buildIngredientCard(ingredient, food);
+                return _buildIngredientCard(ingredient);
               },
             ),
           ),
-          if (ingredients.any((i) => !i.enough)) ...[
+          if (ingredients.any((i) => !i.enough) && isLeader) ...[
             const SizedBox(height: 16),
             PrimaryButton(
               saving: false,
@@ -294,10 +298,10 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
                   icon: LucideIcons.shoppingCartPlus,
                   subtitle: 'Thêm nguyên liệu còn thiếu vào phiên mua sắm',
                   child: AddMissingIngredientModal(
-                    mealPlan: widget.mealPlan,
+                    mealPlan: vm.mealPlan,
                     incompleteShoppingSessions: shoppingSessions,
                     groupMembers: members,
-                    date: widget.mealPlan.date,
+                    date: vm.mealPlan.plannedAt,
                     isLeader: isLeader,
                   ),
                 );
@@ -316,6 +320,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
                     ShoppingSessionDetailPage(sessionId: session.id),
                   );
                 }
+                if (context.mounted) vm.load();
               },
               label: 'Tạo danh sách mua sắm',
             ),
@@ -325,18 +330,18 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
     );
   }
 
-  Widget _buildIngredientCard(MealIngredient ingredient, Food food) {
+  Widget _buildIngredientCard(MealIngredient ingredient) {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        color: AppThemeColors.card.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
-            blurRadius: 4,
-            offset: const Offset(0, 4),
+            color: AppThemeColors.shadow.resolve(context),
+            blurRadius: 2,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -347,9 +352,9 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                food.name,
-                style: const TextStyle(
-                  color: AppColor.gray800,
+                ingredient.foodName,
+                style: TextStyle(
+                  color: AppThemeColors.text.resolve(context),
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),
@@ -357,28 +362,32 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               BadgeWidget(
                 label: ingredient.enough ? 'Có sẵn' : 'Cần mua',
                 badgeColor: ingredient.enough
-                    ? AppColor.emerald50
-                    : AppColor.amber50,
+                    ? AppThemeColors.emeraldBadge.resolve(context)
+                    : AppThemeColors.amberBadge.resolve(context),
                 labelColor: ingredient.enough
-                    ? AppColor.emerald500
-                    : AppColor.amber500,
+                    ? AppThemeColors.emeraldBadgeLabel.resolve(context)
+                    : AppThemeColors.amberBadgeLabel.resolve(context),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          Divider(
+            height: 17,
+            thickness: 1,
+            color: AppThemeColors.divider.resolve(context),
+          ),
           InfoRow(
             label: 'Định lượng cần',
             value: FormatUtils.formatQuantityUnit(
-              ingredient.requiredQuantity,
-              food.unit.name,
+              ingredient.requiredQuantity!,
+              ingredient.unit,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           InfoRow(
             label: 'Định lượng có',
             value: FormatUtils.formatQuantityUnit(
               ingredient.availableQuantity,
-              food.unit.name,
+              ingredient.unit,
             ),
           ),
         ],
@@ -400,7 +409,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
             error: vm.loadError,
             isEmpty: recipe == null,
             onRetry: vm.load,
-            emptyText: 'Không có công thức nào.',
+            emptyText: 'Chưa có công thức nào.',
             child: AsyncSection(
               loading: vm.loading,
               error: vm.loadError,
@@ -426,12 +435,15 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
             PrimaryButton(
               saving: false,
               onPressed: () async {
-                if (await pushPage<bool>(
-                      context,
-                      RecipeFormPage(recipe: recipe),
-                    ) ==
-                    true) {
-                  vm.load();
+                final submitData = await pushPage<RecipeSubmitData>(
+                  context,
+                  RecipeFormPage(recipe: recipe),
+                );
+                if (submitData != null && context.mounted) {
+                  await runAction(context, () async {
+                    await vm.updateRecipe(submitData);
+                    return true;
+                  }, success: 'Đã cập nhật công thức');
                 }
               },
               label: 'Chỉnh sửa công thức',
@@ -446,14 +458,14 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        color: AppThemeColors.card.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
-            blurRadius: 4,
-            offset: const Offset(0, 4),
+            color: AppThemeColors.shadow.resolve(context),
+            blurRadius: 2,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -466,8 +478,8 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: AppColor.secondary,
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppThemeColors.secondary.resolve(context),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Center(
                   child: Text(
@@ -483,8 +495,8 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               const SizedBox(width: 8),
               Text(
                 step.title,
-                style: const TextStyle(
-                  color: AppColor.gray800,
+                style: TextStyle(
+                  color: AppThemeColors.text.resolve(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -494,8 +506,8 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
           const SizedBox(height: 8),
           Text(
             step.description,
-            style: const TextStyle(
-              color: AppColor.gray600,
+            style: TextStyle(
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 12,
               fontWeight: FontWeight.w400,
             ),

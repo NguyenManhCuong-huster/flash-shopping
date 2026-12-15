@@ -2,7 +2,7 @@ import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import { query } from '../../db/pool.js';
 import { AppError } from '../../common/errors.js';
-import { messageOf } from '../../common/codes.js';
+import { messageOf } from '../../common/codes/index.js';
 import { loadContext } from '../../common/permissions.js';
 import { allTools, getTool } from './tools.js';
 

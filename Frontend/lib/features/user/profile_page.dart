@@ -5,12 +5,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
-import '../group/account_service.dart';
+import 'user_service.dart';
 import '../auth/session_service.dart';
 import '../../core/utils/validators.dart';
 import 'user.dart';
+import 'profile_view_model.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/base_view_model.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/outline_button.dart';
@@ -18,30 +19,6 @@ import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/custom_text_form_field.dart';
 import '../../core/widgets/custom_dropdown_field.dart';
-
-class ProfileViewModel extends BaseViewModel {
-  ProfileViewModel(this._account);
-  final AccountService _account;
-
-  Future<void> save({
-    String? name,
-    String? username,
-    String? language,
-    String? timezone,
-    File? image,
-  }) => runSave(
-    () => _account.updateProfile(
-      name: name,
-      username: username,
-      language: language,
-      timezone: timezone,
-      image: image,
-    ),
-  );
-  Future<String> changePassword(String oldP, String newP) =>
-      runSave(() => _account.changePassword(oldP, newP));
-  Future<void> deleteAccount() => runSave(_account.deleteAccount);
-}
 
 const _timezones = [
   'Asia/Ho_Chi_Minh',
@@ -62,7 +39,7 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => ProfileViewModel(c.read<AccountService>()),
+    create: (c) => ProfileViewModel(c.read<UserService>()),
     child: const _ProfileView(),
   );
 }
@@ -95,7 +72,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final x = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 800,
-      imageQuality: 85,
+      imageQuality: 80,
     );
     if (x != null) setState(() => _image = File(x.path));
   }
@@ -108,24 +85,21 @@ class _ProfileViewState extends State<_ProfileView> {
     final username = _username.text.trim() != (u.username ?? '')
         ? _username.text.trim()
         : null;
-    final language = _selectedLanguage != u.language ? _selectedLanguage : null;
+    final language = _selectedLanguage != u.language.code ? _selectedLanguage : null;
     final timezone = _selectedTimezone != u.timezone ? _selectedTimezone : null;
-    if (name == null &&
-        username == null &&
-        language == null &&
-        timezone == null &&
-        _image == null) {
-      return showMessage(context, 'Không có thay đổi nào để lưu');
+    final submitData = ProfileSubmitData(
+      name: name,
+      username: username,
+      language: language,
+      timezone: timezone,
+      image: _image,
+    );
+    if (submitData.isEmpty) {
+      return showToastMessage(context, 'Không có thay đổi nào để lưu');
     }
     await runAction(
       context,
-      () => vm.save(
-        name: name,
-        username: username,
-        language: language,
-        timezone: timezone,
-        image: _image,
-      ),
+      () => vm.save(submitData),
       success: 'Đã lưu hồ sơ',
     );
   }
@@ -135,17 +109,22 @@ class _ProfileViewState extends State<_ProfileView> {
     final vm = context.watch<ProfileViewModel>();
     final user = context.watch<SessionService>().user!;
     return Scaffold(
-      backgroundColor: AppColor.emerald50,
+      backgroundColor: AppThemeColors.background.resolve(context),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              _buildHeader(),
-              const SizedBox(height: 16),
-              _buildForm(context, user, vm),
-            ],
-          ),
+        child: Column(
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _buildForm(context, user, vm),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -163,10 +142,10 @@ class _ProfileViewState extends State<_ProfileView> {
               Navigator.pop(context);
             },
           ),
-          const Text(
+          Text(
             'Chỉnh sửa hồ sơ',
             style: TextStyle(
-              color: AppColor.gray800,
+              color: AppThemeColors.text.resolve(context),
               fontSize: 24,
               fontWeight: FontWeight.w600,
             ),
@@ -203,11 +182,11 @@ class _ProfileViewState extends State<_ProfileView> {
                           )
                         : CircleAvatar(
                             radius: 48,
-                            backgroundColor: AppColor.gray200,
+                            backgroundColor: AppThemeColors.slateCard.resolve(context),
                             child: Text(
                               user.name.isNotEmpty ? user.name[0] : '',
-                              style: const TextStyle(
-                                color: AppColor.gray500,
+                              style: TextStyle(
+                                color: AppThemeColors.muted.resolve(context),
                                 fontSize: 48,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -233,16 +212,16 @@ class _ProfileViewState extends State<_ProfileView> {
             const SizedBox(height: 16),
             Text(
               user.name,
-              style: const TextStyle(
-                color: AppColor.gray800,
+              style: TextStyle(
+                color: AppThemeColors.text.resolve(context),
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
               ),
             ),
             Text(
               user.email,
-              style: const TextStyle(
-                color: AppColor.gray600,
+              style: TextStyle(
+                color: AppThemeColors.muted.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
@@ -256,7 +235,7 @@ class _ProfileViewState extends State<_ProfileView> {
             const SizedBox(height: 16),
             CustomTextFormField(
               controller: _username,
-              labelText: 'Tên người dùng (để được thêm vào nhóm)',
+              labelText: 'Tên người dùng',
               prefixIcon: LucideIcons.atSign,
               validator: (v) =>
                   (v == null || v.isEmpty) && user.username == null

@@ -5,20 +5,16 @@ import 'package:flutter/material.dart';
 import '../../core/utils/app_colors.dart';
 
 enum ShoppingStatus {
-  pending('pending', 'Chưa mua', AppColor.amber50, AppColor.amber500),
-  bought('bought', 'Đã mua', AppColor.emerald50, AppColor.primary),
-  inFridge('in_fridge', 'Đã cất vào tủ lạnh',AppColor.blue50, AppColor.blue500);
+  pending('pending', 'Chưa mua'),
+  bought('bought', 'Đã mua'),
+  inFridge('in_fridge', 'Đã cất vào tủ lạnh');
 
   const ShoppingStatus(
     this.value,
     this.label,
-    this.badgeColor,
-    this.labelColor,
   );
   final String value;
   final String label;
-  final Color badgeColor;
-  final Color labelColor;
   static ShoppingStatus of(String? value) => ShoppingStatus.values.firstWhere(
     (s) => s.value == value,
     orElse: () => ShoppingStatus.pending,
@@ -101,6 +97,48 @@ class ShoppingSession {
       done: progress['done'] == true,
     );
   }
+}
+
+/// Dữ liệu form tạo/sửa phiên mua sắm.
+class ShoppingSessionSubmitData {
+  const ShoppingSessionSubmitData({
+    required this.name,
+    this.assignToUsername,
+    this.note,
+  });
+  final String name;
+  final String? assignToUsername;
+  final String? note;
+}
+
+/// Dữ liệu form thêm mặt hàng vào phiên mua sắm.
+class ShoppingItemSubmitData {
+  const ShoppingItemSubmitData({
+    this.foodId,
+    required this.foodName,
+    this.categoryId,
+    this.unitId,
+    required this.quantity,
+    this.note,
+  });
+  final int? foodId;
+  final String foodName;
+  final int? categoryId;
+  final int? unitId;
+  final double quantity;
+  final String? note;
+}
+
+/// Dữ liệu form sửa mặt hàng chưa mua.
+class UpdateShoppingItemSubmitData {
+  const UpdateShoppingItemSubmitData({this.quantity, this.note});
+  final double? quantity;
+  final String? note;
+}
+
+class ConfirmPurchasePendingItemSubmitData {
+  const ConfirmPurchasePendingItemSubmitData({required this.quantity});
+  final double quantity;
 }
 
 /// Kết quả thêm nhiều mục: mục lỗi được trả rõ để người dùng sửa (UC03 - 5a).

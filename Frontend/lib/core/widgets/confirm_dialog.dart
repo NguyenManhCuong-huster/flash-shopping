@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
+import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/soft_button.dart';
 
 class ConfirmDialog extends StatefulWidget {
@@ -30,48 +32,47 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-      backgroundColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: AppColor.transparent,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColor.white,
-          borderRadius: BorderRadius.circular(32),
+          color: AppThemeColors.background.resolve(context),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColor.red50,
+                color: AppThemeColors.redCard.resolve(context),
               ),
-              child: Icon(widget.icon, color: AppColor.red500, size: 48),
+              child: Icon(widget.icon, size: 48, color: AppColor.red500),
             ),
             const SizedBox(height: 16),
             Text(
               widget.title,
               style: TextStyle(
-                color: AppColor.gray800,
+                color: AppThemeColors.text.resolve(context),
                 fontSize: 24,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               widget.content,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColor.gray500,
-                fontSize: 18,
+                color: AppThemeColors.muted.resolve(context),
+                fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
             ),
             const SizedBox(height: 16),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 Expanded(
                   child: SoftButton(
@@ -80,29 +81,19 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
                       Navigator.pop(context);
                     },
                     label: widget.cancelText,
+                    labelColor: AppThemeColors.danger.resolve(context),
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: ElevatedButton(
+                  child: PrimaryButton(
+                    saving: false,
                     onPressed: () {
                       widget.onConfirm();
                       Navigator.pop(context, true);
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.red500,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Text(
-                      widget.confirmText,
-                      style: TextStyle(
-                        color: AppColor.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    label: widget.confirmText,
+                    buttonColor: AppThemeColors.danger.resolve(context),
                   ),
                 ),
               ],
@@ -125,6 +116,7 @@ Future<bool> confirmDialog({
 }) async {
   final ok = await showDialog<bool>(
     context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.8),
     builder: (context) => ConfirmDialog(
       icon: icon,
       title: title,

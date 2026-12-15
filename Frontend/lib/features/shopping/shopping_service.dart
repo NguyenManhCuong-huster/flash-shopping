@@ -1,6 +1,4 @@
 import '../../core/model_common.dart';
-import '../food/food.dart';
-import '../user/user.dart';
 import 'shopping.dart';
 import 'shopping_repository.dart';
 
@@ -10,16 +8,18 @@ class ShoppingService {
   final ShoppingRepository _repo;
 
   Future<Paged<ShoppingSession>> sessions({
-    bool done = false,
+    bool? done = false,
     bool assignedToMe = false,
+    String query = '',
     int page = 1,
   }) => _repo.sessions(
-    status: done ? 'done' : 'open',
+    status: done == null ? null : done ? 'done' : 'open',
     assignedToMe: assignedToMe,
+    query: query,
     page: page,
   );
 
-  Future<ShoppingSession> getSession(int id) => _repo.session(id);
+  Future<ShoppingSession> getSession(int id) => _repo.getShoppingSession(id);
 
   /// Tạo danh sách và thêm mục là HAI thao tác API riêng (báo cáo mục 5.1.4): nếu thêm mục lỗi,
   /// danh sách đã tạo vẫn tồn tại và giao diện cho thử lại phần chưa lưu.
@@ -28,6 +28,18 @@ class ShoppingService {
     String? assignToUsername,
     String? note,
   }) => _repo.createSession(
+    name: name.trim(),
+    assignToUsername: assignToUsername,
+    note: note?.trim(),
+  );
+
+  Future<ShoppingSession> duplicateSession(
+    ShoppingSession source, {
+    required String name,
+    String? assignToUsername,
+    String? note,
+  }) => _repo.duplicateSession(
+    source.id,
     name: name.trim(),
     assignToUsername: assignToUsername,
     note: note?.trim(),
@@ -72,9 +84,14 @@ class ShoppingService {
     quantity: quantity,
     note: note?.trim(),
   );
-  Future<void> updateItem(int itemId, {double? quantity, String? note}) =>
-      _repo.updateItem(itemId, quantity: quantity, note: note);
-  Future<void> deleteItem(int itemId) => _repo.deleteItem(itemId);
+  Future<void> updateItem(
+    int sessionId,
+    int itemId, {
+    double? quantity,
+    String? note,
+  }) => _repo.updateItem(sessionId, itemId, quantity: quantity, note: note);
+  Future<void> deleteItem(int sessionId, int itemId) =>
+      _repo.deleteItem(sessionId, itemId);
 
   /// Chỉ xác nhận các món đã mua. Nhập tủ lạnh là thao tác riêng ở phiên sau.
   Future<ShoppingSession> purchase(
@@ -84,8 +101,18 @@ class ShoppingService {
   ) => _repo.purchase(session.id, items, idempotencyKey);
 
   Future<ShoppingSession> addPurchasedToFridge(
-    ShoppingSession session,
-    List<Json> items,
-    String idempotencyKey,
-  ) => _repo.addPurchasedToFridge(session.id, items, idempotencyKey);
+    ShoppingSession session, {
+    required int itemId,
+    required String useWithin,
+    required String location,
+    String? note,
+    required String idempotencyKey,
+  }) => _repo.addPurchasedToFridge(
+    session.id,
+    itemId: itemId,
+    useWithin: useWithin,
+    location: location,
+    note: note?.trim(),
+    idempotencyKey: idempotencyKey,
+  );
 }

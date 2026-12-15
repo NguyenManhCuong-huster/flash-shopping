@@ -1,5 +1,4 @@
 import '../../features/ai/ai.dart';
-import '../model_common.dart';
 import '../../features/food/food.dart';
 import '../../features/meal/meal_plan.dart';
 import '../../features/recipe/recipe.dart';
@@ -246,174 +245,329 @@ class MockData {
     DateTime.now().day,
   );
 
+  static final List<MealIngredient> mealPlan1Ingredients = [
+    MealIngredient(
+      foodId: 1,
+      requiredQuantity: 0.5,
+      availableQuantity: 0.5,
+      missingQuantity: 0,
+      enough: false,
+    ),
+    MealIngredient(
+      foodId: 6,
+      requiredQuantity: 0.2,
+      availableQuantity: 0.2,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 8,
+      requiredQuantity: 0.05,
+      availableQuantity: 0.05,
+      missingQuantity: 0,
+      enough: true,
+    ),
+  ];
+
+  static final List<MealIngredient> mealPlan2Ingredients = [
+    MealIngredient(
+      foodId: 2,
+      requiredQuantity: 0.3,
+      availableQuantity: 0.3,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 6,
+      requiredQuantity: 0.2,
+      availableQuantity: 0.2,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 8,
+      requiredQuantity: 0.05,
+      availableQuantity: 0.05,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 7,
+      requiredQuantity: 0.1,
+      availableQuantity: 0.1,
+      missingQuantity: 0,
+      enough: true,
+    ),
+  ];
+  static final List<MealIngredient> mealPlan3Ingredients = [
+    MealIngredient(
+      foodId: 3,
+      requiredQuantity: 0.5,
+      availableQuantity: 0.5,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 8,
+      requiredQuantity: 0.03,
+      availableQuantity: 0.03,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 12,
+      requiredQuantity: 0.2,
+      availableQuantity: 0.2,
+      missingQuantity: 0,
+      enough: true,
+    ),
+  ];
+  static final List<MealIngredient> mealPlan4Ingredients = [
+    MealIngredient(
+      foodId: 1,
+      requiredQuantity: 0.3,
+      availableQuantity: 0.3,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 6,
+      requiredQuantity: 0.2,
+      availableQuantity: 0.2,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 8,
+      requiredQuantity: 0.05,
+      availableQuantity: 0.05,
+      missingQuantity: 0,
+      enough: true,
+    ),
+  ];
+  static final List<MealIngredient> mealPlan5Ingredients = [
+    MealIngredient(
+      foodId: 2,
+      requiredQuantity: 0.3,
+      availableQuantity: 0.3,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 12,
+      requiredQuantity: 0.2,
+      availableQuantity: 0.2,
+      missingQuantity: 0,
+      enough: true,
+    ),
+    MealIngredient(
+      foodId: 8,
+      requiredQuantity: 0.05,
+      availableQuantity: 0.05,
+      missingQuantity: 0,
+      enough: true,
+    ),
+  ];
+
   static final List<MealPlan> mealPlans = [
     MealPlan(
       id: 1,
       name: 'Trứng ốp la',
-      date: _planBaseDate,
       plannedAt: _planBaseDate.add(const Duration(hours: 7)),
       mealPeriod: MealPeriod.breakfast,
       recipeId: 1,
+      ingredients: mealPlan1Ingredients,
+      cookingTimeMinutes: 10,
+      servings: 1,
     ),
     MealPlan(
       id: 2,
-      date: _planBaseDate,
       plannedAt: _planBaseDate.add(const Duration(hours: 12)),
       mealPeriod: MealPeriod.lunch,
       name: 'Gà xào cà rốt',
-      recipeId: 1,
+      recipeId: 2,
+      ingredients: mealPlan2Ingredients,
+      cookingTimeMinutes: 20,
+      servings: 2,
     ),
     MealPlan(
       id: 3,
       name: 'Cá hồi nướng sốt chanh',
-      date: _planBaseDate,
       plannedAt: _planBaseDate.add(const Duration(hours: 18)),
       mealPeriod: MealPeriod.dinner,
       recipeId: 3,
+      ingredients: mealPlan3Ingredients,
+      cookingTimeMinutes: 30,
+      servings: 2,
     ),
     MealPlan(
       id: 4,
       name: 'Cháo gà',
-      date: _planBaseDate.add(const Duration(days: 1)),
       plannedAt: _planBaseDate.add(const Duration(days: 1, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      recipeId: 1,
+      recipeId: 4,
+      ingredients: mealPlan4Ingredients,
+      cookingTimeMinutes: 15,
+      servings: 1,
     ),
     MealPlan(
       id: 5,
       name: 'Thịt bò xào nấm',
-      date: _planBaseDate.add(const Duration(days: 1)),
       plannedAt: _planBaseDate.add(const Duration(days: 1, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      recipeId: 3,
+      recipeId: 5,
+      ingredients: mealPlan5Ingredients,
+      cookingTimeMinutes: 25,
+      servings: 2,
     ),
     MealPlan(
       id: 6,
       name: 'Tôm rang muối ớt',
-      date: _planBaseDate.add(const Duration(days: 1)),
       plannedAt: _planBaseDate.add(const Duration(days: 1, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      recipeId: 4,
+      recipeId: 1,
+      ingredients: mealPlan1Ingredients,
+      cookingTimeMinutes: 20,
+      servings: 2,
     ),
     MealPlan(
       id: 7,
       name: 'Mì tôm xào rau',
-      date: _planBaseDate.add(const Duration(days: 2)),
       plannedAt: _planBaseDate.add(const Duration(days: 2, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      recipeId: 5,
+      recipeId: 2,
+      ingredients: mealPlan2Ingredients,
+      cookingTimeMinutes: 10,
+      servings: 1,
     ),
     MealPlan(
       id: 8,
       name: 'Gà xào cà rốt',
-      date: _planBaseDate.add(const Duration(days: 2)),
       plannedAt: _planBaseDate.add(const Duration(days: 2, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      recipeId: 1,
+      recipeId: 3,
+      ingredients: mealPlan3Ingredients,
+      cookingTimeMinutes: 20,
+      servings: 2,
     ),
     MealPlan(
       id: 9,
       name: 'Canh cải xanh ninh',
-      date: _planBaseDate.add(const Duration(days: 2)),
       plannedAt: _planBaseDate.add(const Duration(days: 2, hours: 18)),
       mealPeriod: MealPeriod.dinner,
       recipeId: 4,
+      ingredients: mealPlan4Ingredients,
+      cookingTimeMinutes: 15,
+      servings: 2,
     ),
     MealPlan(
       id: 10,
       name: 'Trứng ốp la',
-      date: _planBaseDate.add(const Duration(days: 3)),
       plannedAt: _planBaseDate.add(const Duration(days: 3, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      recipeId: 1,
+      recipeId: 5,
+      ingredients: mealPlan5Ingredients,
+      cookingTimeMinutes: 10,
+      servings: 1,
     ),
     MealPlan(
       id: 11,
       name: 'Cà rốt luộc',
-      date: _planBaseDate.add(const Duration(days: 3)),
       plannedAt: _planBaseDate.add(const Duration(days: 3, hours: 12)),
       mealPeriod: MealPeriod.lunch,
       recipeId: 1,
+      ingredients: mealPlan1Ingredients,
+      cookingTimeMinutes: 15,
+      servings: 2,
     ),
     MealPlan(
       id: 12,
       name: 'Cá hồi nướng sốt chanh',
-      date: _planBaseDate.add(const Duration(days: 3)),
       plannedAt: _planBaseDate.add(const Duration(days: 3, hours: 18)),
       mealPeriod: MealPeriod.dinner,
       recipeId: 2,
+      ingredients: mealPlan2Ingredients,
+      cookingTimeMinutes: 30,
+      servings: 2,
     ),
     MealPlan(
       id: 13,
       name: 'Xôi gà',
-      date: _planBaseDate.add(const Duration(days: 4)),
       plannedAt: _planBaseDate.add(const Duration(days: 4, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      recipeId: 1,
+      recipeId: 3,
+      ingredients: mealPlan3Ingredients,
+      cookingTimeMinutes: 20,
+      servings: 1,
     ),
     MealPlan(
       id: 14,
-      name: 'Thịt bò xào nấm',
-      date: _planBaseDate.add(const Duration(days: 4)),
-      plannedAt: _planBaseDate.add(const Duration(days: 4, hours: 12)),
+      name: 'Thịt bò xào nấm',      plannedAt: _planBaseDate.add(const Duration(days: 4, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      recipeId: 3,
+      recipeId: 4,
+      ingredients: mealPlan4Ingredients,
+      cookingTimeMinutes: 25,
+      servings: 2,
     ),
     MealPlan(
       id: 15,
       name: 'Canh cà chua trứng',
-      date: _planBaseDate.add(const Duration(days: 4)),
       plannedAt: _planBaseDate.add(const Duration(days: 4, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      recipeId: 4,
+      recipeId: 5,
+      ingredients: mealPlan5Ingredients,
+      cookingTimeMinutes: 15,
+      servings: 2,
     ),
     MealPlan(
       id: 16,
       name: 'Bánh mì trứng',
-      date: _planBaseDate.add(const Duration(days: 5)),
       plannedAt: _planBaseDate.add(const Duration(days: 5, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
       recipeId: 1,
+      ingredients: mealPlan1Ingredients,
+      cookingTimeMinutes: 10,
+      servings: 1,
     ),
     MealPlan(
       id: 17,
       name: 'Tôm hấp',
-      date: _planBaseDate.add(const Duration(days: 5)),
       plannedAt: _planBaseDate.add(const Duration(days: 5, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      recipeId: 4,
+      recipeId: 2,
+      ingredients: mealPlan2Ingredients,
+      cookingTimeMinutes: 20,
+      servings: 2,
     ),
     MealPlan(
       id: 18,
       name: 'Gà xào cà rốt',
-      date: _planBaseDate.add(const Duration(days: 5)),
       plannedAt: _planBaseDate.add(const Duration(days: 5, hours: 18)),
       mealPeriod: MealPeriod.dinner,
-      recipeId: 1,
+      recipeId: 3,
+      ingredients: mealPlan3Ingredients,
+      cookingTimeMinutes: 20,
+      servings: 2,
     ),
     MealPlan(
       id: 19,
       name: 'Cháo cá',
-      date: _planBaseDate.add(const Duration(days: 6)),
       plannedAt: _planBaseDate.add(const Duration(days: 6, hours: 7)),
       mealPeriod: MealPeriod.breakfast,
-      recipeId: 2,
+      recipeId: 4,
+      ingredients: mealPlan4Ingredients,
+      cookingTimeMinutes: 15,
+      servings: 2,
     ),
     MealPlan(
       id: 20,
       name: 'Cá hồi nướng sốt chanh',
-      date: _planBaseDate.add(const Duration(days: 6)),
       plannedAt: _planBaseDate.add(const Duration(days: 6, hours: 12)),
       mealPeriod: MealPeriod.lunch,
-      recipeId: 2,
-    ),
-    MealPlan(
-      id: 21,
-      name: 'Salad cà rốt',
-      date: _planBaseDate.add(const Duration(days: 6)),
-      plannedAt: _planBaseDate.add(const Duration(days: 6, hours: 18)),
-      mealPeriod: MealPeriod.dinner,
       recipeId: 5,
+      ingredients: mealPlan5Ingredients,
+      cookingTimeMinutes: 30,
+      servings: 2,
     ),
   ];
 
@@ -469,7 +623,7 @@ class MockData {
       stepNumber: 2,
       title: 'Chiên trứng.',
       description:
-          'Chiên trứng trong khoảng 2 den 3 phút cho đến khi lòng trắng chín và lòng đỏ vẫn còn mềm. Nêm một ít muối và tiêu.',
+          'Chiên trứng trong khoảng 2 đến 3 phút cho đến khi lòng trắng chín và lòng đỏ vẫn còn mềm. Nêm một ít muối và tiêu.',
     ),
     RecipeStep(
       stepNumber: 3,
@@ -591,8 +745,10 @@ class MockData {
       description: 'Món trứng ốp la đơn giản và nhanh chóng.',
       createdById: 1,
       createdByName: 'Người dùng',
-      ingredients: recipe5Ingredients,
-      steps: recipe5Steps,
+      cookingTimeMinutes: 10,
+      servings: 1,
+      ingredients: recipe1Ingredients,
+      steps: recipe1Steps,
     ),
     Recipe(
       id: 2,
@@ -600,8 +756,10 @@ class MockData {
       description: 'Món gà xào với cà rốt và rau củ.',
       createdById: 1,
       createdByName: 'Người dùng',
-      ingredients: recipe1Ingredients,
-      steps: recipe1Steps,
+      cookingTimeMinutes: 20,
+      servings: 2,
+      ingredients: recipe2Ingredients,
+      steps: recipe2Steps,
     ),
     Recipe(
       id: 3,
@@ -609,6 +767,8 @@ class MockData {
       description: 'Cá hồi nướng với sốt chanh.',
       createdById: 1,
       createdByName: 'Người dùng',
+      cookingTimeMinutes: 30,
+      servings: 2,
       ingredients: recipe2Ingredients,
       steps: recipe2Steps,
     ),
@@ -618,6 +778,8 @@ class MockData {
       description: 'Thịt bò xào nấm shiitake.',
       createdById: 1,
       createdByName: 'Người dùng',
+      cookingTimeMinutes: 25,
+      servings: 2,
       ingredients: recipe3Ingredients,
       steps: recipe3Steps,
     ),
@@ -627,6 +789,8 @@ class MockData {
       description: 'Mì khô xào tôm và rau củ.',
       createdById: 1,
       createdByName: 'Người dùng',
+      cookingTimeMinutes: 15,
+      servings: 2,
       ingredients: recipe4Ingredients,
       steps: recipe4Steps,
     ),
@@ -636,6 +800,8 @@ class MockData {
       description: 'Trứng xào cà chua.',
       createdById: 1,
       createdByName: 'Người dùng',
+      cookingTimeMinutes: 15,
+      servings: 2,
       ingredients: recipe5Ingredients,
       steps: recipe5Steps,
     ),
@@ -647,7 +813,6 @@ class MockData {
 
   static final List<MealIngredient> mealIngredients = [
     MealIngredient(
-      mealId: 1,
       foodId: 0,
       requiredQuantity: 0.3,
       availableQuantity: 0.5,
@@ -656,7 +821,6 @@ class MockData {
       expiringSoon: false,
     ),
     MealIngredient(
-      mealId: 1,
       foodId: 2,
       requiredQuantity: 0.5,
       availableQuantity: 0.3,
@@ -665,7 +829,6 @@ class MockData {
       expiringSoon: true,
     ),
     MealIngredient(
-      mealId: 1,
       foodId: 5,
       requiredQuantity: 0.2,
       availableQuantity: 0.4,
@@ -674,7 +837,6 @@ class MockData {
       expiringSoon: false,
     ),
     MealIngredient(
-      mealId: 1,
       foodId: 6,
       requiredQuantity: 0.1,
       availableQuantity: 0.2,
@@ -683,7 +845,6 @@ class MockData {
       expiringSoon: false,
     ),
     MealIngredient(
-      mealId: 1,
       foodId: 8,
       requiredQuantity: 0.05,
       availableQuantity: 0.1,
@@ -692,7 +853,6 @@ class MockData {
       expiringSoon: true,
     ),
     MealIngredient(
-      mealId: 2,
       foodId: 10,
       requiredQuantity: 1,
       availableQuantity: 3,
@@ -701,7 +861,6 @@ class MockData {
       expiringSoon: false,
     ),
     MealIngredient(
-      mealId: 2,
       foodId: 3,
       requiredQuantity: 0.4,
       availableQuantity: 0.2,
@@ -710,7 +869,6 @@ class MockData {
       expiringSoon: false,
     ),
     MealIngredient(
-      mealId: 2,
       foodId: 4,
       requiredQuantity: 6,
       availableQuantity: 6,
@@ -852,7 +1010,7 @@ class MockData {
   // USER & GROUP & AUTH
   // =========================================================================
 
-  static final GroupRef userGroupRef = GroupRef(1, 'Gia đình Nguyễn', 'admin');
+  static final GroupRef userGroupRef = GroupRef(1, 'Gia đình Nguyễn', 'leader');
 
   static final User currentUser = User(
     id: 1,
@@ -866,7 +1024,7 @@ class MockData {
     isActive: true,
     group: userGroupRef,
     groupId: 1,
-    groupRole: 'admin',
+    groupRole: 'leader',
   );
 
   static final List<User> users = [
@@ -984,7 +1142,7 @@ class MockData {
       name: 'Nguyễn Văn A',
       username: 'nguyenvana',
       imageUrl: 'https://example.com/avatars/user1.jpg',
-      role: 'admin',
+      role: 'leader',
     ),
     Member(
       id: 2,
@@ -1005,6 +1163,8 @@ class MockData {
   static final Group group = Group(
     id: 1,
     name: 'Nhóm Gia đình ',
+    groupCode: 'ABCD2345',
+    createdAt: DateTime(2026, 1, 1),
     members: members,
   );
 
@@ -1021,39 +1181,49 @@ class MockData {
   static final List<AppNotification> notifications = [
     AppNotification(
       id: 1,
-      type: 'fridge_expiring',
+      type: NotificationType.fridgeItemExpiring,
       title: 'Cá hồi sắp hết hạn',
-      body: 'Cá hồi trong tủ lạnh sẽ hết hạn trong 1 ngày.',
+      body: 'Cá hồi trong tủ lạnh sẽ hết hạn trong 1 ngày. Hãy sử dụng nó sớm.',
       data: {'fridgeItemId': 2},
-      read: false,
+      isRead: false,
       createdAt: DateTime.now().subtract(const Duration(hours: 3)),
     ),
     AppNotification(
       id: 2,
-      type: 'fridge_expired',
+      type: NotificationType.fridgeItemExpired,
       title: 'Bông cải xanh đã hết hạn',
-      body: 'Bông cải xanh đã quá hạn 1 ngày.',
+      body:
+          'Bông cải xanh đã quá hạn 1 ngày. Hãy loại bỏ nó để tránh nguy cơ sức khỏe.',
       data: {'fridgeItemId': 4},
-      read: false,
+      isRead: false,
       createdAt: DateTime.now().subtract(const Duration(hours: 6)),
     ),
     AppNotification(
       id: 3,
-      type: 'shopping_reminder',
+      type: NotificationType.shoppingSessionReminder,
       title: 'Nhắc nhở mua sắm',
       body: 'Đến ngày đi chợ, hãy kiểm tra danh sách mua sắm.',
       data: {},
-      read: true,
+      isRead: true,
       createdAt: DateTime.now().subtract(const Duration(days: 1)),
     ),
     AppNotification(
       id: 4,
-      type: 'meal_plan',
+      type: NotificationType.mealPlan,
       title: 'Kế hoạch bữa ăn mới',
       body: 'Bạn có kế hoạch bữa ăn mới cho ngày mai.',
       data: {},
-      read: true,
+      isRead: true,
       createdAt: DateTime.now().subtract(const Duration(days: 2)),
+    ),
+    AppNotification(
+      id: 5,
+      type: NotificationType.group,
+      title: 'Thành viên mới đã tham gia nhóm',
+      body: 'Lê Văn C đã tham gia nhóm Gia đình Nguyễn.',
+      data: {},
+      isRead: false,
+      createdAt: DateTime.now().subtract(const Duration(hours: 12)),
     ),
   ];
 
@@ -1094,7 +1264,7 @@ class MockData {
   static final List<StockEvent> stockEvents = [
     StockEvent(
       id: 1,
-      type: 'purchase',
+      type: StockEventType.purchase,
       foodName: 'Gà',
       unit: 'kg',
       quantity: 0.5,
@@ -1104,7 +1274,7 @@ class MockData {
     ),
     StockEvent(
       id: 2,
-      type: 'consume',
+      type: StockEventType.consume,
       foodName: 'Gà',
       unit: 'kg',
       quantity: 0.2,
@@ -1114,7 +1284,7 @@ class MockData {
     ),
     StockEvent(
       id: 3,
-      type: 'discard',
+      type: StockEventType.discard,
       foodName: 'Bông cải xanh',
       unit: 'bó',
       quantity: 0.2,
@@ -1124,7 +1294,7 @@ class MockData {
     ),
     StockEvent(
       id: 4,
-      type: 'add',
+      type: StockEventType.add,
       foodName: 'Trứng',
       unit: 'quả',
       quantity: 6,
@@ -1173,25 +1343,6 @@ class MockData {
   // =========================================================================
   // AI
   // =========================================================================
-
-  static final List<AiConversation> aiConversations = [
-    AiConversation(
-      1,
-      'Cách nấu gà xào cà rốt',
-      DateTime.now().subtract(const Duration(hours: 2)),
-    ),
-    AiConversation(
-      2,
-      'Thực phẩm sắp hết hạn trong tủ lạnh',
-      DateTime.now().subtract(const Duration(days: 1)),
-    ),
-    AiConversation(
-      3,
-      'Đề xuất món ăn cho tuần tới',
-      DateTime.now().subtract(const Duration(days: 3)),
-    ),
-  ];
-
   static final List<AiMessage> aiMessages1 = [
     AiMessage(
       id: 1,
@@ -1218,7 +1369,7 @@ class MockData {
     ),
   ];
 
-  static final List<AiAction> aiActions = [
+  static final List<AiAction> aiActions1 = [
     AiAction(
       id: 1,
       tool: 'suggest_recipe',
@@ -1247,17 +1398,40 @@ class MockData {
       expiresAt: null,
     ),
   ];
+  static final List<AiConversation> aiConversations = [
+    AiConversation(
+      id: 1,
+      title: 'Cách nấu gà xào cà rốt',
+      updatedAt: DateTime.now().subtract(const Duration(hours: 2)),
+      messages: aiMessages1,
+      actions: aiActions1,
+    ),
+    AiConversation(
+      id: 2,
+      title: 'Thực phẩm sắp hết hạn trong tủ lạnh',
+      updatedAt: DateTime.now().subtract(const Duration(days: 1)),
+      messages: aiMessages2,
+      actions: aiActions1,
+    ),
+    AiConversation(
+      id: 3,
+      title: 'Đề xuất món ăn cho tuần tới',
+      updatedAt: DateTime.now().subtract(const Duration(days: 3)),
+      messages: [],
+      actions: [],
+    ),
+  ];
 
   static final AiChatResult aiChatResult = AiChatResult(
     1,
     'Bạn có thể nấu gà xào cà rốt với nguyên liệu có sẵn.',
-    aiActions.where((a) => a.status == 'proposed').toList(),
+    aiActions1.where((a) => a.status == 'proposed').toList(),
   );
 
   static final AiConversationDetail aiConversationDetail = AiConversationDetail(
     aiConversations[0],
     aiMessages1,
-    aiActions.where((a) => a.status != 'rejected').toList(),
+    aiActions1.where((a) => a.status != 'rejected').toList(),
   );
 
   static final AiSettings aiSettings = AiSettings(
@@ -1322,7 +1496,7 @@ class MockData {
   }
 
   static List<MealPlan> getMealPlansByDate(DateTime date) {
-    return mealPlans.where((meal) => meal.date == date).toList();
+    return mealPlans.where((meal) => meal.plannedAt == date).toList();
   }
 
   static List<MealPlan> getMealPlansByPeriod(MealPeriod slot) {
@@ -1332,10 +1506,6 @@ class MockData {
   static Recipe getRecipeByMealPlanId(int mealPlanId) {
     final mealPlan = mealPlans.firstWhere((p) => p.id == mealPlanId);
     return recipes.firstWhere((r) => r.id == mealPlan.recipeId);
-  }
-
-  static List<MealIngredient> getMealIngredientByMealId(int mealId) {
-    return mealIngredients.where((s) => s.mealId == mealId).toList();
   }
 
   static Food getFoodById(int foodId) {
@@ -1367,7 +1537,7 @@ class MockData {
   }
 
   static List<AppNotification> getNotificationsUnread() {
-    return notifications.where((n) => !n.read).toList();
+    return notifications.where((n) => !n.isRead).toList();
   }
 
   static ShoppingSession getShoppingSessionById(int id) {
@@ -1384,5 +1554,12 @@ class MockData {
 
   static int getTotalFoods() {
     return foods.length;
+  }
+
+  static AiConversation? getAiConversationById(int id) {
+    for (final c in aiConversations) {
+      if (c.id == id) return c;
+    }
+    return null;
   }
 }

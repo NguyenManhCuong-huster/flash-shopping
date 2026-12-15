@@ -1,97 +1,267 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
+import 'package:lucide_flutter/lucide_flutter.dart';
 import '../stats/insight_service.dart';
 import 'misc.dart';
-import '../fridge/fridge_item_page.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/base_view_model.dart';
+import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
+import '../../core/widgets/buttons/icon_button_widget.dart';
+import '../../core/widgets/filter_item.dart';
 import '../../core/widgets/widgets_common.dart';
+import 'notification_view_model.dart';
+import 'notification_router.dart';
 
-class NotificationsViewModel extends BaseViewModel {
-  NotificationsViewModel(this._insight);
-  final InsightService _insight;
-
-  List<AppNotification> items = [];
-  int _page = 1;
-  bool hasMore = false;
-
-  Future<void> load() => runLoad(() async {
-        _page = 1;
-        final r = await _insight.notifications();
-        items = r.items;
-        hasMore = r.hasMore;
-      });
-
-  Future<void> loadMore() async {
-    if (!hasMore || loading) return;
-    final r = await _insight.notifications(page: ++_page);
-    items = [...items, ...r.items];
-    hasMore = r.hasMore;
-    notifyListeners();
-  }
-
-  Future<void> markAllRead() => runSave(() async {
-        await _insight.markAllRead();
-        await load();
-      });
-
-  Future<void> open(AppNotification n) => _insight.markRead(n);
-}
-
-/// UC06 - hộp thư nhắc hạn sử dụng. Chạm vào thông báo => kiểm tra quyền & mở chi tiết thực phẩm.
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(create: (c) => NotificationsViewModel(c.read<InsightService>())..load(), child: const _View());
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (c) => NotificationsViewModel(c.read<InsightService>())..load(),
+    child: const _NotificationsView(),
+  );
 }
 
-class _View extends StatelessWidget {
-  const _View();
+class _NotificationsView extends StatefulWidget {
+  const _NotificationsView();
+  @override
+  State<_NotificationsView> createState() => _NotificationsViewState();
+}
+
+class _NotificationsViewState extends State<_NotificationsView> {
+  bool _isRead = false;
+
+  List<AppNotification> filterNotifications(
+    List<AppNotification> notifications,
+  ) {
+    return notifications.where((notification) {
+      final matchesReadFilter = notification.isRead == _isRead;
+      return matchesReadFilter;
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<NotificationsViewModel>();
+    final notifications = vm.items;
+    final filteredNotifications = filterNotifications(notifications);
     return Scaffold(
-      appBar: AppBar(title: const Text('Thông báo'), actions: [
-        TextButton(onPressed: vm.items.any((n) => !n.read) ? () => runAction(context, vm.markAllRead) : null, child: const Text('Đọc tất cả')),
-      ]),
-      body: AsyncSection(
-        loading: vm.loading,
-        error: vm.loadError,
-        isEmpty: vm.items.isEmpty,
-        onRetry: vm.load,
-        emptyText: 'Chưa có thông báo. Ứng dụng sẽ nhắc trước khi thực phẩm hết hạn 3 ngày.',
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (n) {
-            if (n.metrics.pixels > n.metrics.maxScrollExtent - 200) vm.loadMore();
-            return false;
-          },
-          child: ListView.builder(
-            itemCount: vm.items.length,
-            itemBuilder: (_, i) {
-              final n = vm.items[i];
-              final expired = n.type == 'food_expired';
-              return Container(
-                color: n.read ? null : AppColor.primary.withValues(alpha: 0.05),
-                child: ListTile(
-                  leading: Icon(expired ? Icons.report_gmailerrorred : Icons.timer_outlined, color: expired ? AppColor.danger : AppColor.warning),
-                  title: Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.normal : FontWeight.bold)),
-                  subtitle: Text('${n.body}\n${FormatUtils.relativeTime(n.createdAt)}'),
-                  isThreeLine: true,
-                  onTap: () async {
-                    await vm.open(n);
-                    final id = n.fridgeItemId;
-                    // if (id != null && context.mounted) await pushPage(context, FridgeItemPage(fridgeItemId: id, fridgeItem: n.fridgeItem)); // TEMP_MOCK_START
-                    vm.load();
-                  },
+      backgroundColor: AppThemeColors.background.resolve(context),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context, vm),
+            const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _buildFilterBar(),
+                    const SizedBox(height: 16),
+                    _buildNotificationsSection(
+                      context,
+                      vm,
+                      filteredNotifications,
+                    ),
+                  ],
                 ),
-              );
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, NotificationsViewModel vm) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButtonWidget(
+            icon: LucideIcons.arrowLeft,
+            onTap: () {
+              Navigator.pop(context);
             },
           ),
+          Text(
+            'Thông báo',
+            style: TextStyle(
+              color: AppThemeColors.text.resolve(context),
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          IconButtonWidget(
+            icon: LucideIcons.checkCheck,
+            onTap: vm.items.any((n) => !n.isRead)
+                ? () => runAction(context, vm.markAllRead)
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterBar() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilterItem(
+              label: 'Chưa đọc',
+              isSelected: !_isRead,
+              onSelected: () {
+                setState(() => _isRead = false);
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilterItem(
+              label: 'Đã đọc',
+              isSelected: _isRead,
+              onSelected: () {
+                setState(() => _isRead = true);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotificationsSection(
+    BuildContext context,
+    NotificationsViewModel vm,
+    List<AppNotification> notifications,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: AsyncSection(
+        loading: vm.loading,
+        error: vm.loadError,
+        isEmpty: notifications.isEmpty,
+        onRetry: vm.load,
+        emptyText:
+            'Không có thông báo nào. Ứng dụng sẽ nhắc trước khi thực phẩm hết hạn 3 ngày.',
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.metrics.pixels > n.metrics.maxScrollExtent - 200)
+              vm.loadMore();
+            return false;
+          },
+          child: ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: notifications.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 16),
+            itemBuilder: (context, index) {
+              final notification = notifications[index];
+              return _buildNotificationCard(context, vm, notification);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotificationCard(
+    BuildContext context,
+    NotificationsViewModel vm,
+    AppNotification notification,
+  ) {
+    final isRead = notification.isRead;
+    final hasRoute = notification.type.routeName != null;
+    return GestureDetector(
+      onTap: () async {
+        if (!isRead) {
+          await runAction(context, () => vm.markRead(notification));
+        }
+        await NotificationRouter.navigateTo(context, notification);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppThemeColors.card.resolve(context),
+          border: Border.all(
+            color: AppThemeColors.slateBorder.resolve(context),
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: notification.type.badgeColor,
+                border: Border.all(color: notification.type.color),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(
+                notification.type.icon,
+                size: 20,
+                color: notification.type.color,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    notification.title,
+                    style: TextStyle(
+                      color: isRead ? AppThemeColors.muted.resolve(context) : AppThemeColors.text.resolve(context),
+                      fontSize: 16,
+                      fontWeight: isRead ? FontWeight.w400 : FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    notification.body,
+                    style: TextStyle(
+                      color: AppThemeColors.muted.resolve(context),
+                      fontSize: 12,
+                      fontWeight: isRead ? FontWeight.w400 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (hasRoute) ...[
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 20,
+                    color: AppThemeColors.muted.resolve(context),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Text(
+                  FormatUtils.relativeTime(notification.createdAt),
+                  style: TextStyle(
+                    color: AppThemeColors.muted.resolve(context),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

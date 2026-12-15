@@ -11,9 +11,10 @@ import { query } from '../db/pool.js';
 export async function loadContext(userId, extra = {}) {
   const { rows } = await query(
     `SELECT u.id, u.name, u.username, u.email, u.system_role, u.timezone, u.language, u.is_active,
-            gm.group_id, gm.role AS group_role
+            gm.group_id, gm.role AS group_role, g.is_personal
        FROM users u
        LEFT JOIN group_members gm ON gm.user_id = u.id
+       LEFT JOIN groups g ON g.id = gm.group_id
       WHERE u.id = $1`,
     [userId],
   );
@@ -30,6 +31,7 @@ export async function loadContext(userId, extra = {}) {
     isActive: u.is_active,
     groupId: u.group_id ?? null,
     groupRole: u.group_role ?? null,
+    groupIsPersonal: u.is_personal ?? false,
     source: 'app',
     aiActionId: null,
     ...extra,
@@ -42,14 +44,14 @@ export function requireMember(ctx, code) {
   return ctx.groupId;
 }
 
-/** Bắt buộc là trưởng nhóm (group_members.role = admin). */
+/** Bắt buộc là trưởng nhóm (group_members.role = leader). */
 export function requireLeader(ctx, notMemberCode, notLeaderCode) {
   requireMember(ctx, notMemberCode);
-  if (ctx.groupRole !== 'admin') throw new AppError(notLeaderCode);
+  if (ctx.groupRole !== 'leader') throw new AppError(notLeaderCode);
   return ctx.groupId;
 }
 
-export const isLeader = (ctx) => ctx.groupId != null && ctx.groupRole === 'admin';
+export const isLeader = (ctx) => ctx.groupId != null && ctx.groupRole === 'leader';
 
 /** Quyền quản trị hệ thống (users.system_role) - độc lập với quyền trưởng nhóm. */
 export function requireSystemAdmin(ctx) {

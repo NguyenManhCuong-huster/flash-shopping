@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { query, withTx } from '../../db/pool.js';
 import { AppError, result } from '../../common/errors.js';
-import { cleanString, ensure, isEmail, isPresent } from '../../common/validate.js';
+import { cleanString, ensure, isEmail, isPresent, USERNAME_RE } from '../../common/validate.js';
 import { isValidTimeZone } from '../../common/time.js';
 import { audit } from '../../common/audit.js';
 import { toUserDto } from '../user/user.mapper.js';
@@ -17,6 +17,27 @@ const RESEND_COOLDOWN_MS = 60_000;
 
 const validPassword = (p) => typeof p === 'string' && p.length >= 6 && p.length <= 20;
 const normEmail = (e) => e.trim().toLowerCase();
+
+/**
+ * Đảm bảo user có ít nhất một nhóm. Nếu chưa tham gia nhóm nào, tạo nhóm cá nhân
+ * ngầm (is_personal = true) với user làm trưởng nhóm, giữ nguyên dữ liệu đã có.
+ * Gọi bên trong giao dịch (db) của verifyEmail / login / ensureAdminAccount.
+ */
+export async function ensurePersonalGroup(db, userId, userName) {
+  const { rows } = await db.query(
+    'SELECT gm.group_id FROM group_members gm WHERE gm.user_id = $1',
+    [userId],
+  );
+  if (rows[0]) return; // User đã thuộc một nhóm
+  const g = await db.query(
+    'INSERT INTO groups (name, is_personal) VALUES ($1, true) RETURNING id',
+    [`Nhóm cá nhân của ${String(userName ?? 'user')}`.slice(0, 100)],
+  );
+  await db.query(
+    `INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'leader')`,
+    [g.rows[0].id, userId],
+  );
+}
 
 async function createVerification(db, userId, type = 'email_verification') {
   await db.query(
@@ -128,6 +149,7 @@ export async function verifyEmail(body = {}) {
       'UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1 RETURNING *',
       [v.user_id],
     );
+    await ensurePersonalGroup(db, v.user_id, u.rows[0].name);
     await audit(db, { userId: v.user_id }, 'user.verify_email', 'user', v.user_id);
     return result('00058', { user: toUserDto(u.rows[0]) });
   });
@@ -225,6 +247,7 @@ export async function login(body = {}) {
 
   const tokens = await withTx(async (db) => {
     if (isPresent(deviceId)) await db.query('UPDATE users SET device_id = $2 WHERE id = $1', [user.id, String(deviceId)]);
+    await ensurePersonalGroup(db, user.id, user.name);
     const t = await createSession(db, user);
     await audit(db, { userId: user.id }, 'user.login', 'user', user.id);
     return t;
@@ -291,5 +314,12 @@ export async function ensureAdminAccount() {
      VALUES ($1, $2, $3, 'admin', 'admin', now()) ON CONFLICT DO NOTHING`,
     [normEmail(env.adminEmail), hash, (cleanString(env.adminName, { min: 4, max: 29 }) ?? 'Quản trị viên')],
   );
+  const { rows: adminRows } = await query('SELECT id, name FROM users WHERE lower(email) = $1', [normEmail(env.adminEmail)]);
+  const adminUser = adminRows[0];
+  if (adminUser) {
+    await withTx(async (db) => {
+      await ensurePersonalGroup(db, adminUser.id, adminUser.name);
+    });
+  }
   console.log(`[seed] đã tạo tài khoản quản trị ${env.adminEmail}`);
 }

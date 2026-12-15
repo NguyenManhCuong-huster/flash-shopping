@@ -1,4 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/model_common.dart';
+import '../../core/utils/app_colors.dart';
+
+enum NotificationType {
+  group(
+    'group',
+    'group_detail',
+    LucideIcons.users,
+    AppColor.purple50,
+    AppColor.purple500,
+  ),
+  shoppingSessionReminder(
+    'shoppingListReminder',
+    'shopping_session',
+    LucideIcons.shoppingCart,
+    AppColor.blue50,
+    AppColor.blue500,
+  ),
+  fridgeItemExpiring(
+    'fridgeItemExpiring',
+    'fridge_item',
+    LucideIcons.alertTriangle,
+    AppColor.amber50,
+    AppColor.amber500,
+  ),
+  fridgeItemExpired(
+    'fridgeItemExpired',
+    'fridge_item',
+    LucideIcons.alertCircle,
+    AppColor.red50,
+    AppColor.red500,
+  ),
+  recipe(
+    'recipe',
+    'recipe_detail',
+    LucideIcons.chefHat,
+    AppColor.emerald50,
+    AppColor.emerald500,
+  ),
+  mealPlan(
+    'mealPlan',
+    'meal_plan',
+    LucideIcons.calendarCheck,
+    AppColor.blue50,
+    AppColor.blue500,
+  ),
+  other('other', null, LucideIcons.bell, AppColor.slate50, AppColor.slate500);
+
+  final String type;
+  final String?
+  routeName; // null = không có trang chuyên biệt để mở (chỉ đánh dấu đã đọc)
+  final IconData icon;
+  final Color badgeColor;
+  final Color color;
+
+  const NotificationType(
+    this.type,
+    this.routeName,
+    this.icon,
+    this.badgeColor,
+    this.color,
+  );
+  static NotificationType getTypeFromString(String type) {
+    return NotificationType.values.firstWhere(
+      (t) => t.type == type,
+      orElse: () => NotificationType.other,
+    );
+  }
+}
 
 /// Thông báo trong ứng dụng (nhắc hạn sử dụng - UC06).
 class AppNotification {
@@ -8,27 +78,37 @@ class AppNotification {
     required this.title,
     required this.body,
     required this.data,
-    required this.read,
+    required this.isRead,
     required this.createdAt,
   });
   final int id;
-  final String type;
+  final NotificationType type;
   final String title;
   final String body;
   final Json data;
-  final bool read;
+  final bool isRead;
   final DateTime createdAt;
 
   int? get fridgeItemId =>
       data['fridgeItemId'] == null ? null : toInt(data['fridgeItemId']);
 
+  int? get shoppingSessionId => data['shoppingSessionId'] == null
+      ? null
+      : toInt(data['shoppingSessionId']);
+
+  int? get recipeId =>
+      data['recipeId'] == null ? null : toInt(data['recipeId']);
+
+  int? get mealPlanId =>
+      data['mealPlanId'] == null ? null : toInt(data['mealPlanId']);
+
   factory AppNotification.fromJson(Json j) => AppNotification(
     id: toInt(j['id']),
-    type: j['type']?.toString() ?? '',
+    type: NotificationType.getTypeFromString(j['type']?.toString() ?? ''),
     title: j['title']?.toString() ?? '',
     body: j['body']?.toString() ?? '',
     data: asJson(j['data']),
-    read: j['read'] == true,
+    isRead: j['read'] == true,
     createdAt: toDate(j['createdAt']) ?? DateTime.now(),
   );
 }
@@ -122,6 +202,28 @@ class StatsReport {
   }
 }
 
+enum StockEventType {
+  purchase(value: 'purchase', label: 'Đã mua'),
+  add(value: 'add', label: 'Nhập tay'),
+  consume(value: 'consume', label: 'Đã dùng'),
+  discard(value: 'discard', label: 'Bỏ đi'),
+  adjust(value: 'adjust', label: 'Điều chỉnh'),
+  remove(value: 'remove', label: 'Xóa khỏi tủ'),
+  other(value: 'other', label: 'Khác');
+
+  final String value;
+  final String label;
+
+  const StockEventType({required this.value, required this.label});
+
+  static StockEventType fromValue(String value) {
+    return StockEventType.values.firstWhere(
+      (e) => e.value == value,
+      orElse: () => StockEventType.other,
+    );
+  }
+}
+
 class StockEvent {
   const StockEvent({
     required this.id,
@@ -134,9 +236,7 @@ class StockEvent {
     required this.occurredAt,
   });
   final int id;
-
-  /// purchase | add | consume | discard | adjust | remove
-  final String type;
+  final StockEventType type;
   final String foodName;
   final String unit;
   final double quantity;
@@ -146,7 +246,7 @@ class StockEvent {
 
   factory StockEvent.fromJson(Json j) => StockEvent(
     id: toInt(j['id']),
-    type: j['type']?.toString() ?? '',
+    type: StockEventType.fromValue(j['type']?.toString() ?? ''),
     foodName: j['foodName']?.toString() ?? '',
     unit: j['unit']?.toString() ?? '',
     quantity: toDouble(j['quantity']),

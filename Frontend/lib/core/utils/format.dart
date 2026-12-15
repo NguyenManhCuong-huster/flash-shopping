@@ -10,7 +10,7 @@ class FormatUtils {
   // Ngày/tháng/năm, giờ:phút (24 tiếng)
   // Ví dụ: 12/11/2026, 21:44
   static String formatDateTime(DateTime dateTime) {
-    return DateFormat('dd/MM/yyyy, HH:mm', 'vi').format(dateTime);
+    return DateFormat('HH:mm - dd/MM/yyyy', 'vi').format(dateTime);
   }
 
   // Ngày/tháng/năm - Thứ đầy đủ

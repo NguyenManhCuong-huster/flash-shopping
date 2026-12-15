@@ -5,23 +5,16 @@ import '../food/food.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/custom_text_form_field.dart';
 import '../../core/widgets/custom_dropdown_field.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
-
-typedef AddPurchasedItemCallback =
-    Future<void> Function({
-      required DateTime useWithin,
-      required StorageLocation location,
-      String? note,
-    });
 
 class AddPurchasedItemToFridgeModal extends StatefulWidget {
   final int shoppingItemId;
   final Food food;
   final double quantity;
   final DateTime? purchasedAt;
-  final AddPurchasedItemCallback onSave;
 
   const AddPurchasedItemToFridgeModal({
     super.key,
@@ -29,7 +22,6 @@ class AddPurchasedItemToFridgeModal extends StatefulWidget {
     required this.food,
     required this.quantity,
     this.purchasedAt,
-    required this.onSave,
   });
 
   @override
@@ -44,7 +36,6 @@ class _AddPurchasedItemToFridgeModalState
   final TextEditingController _noteController = TextEditingController();
   DateTime? _useWithin;
   StorageLocation _selectedLocation = StorageLocation.cool;
-  bool _saving = false;
 
   @override
   void initState() {
@@ -61,7 +52,7 @@ class _AddPurchasedItemToFridgeModalState
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(primary: AppColor.primary),
+            colorScheme: ColorScheme.light(primary: AppThemeColors.primary.resolve(context)),
           ),
           child: child!,
         );
@@ -77,7 +68,7 @@ class _AddPurchasedItemToFridgeModalState
     }
   }
 
-  Future<void> _submit() async {
+  void _submit() {
     if (!_form.currentState!.validate()) return;
     if (_useWithin == null) {
       ScaffoldMessenger.of(
@@ -85,19 +76,15 @@ class _AddPurchasedItemToFridgeModalState
       ).showSnackBar(const SnackBar(content: Text('Hãy chọn ngày hết hạn')));
       return;
     }
-    setState(() => _saving = true);
-    try {
-      await widget.onSave(
+    final note = _noteController.text.trim();
+    Navigator.pop(
+      context,
+      AddPurchasedItemSubmitData(
         useWithin: _useWithin!,
         location: _selectedLocation,
-        note: _noteController.text.trim().isEmpty
-            ? null
-            : _noteController.text.trim(),
-      );
-      if (mounted) Navigator.pop(context, true);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+        note: note.isEmpty ? null : note,
+      ),
+    );
   }
 
   @override
@@ -122,10 +109,10 @@ class _AddPurchasedItemToFridgeModalState
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Thực phẩm',
                       style: TextStyle(
-                        color: AppColor.gray600,
+                        color: AppThemeColors.muted.resolve(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
@@ -133,8 +120,8 @@ class _AddPurchasedItemToFridgeModalState
                     const SizedBox(height: 4),
                     Text(
                       widget.food.name,
-                      style: const TextStyle(
-                        color: AppColor.primary,
+                      style: TextStyle(
+                        color: AppThemeColors.primary.resolve(context),
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
                       ),
@@ -144,10 +131,10 @@ class _AddPurchasedItemToFridgeModalState
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
+                    Text(
                       'Định lượng thực tế',
                       style: TextStyle(
-                        color: AppColor.gray600,
+                        color: AppThemeColors.muted.resolve(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
@@ -155,7 +142,7 @@ class _AddPurchasedItemToFridgeModalState
                     const SizedBox(height: 4),
                     Text(
                       '${widget.quantity} ${widget.food.unit.name}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColor.secondary,
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
@@ -165,7 +152,7 @@ class _AddPurchasedItemToFridgeModalState
                 ),
               ],
             ),
-            const Divider(height: 33, thickness: 1, color: AppColor.gray200),
+            Divider(height: 25, color: AppThemeColors.divider.resolve(context)),
             _buildLocationSeclector(),
             const SizedBox(height: 16),
             CustomTextFormField(
@@ -185,13 +172,13 @@ class _AddPurchasedItemToFridgeModalState
             ),
             const SizedBox(height: 16),
             PrimaryButton(
-              saving: _saving,
+              saving: false,
               onPressed: _submit,
               label: 'Lưu thông tin',
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             OutlineButton(
-              onPressed: _saving ? null : () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(context),
               backgroundColor: AppColor.red50,
               label: 'Xóa khỏi danh sách',
               labelColor: AppColor.red500,
@@ -207,15 +194,15 @@ class _AddPurchasedItemToFridgeModalState
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Vị trí lưu trữ',
               style: TextStyle(
-                color: AppColor.gray600,
+                color: AppThemeColors.muted.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 8),
             const Text(
               '*',
               style: TextStyle(
@@ -226,13 +213,13 @@ class _AddPurchasedItemToFridgeModalState
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Row(
           children: [
             Expanded(child: _buildLocationCard(StorageLocation.cool)),
-            const SizedBox(width: 8),
+            const SizedBox(width: 16),
             Expanded(child: _buildLocationCard(StorageLocation.freezer)),
-            const SizedBox(width: 8),
+            const SizedBox(width: 16),
             Expanded(child: _buildLocationCard(StorageLocation.other)),
           ],
         ),
@@ -247,12 +234,12 @@ class _AddPurchasedItemToFridgeModalState
         setState(() => _selectedLocation = location);
       },
       child: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColor.emerald50 : AppColor.gray50,
-          borderRadius: BorderRadius.circular(8),
+          color: isSelected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColor.emerald500 : AppColor.gray200,
+            color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
           ),
         ),
         child: Column(
@@ -262,14 +249,14 @@ class _AddPurchasedItemToFridgeModalState
           children: [
             Icon(
               location.icon,
-              color: isSelected ? AppColor.emerald500 : AppColor.gray600,
               size: 20,
+              color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
             ),
             const SizedBox(height: 4),
             Text(
               location.label,
               style: TextStyle(
-                color: isSelected ? AppColor.emerald500 : AppColor.gray600,
+                color: isSelected ? AppColor.emerald500 : AppThemeColors.muted.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),

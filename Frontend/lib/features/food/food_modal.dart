@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
@@ -85,15 +86,15 @@ class _FoodModalState extends State<FoodModal> {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Danh mục',
               style: TextStyle(
-                color: AppColor.gray600,
+                color: AppThemeColors.muted.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 8),
             const Text(
               '*',
               style: TextStyle(
@@ -106,19 +107,19 @@ class _FoodModalState extends State<FoodModal> {
         ),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 12,
+          runSpacing: 12,
           children: categories.map((category) {
             final selected = selectedCategory?.id == category.id;
             return GestureDetector(
               onTap: () => setState(() => _selectedCategory = category),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: selected ? AppColor.emerald50 : AppColor.gray50,
-                  borderRadius: BorderRadius.circular(8),
+                  color: selected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: selected ? AppColor.emerald500 : AppColor.gray200,
+                    color: selected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
                   ),
                 ),
                 child: Row(
@@ -129,13 +130,13 @@ class _FoodModalState extends State<FoodModal> {
                       size: 16,
                       color: CategoryType.getCategoryTypeFromId(
                         category.id,
-                      ).color,
+                      ).color.resolve(context),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 8),
                     Text(
                       category.name,
                       style: TextStyle(
-                        color: selected ? AppColor.primary : AppColor.gray600,
+                        color: selected ? AppThemeColors.primary.resolve(context) : AppThemeColors.muted.resolve(context),
                         fontSize: 12,
                         fontWeight: selected
                             ? FontWeight.w600
@@ -161,15 +162,15 @@ class _FoodModalState extends State<FoodModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
-          const Text(
+          Text(
             'Đơn vị',
             style: TextStyle(
-              color: AppColor.gray600,
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
           const Text(
             '*',
             style: TextStyle(
@@ -181,25 +182,25 @@ class _FoodModalState extends State<FoodModal> {
         ],),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 12,
+          runSpacing: 12,
           children: units.map((unit) {
             final selected = selectedUnit?.id == unit.id;
             return GestureDetector(
               onTap: () => setState(() => _selectedUnit = unit),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: selected ? AppColor.emerald50 : AppColor.gray50,
-                  borderRadius: BorderRadius.circular(8),
+                  color: selected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: selected ? AppColor.emerald500 : AppColor.gray200,
+                    color: selected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
                   ),
                 ),
                 child: Text(
                   unit.name,
                   style: TextStyle(
-                    color: selected ? AppColor.primary : AppColor.gray600,
+                    color: selected ? AppThemeColors.primary.resolve(context) : AppThemeColors.muted.resolve(context),
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),

@@ -1,30 +1,33 @@
 import { query, withTx } from '../../db/pool.js';
 import { result } from '../../common/errors.js';
 import {
-  cleanString, ensure, isoDate, isoDateTime, isPresent, maybeJson, mealName, toId,
+  cleanString, ensure, isoDate, isoDateTime, isPresent, maybeJson, mealPeriod, toId,
 } from '../../common/validate.js';
 import { addDays, daysBetween, localDate, zonedDateTimeToUtc } from '../../common/time.js';
 import { requireLeader, requireMember } from '../../common/permissions.js';
 import { audit } from '../../common/audit.js';
 import { compareWithStock, loadFridgeStock, loadRecipeRequirements, mergeRequirements } from '../recipe/ingredients.js';
-import { getShoppingSessionById } from '../shopping/shopping.service.js';
+import { getShoppingSession } from '../shopping/shopping.service.js';
 
-const DEFAULT_TIME = { 'sáng': [7, 0], 'trưa': [11, 30], 'tối': [18, 30] };
+const DEFAULT_TIME = { 'breakfast': [7, 0], 'lunch': [11, 30], 'dinner': [18, 30] };
 
-const PLAN_SELECT = `
-  SELECT mp.id, mp.group_id, mp.planned_at, mp.meal_name, mp.recipe_id, mp.created_at, mp.created_by,
-         r.name AS recipe_name
+const MEAL_PLAN_SELECT = `
+  SELECT mp.id, mp.group_id, mp.planned_at, mp.meal_period, mp.recipe_id, mp.created_at, mp.created_by,
+         r.name AS recipe_name, r.cooking_time_minutes as recipe_cooking_time_minutes, r.servings as recipe_servings
     FROM meal_plans mp
     LEFT JOIN recipes r ON r.id = mp.recipe_id`;
 
-const toPlanDto = (p, tz) => ({
-  id: p.id,
-  date: localDate(new Date(p.planned_at), tz),
-  plannedAt: p.planned_at,
-  mealName: p.meal_name,
-  recipe: p.recipe_id ? { id: p.recipe_id, name: p.recipe_name } : null,
-  createdBy: p.created_by,
-  createdAt: p.created_at,
+const mapMealPlanToDto = (mp, tz, ingredients = []) => ({
+  id: mp.id,
+  plannedAt: mp.planned_at,
+  mealPeriod: mp.meal_period,
+  recipe: mp.recipe_id
+    ? { id: mp.recipe_id, name: mp.recipe_name, cookingTimeMinutes: mp.recipe_cooking_time_minutes, servings: mp.recipe_servings }
+    : null,
+  ingredients,
+  groupId: mp.group_id,
+  createdBy: mp.created_by,
+  createdAt: mp.created_at,
 });
 
 /** timestamp: ISO có múi giờ, hoặc 'YYYY-MM-DD' => giờ mặc định của bữa theo múi giờ người dùng. */
@@ -37,23 +40,65 @@ function parsePlannedAt(v, meal, tz) {
   return zonedDateTimeToUtc(day, h, m, 0, tz);
 }
 
+/** Nguyên liệu của một bữa: food = {id, name, unit}; requiredQuantity = null nghĩa là "cần có" (không định lượng). */
+function mapIngredientForPlan(item) {
+  return {
+    foodId: item.food?.id ?? item.foodId,
+    food: item.food ?? null,
+    requiredQuantity: item.requiredQuantity ?? null,
+    availableQuantity: Number(item.availableQuantity ?? 0),
+    missingQuantity: Number(item.missingQuantity ?? 0),
+    enough: Boolean(item.enough),
+    expiringSoon: Boolean(item.expiringSoon),
+  };
+}
+
+async function attachIngredientsToPlans(groupId, rows, tz) {
+  if (!rows.length) return [];
+  const db = { query };
+  const recipeIds = [...new Set(rows.filter((p) => p.recipe_id).map((p) => p.recipe_id))];
+  const [byRecipe, stock] = await Promise.all([
+    loadRecipeRequirements(db, groupId, recipeIds),
+    loadFridgeStock(db, groupId),
+  ]);
+
+  return rows.map((p) => {
+    const reqs = p.recipe_id ? (byRecipe.get(p.recipe_id) ?? []) : [];
+    const compared = compareWithStock(reqs, stock).map(mapIngredientForPlan);
+    return mapMealPlanToDto(p, tz, compared);
+  });
+}
+
 async function findRecipe(db, groupId, id) {
   return (await db.query('SELECT id FROM recipes WHERE id = $1 AND group_id = $2', [id, groupId])).rows[0] ?? null;
 }
 
-const getPlan = async (groupId, id, tz) => {
-  const r = (await query(`${PLAN_SELECT} WHERE mp.id = $1 AND mp.group_id = $2`, [id, groupId])).rows[0];
-  return r ? toPlanDto(r, tz) : null;
+const getMealPlan = async (groupId, id, tz) => {
+  const { rows } = await query(`${MEAL_PLAN_SELECT} WHERE mp.id = $1 AND mp.group_id = $2`, [id, groupId]);
+  if (!rows.length) return null;
+  const [mealPlan] = await attachIngredientsToPlans(groupId, rows, tz);
+  return mealPlan;
 };
 
-/** POST meal/ {timestamp, name, recipeId} - Trưởng nhóm lập kế hoạch theo công thức có sẵn. */
+/** GET meal/:planId - Chi tiết một kế hoạch kèm nguyên liệu so với tủ lạnh. */
+export async function getPlan(ctx, rawPlanId) {
+  const planId = toId(rawPlanId);
+  ensure(planId, '00324');
+  const groupId = requireMember(ctx, '00096');
+  const mealPlan = await getMealPlan(groupId, planId, ctx.timezone);
+  ensure(mealPlan, '00325');
+  return result('00348', { mealPlan });
+}
+
+/** POST meal/ {plannedAt, mealPeriod, recipeId} - Trưởng nhóm lập kế hoạch theo công thức có sẵn. */
 export async function createPlan(ctx, body = {}) {
-  ensure(['timestamp', 'name', 'recipeId'].some((k) => isPresent(body[k])), '00005');
-  const meal = mealName(body.name);
-  ensure(meal, '00316');
-  const plannedAt = parsePlannedAt(body.timestamp, meal, ctx.timezone);
+  const { plannedAt: plannedAtInput, mealPeriod: mealPeriodInput, recipeId: recipeIdInput } = body;
+  ensure(['plannedAt', 'mealPeriod', 'recipeId'].every((k) => isPresent(body[k])), '00005');
+  const normalizedMealPeriod = mealPeriod(mealPeriodInput);
+  ensure(normalizedMealPeriod, '00316');
+  const plannedAt = parsePlannedAt(plannedAtInput, normalizedMealPeriod, ctx.timezone);
   ensure(plannedAt, '00315');
-  const recipeId = toId(body.recipeId);
+  const recipeId = toId(recipeIdInput);
   ensure(recipeId, '00538');
   const groupId = requireLeader(ctx, '00096', '00104');
 
@@ -61,40 +106,42 @@ export async function createPlan(ctx, body = {}) {
     const recipe = await findRecipe(db, groupId, recipeId);
     ensure(recipe, '00538');
     const { rows } = await db.query(
-      `INSERT INTO meal_plans (group_id, recipe_id, planned_at, meal_name, created_by)
+      `INSERT INTO meal_plans (group_id, recipe_id, planned_at, meal_period, created_by)
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [groupId, recipeId, plannedAt, meal, ctx.userId],
+      [groupId, recipeId, plannedAt, normalizedMealPeriod, ctx.userId],
     );
-    await audit(db, ctx, 'meal.create', 'meal_plan', rows[0].id, { meal, plannedAt });
+    await audit(db, ctx, 'meal.create', 'meal_plan', rows[0].id, {
+      mealPeriod: normalizedMealPeriod,
+      plannedAt,
+    });
     return rows[0].id;
   });
-  return result('00322', { plan: await getPlan(groupId, id, ctx.timezone) });
+  return result('00322', { mealPlan: await getMealPlan(groupId, id, ctx.timezone) });
 }
 
-/** PUT meal/ {planId, newTimestamp?, newName?, newRecipeId?} */
-export async function updatePlan(ctx, body = {}) {
-  ensure(body && Object.keys(body).length, '00005');
-  const planId = toId(body.planId);
+/** PUT meal/:planId {newTimestamp?, newMealPeriod?, newRecipeId?} */
+export async function updatePlan(ctx, rawPlanId, body = {}) {
+  const planId = toId(rawPlanId);
   ensure(planId, '00324');
-  ensure(['newTimestamp', 'newName', 'newRecipeId'].some((k) => body[k] !== undefined), '00163');
-  let newMeal = null;
-  if (body.newName !== undefined) {
-    newMeal = mealName(body.newName);
-    ensure(newMeal, '00315');
+  ensure(['newTimestamp', 'newMealPeriod', 'newRecipeId'].some((k) => body[k] !== undefined), '00163');
+  let newMealPeriod = null;
+  if (body.newMealPeriod !== undefined) {
+    newMealPeriod = mealPeriod(body.newMealPeriod);
+    ensure(newMealPeriod, '00315');
   }
   const groupId = requireLeader(ctx, '00096', '00104');
 
   await withTx(async (db) => {
-    const plan = (await db.query('SELECT * FROM meal_plans WHERE id = $1 AND group_id = $2 FOR UPDATE', [planId, groupId])).rows[0];
-    ensure(plan, '00325');
+    const current = (await db.query('SELECT * FROM meal_plans WHERE id = $1 AND group_id = $2 FOR UPDATE', [planId, groupId])).rows[0];
+    ensure(current, '00325');
     const sets = [];
     const params = [planId];
     const push = (col, v) => {
       params.push(v);
       sets.push(`${col} = $${params.length}`);
     };
-    const meal = newMeal ?? plan.meal_name;
-    if (newMeal) push('meal_name', newMeal);
+    const meal = newMealPeriod ?? current.meal_period;
+    if (newMealPeriod) push('meal_period', newMealPeriod);
     if (body.newTimestamp !== undefined) {
       const at = parsePlannedAt(body.newTimestamp, meal, ctx.timezone);
       ensure(at, '00315');
@@ -111,15 +158,14 @@ export async function updatePlan(ctx, body = {}) {
       }
     }
     await db.query(`UPDATE meal_plans SET ${sets.join(', ')} WHERE id = $1`, params);
-    await audit(db, ctx, 'meal.update', 'meal_plan', planId, { newName: newMeal });
+    await audit(db, ctx, 'meal.update', 'meal_plan', planId, { newMealPeriod: newMealPeriod });
   });
-  return result('00344', { plan: await getPlan(groupId, planId, ctx.timezone) });
+  return result('00344', { mealPlan: await getMealPlan(groupId, planId, ctx.timezone) });
 }
 
-/** DELETE meal/ {planId} */
-export async function deletePlan(ctx, body = {}) {
-  ensure(body && Object.keys(body).length, '00005');
-  const planId = toId(body.planId);
+/** DELETE meal/:planId */
+export async function deletePlan(ctx, rawPlanId) {
+  const planId = toId(rawPlanId);
   ensure(planId, '00324');
   const groupId = requireLeader(ctx, '00096', '00104');
   await withTx(async (db) => {
@@ -147,8 +193,8 @@ async function plansInRange(groupId, from, to, tz) {
   const start = zonedDateTimeToUtc(from, 0, 0, 0, tz);
   const end = zonedDateTimeToUtc(addDays(to, 1), 0, 0, 0, tz);
   const { rows } = await query(
-    `${PLAN_SELECT} WHERE mp.group_id = $1 AND mp.planned_at >= $2 AND mp.planned_at < $3
-      ORDER BY mp.planned_at, CASE mp.meal_name WHEN 'sáng' THEN 1 WHEN 'trưa' THEN 2 ELSE 3 END, mp.id`,
+    `${MEAL_PLAN_SELECT} WHERE mp.group_id = $1 AND mp.planned_at >= $2 AND mp.planned_at < $3
+      ORDER BY mp.planned_at, CASE mp.meal_period WHEN 'breakfast' THEN 1 WHEN 'lunch' THEN 2 ELSE 3 END, mp.id`,
     [groupId, start, end],
   );
   return rows;
@@ -159,7 +205,8 @@ export async function listPlans(ctx, q = {}) {
   const groupId = requireMember(ctx, '00096');
   const [from, to] = resolveRange(q, ctx.timezone);
   const rows = await plansInRange(groupId, from, to, ctx.timezone);
-  return result('00348', { from, to, plans: rows.map((r) => toPlanDto(r, ctx.timezone)) });
+  const plans = await attachIngredientsToPlans(groupId, rows, ctx.timezone);
+  return result('00348', { from, to, plans });
 }
 
 /** Nhu cầu nguyên liệu của các kế hoạch: theo công thức nếu có, ngược lại là chính thực phẩm của bữa. */
@@ -180,7 +227,7 @@ async function selectPlans(ctx, groupId, src) {
   if (Array.isArray(ids)) {
     const planIds = ids.map(toId);
     ensure(planIds.length && planIds.every(Boolean), '00324');
-    const { rows } = await query(`${PLAN_SELECT} WHERE mp.group_id = $1 AND mp.id = ANY($2::bigint[])`, [groupId, planIds]);
+    const { rows } = await query(`${MEAL_PLAN_SELECT} WHERE mp.group_id = $1 AND mp.id = ANY($2::bigint[])`, [groupId, planIds]);
     ensure(rows.length === planIds.length, '00325');
     return rows;
   }
@@ -193,7 +240,11 @@ export async function checkIngredients(ctx, q = {}) {
   const groupId = requireMember(ctx, '00096');
   const plans = await selectPlans(ctx, groupId, q);
   const { ingredients, missing } = await analyse(groupId, plans);
-  return result('00535', { plans: plans.map((p) => toPlanDto(p, ctx.timezone)), ingredients, missing });
+  return result('00535', {
+    plans: plans.map((p) => mapMealPlanToDto(p, ctx.timezone)),
+    ingredients: ingredients.map(mapIngredientForPlan),
+    missing: missing.map(mapIngredientForPlan),
+  });
 }
 
 /**
@@ -251,5 +302,5 @@ export async function addMissingToShopping(ctx, body = {}) {
     await audit(db, ctx, 'meal.missing_to_shopping', 'shopping_session', id, { foods: missing.map((m) => m.food.name) });
     return id;
   });
-  return result('00536', { sessionId, missing, session: await getShoppingSessionById(groupId, sessionId) });
+  return result('00536', { sessionId, missing, session: await getShoppingSession(groupId, sessionId) });
 }

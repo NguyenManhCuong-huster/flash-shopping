@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 class CustomDropdownField<T> extends StatelessWidget {
   final String? labelText;
@@ -33,7 +33,6 @@ class CustomDropdownField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Chỉ giữ value nếu nó tồn tại trong danh sách items.
     final selectedValue = items.any((item) => item == value) ? value : null;
 
     return Column(
@@ -43,25 +42,25 @@ class CustomDropdownField<T> extends StatelessWidget {
           Row(
             children: [
               if (labelIcon != null) ...[
-                Icon(labelIcon, size: 16, color: AppColor.gray600),
-                const SizedBox(width: 6),
+                Icon(labelIcon, size: 16, color: AppThemeColors.muted.resolve(context)),
+                const SizedBox(width: 8),
               ],
               Text(
                 labelText!,
-                style: const TextStyle(
-                  color: AppColor.gray800,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                style: TextStyle(
+                  color: AppThemeColors.text.resolve(context),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
               if (required == true) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: 8),
                 const Text(
                   '*',
                   style: TextStyle(
                     color: AppColor.red500,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
@@ -74,52 +73,45 @@ class CustomDropdownField<T> extends StatelessWidget {
         DropdownButtonFormField<T>(
           initialValue: selectedValue,
           isExpanded: true,
-          icon: const Icon(
+          icon: Icon(
             LucideIcons.chevronDown,
-            color: AppColor.gray600,
             size: 16,
+            color: AppThemeColors.muted.resolve(context),
           ),
           hint: Text(
             hintText ?? 'Chọn $labelText',
-            style: const TextStyle(
-              color: AppColor.gray400,
+            style: TextStyle(
+              color: AppThemeColors.muted.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
           ),
           decoration: InputDecoration(
-            contentPadding: const EdgeInsets.all(8),
-
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, color: AppColor.gray600, size: 16)
+                ? Icon(prefixIcon, size: 16, color: AppThemeColors.muted.resolve(context))
                 : null,
-
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColor.gray200),
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: AppThemeColors.slateBorder.resolve(context)),
             ),
-
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColor.primary),
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: AppThemeColors.primary.resolve(context)),
             ),
-
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(16),
               borderSide: const BorderSide(color: AppColor.red500),
             ),
-
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(16),
               borderSide: const BorderSide(color: AppColor.red500),
             ),
-
             filled: true,
-            fillColor: AppColor.gray50,
+            fillColor: AppThemeColors.surface.resolve(context),
           ),
 
-          style: const TextStyle(
-            color: AppColor.gray800,
+          style: TextStyle(
+            color: AppThemeColors.text.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w500,
           ),

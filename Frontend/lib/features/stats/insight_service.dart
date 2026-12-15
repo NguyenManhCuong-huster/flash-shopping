@@ -25,7 +25,7 @@ class InsightService extends ChangeNotifier {
   void startPolling() {
     _timer?.cancel();
     checkNow();
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) => checkNow());
+    _timer = Timer.periodic(const Duration(minutes: 5), (_) => checkNow());
   }
 
   void stopPolling() {
@@ -53,7 +53,7 @@ class InsightService extends ChangeNotifier {
   }
 
   Future<void> markRead(AppNotification n) async {
-    if (n.read) return;
+    if (n.isRead) return;
     await _repo.markRead(ids: [n.id]);
     _unread = _unread > 0 ? _unread - 1 : 0;
     notifyListeners();

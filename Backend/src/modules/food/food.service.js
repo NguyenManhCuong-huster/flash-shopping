@@ -86,7 +86,7 @@ export async function updateFood(ctx, body = {}, file = null, imageUrl = null) {
     const groupId = requireMember(ctx, '00096');
     const food = await findFoodByName(null, groupId, name);
     ensure(food, '00167');
-    if (ctx.groupRole !== 'admin') throw new AppError('00104');
+    if (ctx.groupRole !== 'leader') throw new AppError('00104');
 
     const sets = [];
     const params = [food.id];

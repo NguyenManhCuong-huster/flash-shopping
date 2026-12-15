@@ -60,10 +60,10 @@ class _VerifyPageState extends State<VerifyPage> {
         _token!,
       );
       if (!mounted) return;
-      showMessage(context, '$msg Hãy đăng nhập.');
+      showToastMessage(context, '$msg Hãy đăng nhập.');
       Navigator.popUntil(context, (r) => r.isFirst);
     } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
+      if (mounted) showToastMessage(context, e.message, error: true);
     }
   }
 
@@ -72,15 +72,15 @@ class _VerifyPageState extends State<VerifyPage> {
       final t = await context.read<AuthViewModel>().resend(widget.email);
       if (!mounted) return;
       if (t == null) {
-        showMessage(context, 'Email đã được xác minh, hãy đăng nhập.');
+        showToastMessage(context, 'Email đã được xác minh, hãy đăng nhập.');
         Navigator.popUntil(context, (r) => r.isFirst);
         return;
       }
       setState(() => _token = t);
       _startCooldown();
-      showMessage(context, 'Đã gửi mã mới tới ${widget.email}');
+      showToastMessage(context, 'Đã gửi mã mới tới ${widget.email}');
     } on ApiException catch (e) {
-      if (mounted) showMessage(context, e.message, error: true);
+      if (mounted) showToastMessage(context, e.message, error: true);
     }
   }
 

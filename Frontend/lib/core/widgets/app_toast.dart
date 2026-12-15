@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 /// Vị trí hiển thị toast trên màn hình.
 enum ToastPosition { top, center, bottom }
@@ -23,8 +24,8 @@ void showToast(
       final icon = error ? LucideIcons.alertTriangle : LucideIcons.checkCircle;
 
       return Positioned(
-        top: position == ToastPosition.top ? 48 : null,
-        bottom: position == ToastPosition.bottom ? 48 : null,
+        top: position == ToastPosition.top ? 24 : null,
+        bottom: position == ToastPosition.bottom ? 24 : null,
         left: position == ToastPosition.center ? null : 16,
         right: position == ToastPosition.center ? null : 16,
         width: position == ToastPosition.center ? 320 : null,
@@ -38,7 +39,7 @@ void showToast(
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.gray400.withValues(alpha: 0.2),
+                  color: AppThemeColors.shadow.resolve(context),
                   blurRadius: 4,
                   offset: const Offset(0, 4),
                 ),

@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_theme_colors.dart';
 
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
     required this.saving,
     required this.onPressed,
+    this.borderRadius,
     this.label = 'Lưu',
     this.icon,
+    this.buttonColor,
   });
 
   final bool saving;
   final VoidCallback? onPressed;
+  final double? borderRadius;
   final String label;
   final IconData? icon;
+  final Color? buttonColor;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -21,10 +26,8 @@ class PrimaryButton extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: saving
-            ? AppColor.primary.withValues(alpha: 0.5)
-            : AppColor.primary,
-        borderRadius: BorderRadius.circular(8),
+        color: saving ? buttonColor?.withValues(alpha: 0.6) ?? AppThemeColors.primary.resolve(context).withValues(alpha: 0.6) : buttonColor ?? AppThemeColors.primary.resolve(context),
+        borderRadius: BorderRadius.circular(borderRadius ?? 16),
       ),
       child: Center(
         child: Row(
@@ -40,8 +43,8 @@ class PrimaryButton extends StatelessWidget {
             ),
 
             if (!saving && icon != null) ...[
-              const SizedBox(width: 4),
-              Icon(icon, color: AppColor.white, size: 16),
+              const SizedBox(width: 8),
+              Icon(icon, size: 16, color: AppColor.white),
             ],
           ],
         ),

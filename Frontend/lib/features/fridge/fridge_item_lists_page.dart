@@ -1,5 +1,4 @@
 import 'dart:async';
-import '../../core/widgets/info_row.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
@@ -7,17 +6,18 @@ import '../food/food_service.dart';
 import '../auth/session_service.dart';
 import '../food/food.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/mock_data.dart';
-import '../../core/base_view_model.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/badge_widget.dart';
 import '../../core/widgets/filter_item.dart';
+import '../../core/widgets/info_row.dart';
 import '../../core/widgets/stat_card.dart';
 import '../../core/widgets/widgets_common.dart';
-import 'fridge_item_page.dart';
+import 'fridge_item_detail_page.dart';
 import 'fridge_view_model.dart';
 
 class FridgePage extends StatelessWidget {
@@ -25,7 +25,7 @@ class FridgePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => FridgeViewModel(c.read<FoodService>())..load(),
+    create: (c) => FridgeItemsViewModel(c.read<FoodService>())..load(),
     child: const _FridgeView(),
   );
 }
@@ -37,15 +37,16 @@ class _FridgeView extends StatefulWidget {
 }
 
 class _FridgeViewState extends State<_FridgeView> {
-  String _query = '';
+  Timer? _debounceSearch;
+  @override
+  void dispose() {
+    _debounceSearch?.cancel();
+    super.dispose();
+  }
+
   String _filterLocation = 'all';
   List<FridgeItem> _filterItems(List<FridgeItem> fridgeItems) {
-    final lowerCaseQuery = _query.toLowerCase();
     return fridgeItems.where((item) {
-      final matchesQuery =
-          lowerCaseQuery.isEmpty ||
-          item.food.name.toLowerCase().contains(lowerCaseQuery) ||
-          (item.note?.toLowerCase().contains(lowerCaseQuery) ?? false);
       final matchesFilter = switch (_filterLocation) {
         'all' => true,
         'cool' => item.location == StorageLocation.cool,
@@ -53,62 +54,71 @@ class _FridgeViewState extends State<_FridgeView> {
         'other' => item.location == StorageLocation.other,
         _ => true,
       };
-      return matchesQuery && matchesFilter;
+      return matchesFilter;
     }).toList()..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
-  }
-
-  Timer? _debounce;
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<FridgeViewModel>();
+    final vm = context.watch<FridgeItemsViewModel>();
     final session = context.watch<SessionService>();
-    // final fridgeItems = vm.items;
-    final fridgeItems = MockData.fridgeItems;
+    final fridgeItems = vm.fridgeItems;
     final filteredFridgeItems = _filterItems(fridgeItems);
+    final fridgeItemsExpiringSoonCount = filteredFridgeItems
+        .where((item) => item.daysLeft <= 3)
+        .toList()
+        .length;
+    final fridgeItemsExpiredCount = filteredFridgeItems
+        .where((item) => item.daysLeft < 0)
+        .toList()
+        .length;
+
     return Scaffold(
       backgroundColor: AppColor.transparent,
       extendBody: true,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 92),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              _buildHeader(vm),
-              const SizedBox(height: 16),
-              _buildSearchField(vm),
-              const SizedBox(height: 8),
-              _buildFilterBar(vm),
-              const SizedBox(height: 16),
-              _buildStatsCardSection(),
-              const SizedBox(height: 16),
-              _buildFridgeListSection(vm, filteredFridgeItems),
-            ],
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(vm),
+            const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 80),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildSearchField(vm),
+                    const SizedBox(height: 8),
+                    _buildFilterBar(vm),
+                    const SizedBox(height: 16),
+                    _buildStatsCardSection(
+                      fridgeItemsExpiringSoonCount,
+                      fridgeItemsExpiredCount,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildFridgeItemsSection(vm, filteredFridgeItems),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(FridgeViewModel vm) {
+  Widget _buildHeader(FridgeItemsViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
+          Text(
             'Quản lý tủ lạnh',
             style: TextStyle(
-              color: AppColor.primary,
-              fontSize: 24,
+              color: AppThemeColors.title.resolve(context),
+              fontSize: 32,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -118,54 +128,62 @@ class _FridgeViewState extends State<_FridgeView> {
     );
   }
 
-  Widget _buildSearchField(FridgeViewModel vm) {
+  Widget _buildSearchField(FridgeItemsViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: TextField(
         decoration: InputDecoration(
           contentPadding: const EdgeInsets.all(8),
-          hintText: 'Tìm danh sách mua sắm...',
-          hintStyle: const TextStyle(
-            color: AppColor.gray400,
+          hintText: 'Tìm đồ trong tủ lạnh...',
+          hintStyle: TextStyle(
+            color: AppThemeColors.muted.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             LucideIcons.search,
-            color: AppColor.gray600,
             size: 16,
+            color: AppThemeColors.muted.resolve(context),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColor.gray200),
+            borderRadius: BorderRadius.circular(999),
+            borderSide: BorderSide(
+              color: AppThemeColors.slateBorder.resolve(context),
+            ),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColor.primary),
+            borderRadius: BorderRadius.circular(999),
+            borderSide: BorderSide(
+              color: AppThemeColors.primary.resolve(context),
+            ),
           ),
           filled: true,
-          fillColor: AppColor.white,
+          fillColor: AppThemeColors.surface.resolve(context),
         ),
-        style: const TextStyle(
-          color: AppColor.gray800,
+        style: TextStyle(
+          color: AppThemeColors.text.resolve(context),
           fontSize: 16,
           fontWeight: FontWeight.w500,
         ),
-        onChanged: (query) => setState(() {
-          _query = query;
-        }),
+        onChanged: (value) {
+          _debounceSearch?.cancel();
+          _debounceSearch = Timer(const Duration(milliseconds: 400), () {
+            vm.query = value;
+            vm.load();
+          });
+        },
       ),
     );
   }
 
-  Widget _buildFilterBar(FridgeViewModel vm) {
+  Widget _buildFilterBar(FridgeItemsViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
-        borderRadius: BorderRadius.circular(16),
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
@@ -201,7 +219,10 @@ class _FridgeViewState extends State<_FridgeView> {
     );
   }
 
-  Widget _buildStatsCardSection() {
+  Widget _buildStatsCardSection(
+    int fridgeItemsExpiringSoonCount,
+    int fridgeItemsExpiredCount,
+  ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -209,26 +230,20 @@ class _FridgeViewState extends State<_FridgeView> {
           Expanded(
             child: StatCard(
               icon: LucideIcons.calendarClock,
-              backgroundColor: AppColor.amber50,
-              borderColor: AppColor.amber200,
-              value: '${MockData.getFridgeItemsExpiringSoon().length} món',
+              value: '$fridgeItemsExpiringSoonCount món',
               title: 'Sắp hết hạn',
               subtitle: 'Cần sử dụng ngay',
-              color: AppColor.amber500,
-              onTap: () {},
+              color: AppThemeColors.secondary.resolve(context),
             ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: StatCard(
               icon: LucideIcons.calendarX2,
-              backgroundColor: AppColor.red50,
-              borderColor: AppColor.red200,
-              value: '${MockData.getFridgeItemsExpired().length} món',
+              value: '$fridgeItemsExpiredCount món',
               title: 'Đã hết hạn',
               subtitle: 'Vui lòng loại bỏ ngay',
-              color: AppColor.red500,
-              onTap: () {},
+              color: AppThemeColors.danger.resolve(context),
             ),
           ),
         ],
@@ -236,30 +251,30 @@ class _FridgeViewState extends State<_FridgeView> {
     );
   }
 
-  Widget _buildFridgeListSection(
-    FridgeViewModel vm,
+  Widget _buildFridgeItemsSection(
+    FridgeItemsViewModel vm,
     List<FridgeItem> fridgeItems,
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle('Danh sách thực phẩm', subtitle: '${fridgeItems.length} món'),
+          SectionTitle(
+            'Danh sách thực phẩm',
+            subtitle: '${fridgeItems.length} món',
+          ),
           const SizedBox(height: 8),
           AsyncSection(
             loading: vm.loading,
             error: vm.loadError,
             isEmpty: fridgeItems.isEmpty,
             onRetry: vm.load,
-            emptyText:
-                'Chưa có thực phẩm nào trong tủ lạnh. Hãy thêm thực phẩm từ phiên mua sắm để quản lý.',
+            emptyText: 'Chưa có thực phẩm nào trong tủ lạnh.',
             child: ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               separatorBuilder: (context, index) => const SizedBox(height: 16),
-              // itemCount: vm.lists.length,
               itemCount: fridgeItems.length,
               itemBuilder: (context, index) {
                 final fridgeItem = fridgeItems[index];
@@ -272,8 +287,8 @@ class _FridgeViewState extends State<_FridgeView> {
     );
   }
 
-  Widget _buildFridgeItemCard(FridgeItem item) {
-    final int activeCount = switch (item.status) {
+  Widget _buildFridgeItemCard(FridgeItem fridgeItem) {
+    final int activeCount = switch (fridgeItem.status) {
       FridgeItemStatus.expired => 1,
       FridgeItemStatus.expiring => 2,
       FridgeItemStatus.fresh => 3,
@@ -281,14 +296,14 @@ class _FridgeViewState extends State<_FridgeView> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        color: AppThemeColors.card.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
-            blurRadius: 4,
-            offset: Offset(0, 4),
+            color: AppThemeColors.shadow.resolve(context),
+            blurRadius: 2,
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -303,20 +318,21 @@ class _FridgeViewState extends State<_FridgeView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.food.name,
-                    style: const TextStyle(
-                      color: AppColor.gray800,
+                    fridgeItem.food.name,
+                    style: TextStyle(
+                      color: AppThemeColors.text.resolve(context),
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (item.note != null && item.note!.isNotEmpty) ...[
+                  if (fridgeItem.note != null &&
+                      fridgeItem.note!.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
-                      item.note!,
-                      style: const TextStyle(
-                        color: AppColor.gray600,
+                      fridgeItem.note!,
+                      style: TextStyle(
+                        color: AppThemeColors.muted.resolve(context),
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                       ),
@@ -324,35 +340,68 @@ class _FridgeViewState extends State<_FridgeView> {
                   ],
                 ],
               ),
+              IconButton(
+                onPressed: () async {
+                  await pushPage(
+                    context,
+                    FridgeItemDetailPage(fridgeItemId: fridgeItem.id),
+                  );
+                  if (mounted) {
+                    context.read<FridgeItemsViewModel>().load();
+                  }
+                },
+                icon: Icon(
+                  LucideIcons.ellipsisVertical,
+                  size: 20,
+                  color: AppThemeColors.muted.resolve(context),
+                ),
+              ),
+              
+            ],
+          ),
+          Divider(
+            height: 17,
+            color: AppThemeColors.divider.resolve(context),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Vị trí bảo quản',
+                style: TextStyle(
+                  color: AppThemeColors.muted.resolve(context),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
               BadgeWidget(
-                icon: item.location.icon,
-                label: item.location.label,
-                badgeColor: item.location == StorageLocation.cool
-                    ? AppColor.green50
-                    : AppColor.blue50,
-                labelColor: item.location == StorageLocation.cool
-                    ? AppColor.green500
-                    : AppColor.blue500,
+                icon: fridgeItem.location.icon,
+                label: fridgeItem.location.label,
+                badgeColor: fridgeItem.location.badgeColor.resolve(context),
+                labelColor: fridgeItem.location.color.resolve(context),
               ),
             ],
           ),
-          const Divider(height: 17, thickness: 1, color: AppColor.gray200),
+          const SizedBox(height: 8),
           InfoRow(
             label: 'Định lượng',
-            value: '${item.quantity} ${item.food.unit.name}',
+            value: '${fridgeItem.quantity} ${fridgeItem.food.unit.name}',
           ),
           const SizedBox(height: 8),
           InfoRow(
             label: 'Ngày mua',
-            value: item.purchasedAt != null
-                ? FormatUtils.formatDate(item.purchasedAt!)
+            value: fridgeItem.purchasedAt != null
+                ? FormatUtils.formatDate(fridgeItem.purchasedAt!)
                 : 'Không xác định',
           ),
           const SizedBox(height: 8),
           Column(
             children: [
-              InfoRow(label: 'Hạn sử dụng', value: '${item.daysLeft} ngày'),
-              const SizedBox(height: 8),
+              InfoRow(
+                label: 'Hạn sử dụng',
+                value: '${fridgeItem.daysLeft} ngày',
+              ),
+              const SizedBox(height: 4),
               Row(
                 children: List.generate(3, (index) {
                   final bool isActive = index < activeCount;
@@ -362,8 +411,8 @@ class _FridgeViewState extends State<_FridgeView> {
                       margin: EdgeInsets.only(right: index < 2 ? 4.0 : 0.0),
                       decoration: BoxDecoration(
                         color: isActive
-                            ? item.status.labelColor
-                            : AppColor.gray200,
+                            ? fridgeItem.status.color.resolve(context)
+                            : AppThemeColors.slateBorder.resolve(context),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -371,18 +420,6 @@ class _FridgeViewState extends State<_FridgeView> {
                 }),
               ),
             ],
-          ),
-          const Divider(height: 17, thickness: 1, color: AppColor.gray200),
-          OutlineButton(
-            onPressed: () async {
-              await pushPage(
-                context,
-                FridgeItemPage(fridgeItemId: item.id),
-              ); // TEMP_MOCK_START
-              context.read<FridgeViewModel>().load();
-            },
-            label: 'Xem chi tiết',
-            icon: LucideIcons.arrowRight,
           ),
         ],
       ),

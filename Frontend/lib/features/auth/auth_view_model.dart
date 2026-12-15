@@ -1,4 +1,4 @@
-import '../group/account_service.dart';
+import '../user/user_service.dart';
 import './session_service.dart';
 import '../../core/api_client.dart';
 import '../../core/base_view_model.dart';
@@ -16,25 +16,25 @@ class LoginNeedsVerify extends LoginOutcome {
 class AuthViewModel extends BaseViewModel {
   AuthViewModel(this._session, this._account);
   final SessionService _session;
-  final AccountService _account;
+  final UserService _account;
 
   String get serverUrl => _session.serverUrl;
   Future<void> setServerUrl(String url) => _session.setServerUrl(url);
 
-  Future<LoginOutcome> login(String email, String password) => runSave(() async {
+  Future<LoginOutcome> login(String username, String password) => runSave(() async {
         try {
-          await _session.login(email, password);
+          await _session.login(username, password);
           return LoginOk();
         } on ApiException catch (e) {
           if (e.code == '00044') {
             // Email chưa xác minh: gửi mã mới rồi chuyển sang màn nhập OTP
             String? token;
             try {
-              token = await _account.sendVerificationCode(email);
+              token = await _account.sendVerificationCode(username);
             } on ApiException {
               token = null;
             }
-            return LoginNeedsVerify(email.trim(), token);
+            return LoginNeedsVerify(username.trim(), token);
           }
           rethrow;
         }

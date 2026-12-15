@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
-
-import '../features/group/account_service.dart';
+import '../features/group/group_service.dart';
+import '../features/user/user_service.dart';
 import '../features/ai/admin_ai_service.dart';
+import '../features/ai/ai_repository.dart';
 import '../features/auth/reset_password_view_model.dart';
 import '../features/stats/insight_service.dart';
 import '../features/meal/meal_service.dart';
@@ -13,6 +14,7 @@ import '../features/food/food_service.dart';
 import '../features/auth/session_service.dart';
 import '../features/shopping/shopping_service.dart';
 import '../core/settings_store.dart';
+import '../core/theme_service.dart';
 import '../core/token_store.dart';
 import '../core/api_client.dart';
 import '../features/auth/auth_repository.dart';
@@ -45,18 +47,21 @@ Future<List<SingleChildWidget>> createDependencies() async {
 
   final authRepo = AuthRepository(api, tokens);
   final session = SessionService(authRepo, api, settings);
+  final themeService = ThemeService(settings);
 
   return [
     ChangeNotifierProvider<SessionService>.value(value: session),
+    ChangeNotifierProvider<ThemeService>.value(value: themeService),
     ChangeNotifierProvider<InsightService>(create: (_) => InsightService(InsightRepository(api))),
     Provider<MediaResolver>.value(value: MediaResolver(api)),
-    Provider<AccountService>.value(value: AccountService(authRepo, GroupRepository(api), session)),
+    Provider<GroupService>.value(value: GroupService(GroupRepository(api), session)),
+    Provider<UserService>.value(value: UserService(authRepo, session)),
     ChangeNotifierProvider<ResetPasswordViewModel>.value(
-      value: ResetPasswordViewModel(AccountService(authRepo, GroupRepository(api), session)),
+      value: ResetPasswordViewModel(UserService(authRepo, session)),
     ),
     Provider<FoodService>.value(value: FoodService(FoodRepository(api))),
     Provider<ShoppingService>.value(value: ShoppingService(ShoppingRepository(api))),
-    Provider<MealService>.value(value: MealService(MealPlanRepository(api))),
+    Provider<MealPlanService>.value(value: MealPlanService(MealPlanRepository(api))),
     Provider<RecipeService>.value(value: RecipeService(RecipeRepository(api))),
     Provider<AdminService>.value(value: AdminService(AdminRepository(api))),
     Provider<AiService>.value(value: AiService(AiRepository(api))),

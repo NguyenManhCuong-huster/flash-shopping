@@ -9,6 +9,7 @@ import '../food/food_service.dart';
 import '../food/food_view_model.dart';
 import '../food/food_picker_modal.dart';
 import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
@@ -102,7 +103,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
     double quantity,
   ) {
     if (_ingredients.any((i) => i.foodId == foodId)) {
-      return showMessage(
+      return showToastMessage(
         context,
         'Nguyên liệu đã có trong danh sách',
         error: true,
@@ -206,11 +207,10 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColor.emerald50,
+      backgroundColor: AppThemeColors.background.resolve(context),
       body: SafeArea(
         child: Column(
           children: [
-            const SizedBox(height: 16),
             _buildHeader(context),
             const SizedBox(height: 16),
             Expanded(
@@ -220,8 +220,8 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _buildRecipeImageSection(),
-                      const SizedBox(height: 16),
+                      // _buildRecipeImageSection(),
+                      // const SizedBox(height: 16),
                       _buildRecipeInfoSection(),
                       const SizedBox(height: 16),
                       _buildIngredientSection(_ingredients),
@@ -256,7 +256,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
           Text(
             isEdit ? 'Chỉnh sửa công thức' : 'Thêm công thức mới',
             style: TextStyle(
-              color: AppColor.gray800,
+              color: AppThemeColors.text.resolve(context),
               fontSize: 24,
               fontWeight: FontWeight.w600,
             ),
@@ -281,19 +281,25 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
           width: double.infinity,
           height: 160,
           decoration: BoxDecoration(
-            color: AppColor.gray50,
-            border: Border.all(color: AppColor.gray200),
+            color: AppThemeColors.slateCard.resolve(context),
+            border: Border.all(
+              color: AppThemeColors.slateBorder.resolve(context),
+            ),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.image, size: 48, color: AppColor.gray500),
+              Icon(
+                LucideIcons.image,
+                size: 48,
+                color: AppThemeColors.muted.resolve(context),
+              ),
               const SizedBox(height: 8),
               Text(
                 'Chọn ảnh cho công thức',
                 style: TextStyle(
-                  color: AppColor.gray600,
+                  color: AppThemeColors.muted.resolve(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                 ),
@@ -313,76 +319,58 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
         children: [
           SectionTitle('Thông tin công thức'),
           const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColor.white,
-              border: Border.all(color: AppColor.gray200),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              children: [
-                CustomTextFormField(
-                  labelText: 'Tên công thức món ăn',
+          CustomTextFormField(
+            labelText: 'Tên công thức món ăn',
+            required: true,
+            hintText: 'Nhập tên công thức',
+            controller: _nameController,
+            validator: (v) =>
+                Validators.required(v, 'Tên món') ??
+                Validators.maxLength(v, 150, 'Tên món'),
+          ),
+          const SizedBox(height: 8),
+          CustomTextFormField(
+            labelText: 'Mô tả công thức',
+            required: true,
+            hintText: 'Nhập mô tả cho món ăn',
+            controller: _descController,
+            maxLines: 2,
+            maxLength: 500,
+            validator: (v) =>
+                Validators.required(v, 'Mô tả') ??
+                Validators.maxLength(v, 500, 'Mô tả'),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: CustomTextFormField(
+                  labelText: 'Thời gian nấu (phút)',
                   required: true,
-                  hintText: 'Nhập tên công thức',
-                  controller: _nameController,
-                  validator: (v) =>
-                      Validators.required(v, 'Tên món') ??
-                      Validators.maxLength(v, 150, 'Tên món'),
-                ),
-                const SizedBox(height: 8),
-                CustomTextFormField(
-                  labelText: 'Mô tả công thức',
-                  required: true,
-                  hintText: 'Nhập mô tả cho món ăn',
-                  controller: _descController,
-                  maxLines: 2,
-                  maxLength: 500,
-                  validator: (v) =>
-                      Validators.required(v, 'Mô tả') ??
-                      Validators.maxLength(v, 500, 'Mô tả'),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomTextFormField(
-                        labelText: 'Thời gian nấu (phút)',
-                        required: true,
-                        hintText: 'Nhập thời gian nấu (tùy chọn)',
-                        controller: _cookTimeController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d*\.?\d*'),
-                          ),
-                        ],
-                        validator: (v) =>
-                            Validators.required(v, 'Thời gian nấu'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: CustomTextFormField(
-                        labelText: 'Khẩu phần',
-                        required: true,
-                        hintText: 'Nhập số khẩu phần (tùy chọn)',
-                        controller: _servingsController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d*\.?\d*'),
-                          ),
-                        ],
-                        validator: (v) =>
-                            Validators.required(v, 'Số khẩu phần'),
-                      ),
-                    ),
+                  hintText: 'Nhập thời gian nấu (tùy chọn)',
+                  controller: _cookTimeController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
                   ],
+                  validator: (v) => Validators.required(v, 'Thời gian nấu'),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: CustomTextFormField(
+                  labelText: 'Khẩu phần',
+                  required: true,
+                  hintText: 'Nhập số khẩu phần (tùy chọn)',
+                  controller: _servingsController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                  ],
+                  validator: (v) => Validators.required(v, 'Số khẩu phần'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -404,7 +392,6 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                 title: 'Chọn nguyên liệu',
                 icon: LucideIcons.packagePlus,
                 subtitle: 'Thêm nguyên liệu cho công thức',
-                isScrollable: false,
                 child: ChangeNotifierProvider(
                   create: (context) =>
                       FoodsViewModel(context.read<FoodService>())..initPicker(),
@@ -415,16 +402,17 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                 _addIngredient(food.id, food.name, food.unit.name, 1);
               }
             },
-            backgroundColor: AppColor.amber50,
+            backgroundColor: AppThemeColors.amberCard.resolve(context),
+            borderColor: AppThemeColors.amberBorder.resolve(context),
             label: 'Thêm nguyên liệu',
-            labelColor: AppColor.amber500,
+            labelColor: AppThemeColors.secondary.resolve(context),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: ingredients.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
+            separatorBuilder: (context, index) => const SizedBox(height: 16),
             itemBuilder: (context, index) {
               final ingredient = ingredients[index];
               return _buildIngredientCard(ingredient);
@@ -437,10 +425,10 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
 
   Widget _buildIngredientCard(_Ingredient ingredient) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -451,14 +439,14 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
               Expanded(
                 child: Text(
                   ingredient.foodName ?? 'Tên thực phẩm',
-                  style: const TextStyle(
-                    color: AppColor.gray800,
+                  style: TextStyle(
+                    color: AppThemeColors.text.resolve(context),
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 16),
               SizedBox(
                 width: 80,
                 child: CustomTextFormField(
@@ -495,17 +483,17 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                     ? LucideIcons.squareCheckBig
                     : LucideIcons.square,
                 iconColor: ingredient.isMainIngredient
-                    ? AppColor.emerald500
-                    : AppColor.gray500,
+                    ? AppThemeColors.primary.resolve(context)
+                    : AppThemeColors.muted.resolve(context),
               ),
               IconButton(
                 onPressed: () {
                   _removeIngredient(_ingredients.indexOf(ingredient));
                 },
-                icon: const Icon(
+                icon: Icon(
                   LucideIcons.trash2,
                   size: 20,
-                  color: AppColor.red500,
+                  color: AppThemeColors.danger.resolve(context),
                 ),
                 visualDensity: VisualDensity.compact,
               ),
@@ -525,12 +513,17 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
           SectionTitle('Các bước thực hiện', subtitle: '${steps.length} bước'),
           const SizedBox(height: 8),
           OutlineButton(
-            onPressed: _addStep,
-            backgroundColor: AppColor.amber50,
+            onPressed: () {
+              setState(() {
+                _steps.add(_Step('', ''));
+              });
+            },
+            backgroundColor: AppThemeColors.amberCard.resolve(context),
+            borderColor: AppThemeColors.amberBorder.resolve(context),
             label: 'Thêm bước thực hiện',
-            labelColor: AppColor.amber500,
+            labelColor: AppThemeColors.secondary.resolve(context),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -550,11 +543,11 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
   Widget _buildStepCard(_Step step, int index) {
     return Container(
       key: ObjectKey(step),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(8),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -564,19 +557,12 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColor.amber500,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Bước ${index + 1}',
-                  style: const TextStyle(
-                    color: AppColor.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                'Bước ${index + 1}',
+                style: TextStyle(
+                  color: AppThemeColors.secondary.resolve(context),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               Row(
@@ -592,12 +578,12 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                   ),
                   ReorderableDelayedDragStartListener(
                     index: index,
-                    child: const Padding(
-                      padding: EdgeInsets.all(8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
                       child: Icon(
                         LucideIcons.gripVertical,
                         size: 20,
-                        color: AppColor.gray500,
+                        color: AppThemeColors.muted.resolve(context),
                       ),
                     ),
                   ),

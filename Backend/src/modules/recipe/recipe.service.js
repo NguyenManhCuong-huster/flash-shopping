@@ -7,7 +7,7 @@ import { findFoodById } from '../food/food.repo.js';
 import { compareWithStock, loadFridgeStock, loadRecipeRequirements } from './ingredients.js';
 
 const RECIPE_SELECT = `
-  SELECT r.id, r.group_id, r.name, r.description, r.created_at, r.updated_at, r.created_by,
+  SELECT r.id, r.group_id, r.name, r.description, r.cooking_time_minutes, r.servings, r.created_at, r.updated_at, r.created_by,
          cu.name AS created_by_name
     FROM recipes r
     LEFT JOIN users cu ON cu.id = r.created_by`;
@@ -17,6 +17,8 @@ function toRecipeDto(r, ingredients = [], steps = []) {
     id: Number(r.id),
     name: r.name,
     description: r.description,
+    cookingTimeMinutes: r.cooking_time_minutes,
+    servings: r.servings,
     createdById: r.created_by ? Number(r.created_by) : 0,
     createdByName: r.created_by_name ?? '',
     ingredients: ingredients ?? [],
@@ -28,13 +30,15 @@ async function loadIngredients(db, recipeIds) {
   const map = new Map(recipeIds.map((id) => [id, []]));
   if (!recipeIds.length) return map;
   const { rows } = await db.query(
-    `SELECT ri.recipe_id, ri.quantity, f.id AS food_id, f.name AS food_name, un.name AS unit_name
+    `SELECT ri.recipe_id, ri.quantity, ri.is_main_ingredient, f.id AS food_id, f.name AS food_name, un.name AS unit_name
        FROM recipe_ingredients ri JOIN foods f ON f.id = ri.food_id JOIN units un ON un.id = f.unit_id
-      WHERE ri.recipe_id = ANY($1::bigint[]) ORDER BY f.name`,
+      WHERE ri.recipe_id = ANY($1::bigint[]) ORDER BY ri.is_main_ingredient DESC, f.name`,
     [recipeIds],
   );
   for (const r of rows) {
-    map.get(r.recipe_id).push({ foodId: r.food_id, foodName: r.food_name, unit: r.unit_name, quantity: r.quantity });
+    map.get(r.recipe_id).push({
+      foodId: r.food_id, foodName: r.food_name, unit: r.unit_name, quantity: r.quantity, isMainIngredient: r.is_main_ingredient,
+    });
   }
   return map;
 }
@@ -80,7 +84,7 @@ async function resolveIngredients(db, groupId, raw) {
     ensure(food, '00532', { index, foodId, reason: 'Thực phẩm không tồn tại trong nhóm' });
     ensure(!seen.has(food.id), '00532', { index, foodId, reason: 'Nguyên liệu bị trùng' });
     seen.add(food.id);
-    out.push({ foodId: food.id, quantity });
+    out.push({ foodId: food.id, quantity, isMainIngredient: it.isMainIngredient === true });
   }
   return out;
 }
@@ -88,12 +92,10 @@ async function resolveIngredients(db, groupId, raw) {
 async function saveIngredients(db, groupId, recipeId, ingredients) {
   await db.query('DELETE FROM recipe_ingredients WHERE recipe_id = $1', [recipeId]);
   for (const ing of ingredients) {
-    await db.query('INSERT INTO recipe_ingredients (recipe_id, group_id, food_id, quantity) VALUES ($1, $2, $3, $4)', [
-      recipeId,
-      groupId,
-      ing.foodId,
-      ing.quantity,
-    ]);
+    await db.query(
+      'INSERT INTO recipe_ingredients (recipe_id, group_id, food_id, quantity, is_main_ingredient) VALUES ($1, $2, $3, $4, $5)',
+      [recipeId, groupId, ing.foodId, ing.quantity, ing.isMainIngredient],
+    );
   }
 }
 
@@ -107,36 +109,50 @@ async function saveSteps(db, recipeId, steps) {
   }
 }
 
-/** POST recipe/ {name, description, steps, ingredients?} */
+function parseSteps(raw) {
+  const list = maybeJson(raw);
+  ensure(Array.isArray(list) && list.length >= 1 && list.length <= 50, '00539');
+  const steps = [];
+  const seen = new Set();
+  for (const [index, it] of list.entries()) {
+    const stepNumber = toId(it?.stepNumber);
+    ensure(stepNumber, '00539', { index, reason: 'Thiếu stepNumber' });
+    ensure(!seen.has(stepNumber), '00539', { index, reason: 'stepNumber bị trùng' });
+    seen.add(stepNumber);
+    const title = cleanString(it.title, { min: 1, max: 150 });
+    ensure(title, '00539', { index, reason: 'Thiếu title' });
+    const description = cleanString(it.description, { min: 1, max: 2000 });
+    ensure(description, '00539', { index, reason: 'Thiếu description' });
+    steps.push({ stepNumber, title, description });
+  }
+  return steps;
+}
+
+/** Số nguyên trong [min, max]; undefined/null/'' => null (không đổi / dùng mặc định của DB). */
+function optionalInt(v, min, max) {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  ensure(Number.isInteger(n) && n >= min && n <= max, '00005');
+  return n;
+}
+
+/** POST recipe/ {name, description, cookingTimeMinutes?, servings?, steps, ingredients?} */
 export async function createRecipe(ctx, body = {}) {
   const name = cleanString(body.name, { min: 1, max: 150 });
   ensure(name, '00351');
   const description = cleanString(body.description, { min: 1, max: 2000 });
   ensure(description, '00352');
+  const cookingTimeMinutes = optionalInt(body.cookingTimeMinutes, 0, 1440) ?? 0;
+  const servings = optionalInt(body.servings, 1, 100) ?? 1;
   const groupId = requireMember(ctx, '00096');
-
-  const rawSteps = maybeJson(body.steps);
-  ensure(Array.isArray(rawSteps) && rawSteps.length >= 1 && rawSteps.length <= 50, '00539');
-  const steps = [];
-  const seenStepNumbers = new Set();
-  for (const [index, it] of rawSteps.entries()) {
-    const stepNumber = toId(it?.stepNumber);
-    ensure(stepNumber, '00539', { index, reason: 'Thiếu stepNumber' });
-    ensure(!seenStepNumbers.has(stepNumber), '00539', { index, reason: 'stepNumber bị trùng' });
-    seenStepNumbers.add(stepNumber);
-    const title = cleanString(it.title, { min: 1, max: 150 });
-    ensure(title, '00539', { index, reason: 'Thiếu title' });
-    const desc = cleanString(it.description, { min: 1, max: 2000 });
-    ensure(desc, '00539', { index, reason: 'Thiếu description' });
-    steps.push({ stepNumber, title, description: desc });
-  }
+  const steps = parseSteps(body.steps);
 
   const id = await withTx(async (db) => {
     const ingredients = body.ingredients !== undefined ? await resolveIngredients(db, groupId, body.ingredients) : [];
     const { rows } = await db.query(
-      `INSERT INTO recipes (group_id, created_by, name, description)
-       VALUES ($1, $2, $3, $4) RETURNING id`,
-      [groupId, ctx.userId, name, description],
+      `INSERT INTO recipes (group_id, created_by, name, description, cooking_time_minutes, servings)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [groupId, ctx.userId, name, description, cookingTimeMinutes, servings],
     );
     await saveIngredients(db, groupId, rows[0].id, ingredients);
     await saveSteps(db, rows[0].id, steps);
@@ -148,15 +164,16 @@ export async function createRecipe(ctx, body = {}) {
 
 /** Người tạo hoặc trưởng nhóm mới được sửa/xóa (created_by là bổ sung thiết kế của báo cáo). */
 function assertCanModify(ctx, recipe) {
-  if (recipe.created_by !== ctx.userId && ctx.groupRole !== 'admin') throw new AppError('00533');
+  if (recipe.created_by !== ctx.userId && ctx.groupRole !== 'leader') throw new AppError('00533');
 }
 
-/** PUT recipe/ {recipeId, newName?, newDescription?, newSteps?, newIngredients?} */
-export async function updateRecipe(ctx, body = {}) {
-  ensure(body && Object.keys(body).length, '00358');
-  const recipeId = toId(body.recipeId);
+/**
+ * PUT recipe/:recipeId {newName?, newDescription?, newCookingTimeMinutes?, newServings?, newSteps?, newIngredients?}
+ */
+export async function updateRecipe(ctx, rawRecipeId, body = {}) {
+  const recipeId = toId(rawRecipeId);
   ensure(recipeId, '00359');
-  const keys = ['newName', 'newDescription', 'newSteps', 'newIngredients'];
+  const keys = ['newName', 'newDescription', 'newCookingTimeMinutes', 'newServings', 'newSteps', 'newIngredients'];
   ensure(keys.some((k) => body[k] !== undefined), '00163');
 
   let newDescription = null;
@@ -169,24 +186,9 @@ export async function updateRecipe(ctx, body = {}) {
     newName = cleanString(body.newName, { min: 1, max: 150 });
     ensure(newName, '00351');
   }
-  let newSteps = null;
-  if (body.newSteps !== undefined) {
-    const raw = maybeJson(body.newSteps);
-    ensure(Array.isArray(raw) && raw.length >= 1 && raw.length <= 50, '00539');
-    newSteps = [];
-    const seen = new Set();
-    for (const [index, it] of raw.entries()) {
-      const stepNumber = toId(it?.stepNumber);
-      ensure(stepNumber, '00539', { index, reason: 'Thiếu stepNumber' });
-      ensure(!seen.has(stepNumber), '00539', { index, reason: 'stepNumber bị trùng' });
-      seen.add(stepNumber);
-      const title = cleanString(it.title, { min: 1, max: 150 });
-      ensure(title, '00539', { index, reason: 'Thiếu title' });
-      const desc = cleanString(it.description, { min: 1, max: 2000 });
-      ensure(desc, '00539', { index, reason: 'Thiếu description' });
-      newSteps.push({ stepNumber, title, description: desc });
-    }
-  }
+  const newCookingTimeMinutes = optionalInt(body.newCookingTimeMinutes, 0, 1440);
+  const newServings = optionalInt(body.newServings, 1, 100);
+  const newSteps = body.newSteps !== undefined ? parseSteps(body.newSteps) : null;
   const groupId = requireMember(ctx, '00096');
 
   await withTx(async (db) => {
@@ -201,6 +203,8 @@ export async function updateRecipe(ctx, body = {}) {
     };
     if (newName) push('name', newName);
     if (newDescription) push('description', newDescription);
+    if (newCookingTimeMinutes !== null) push('cooking_time_minutes', newCookingTimeMinutes);
+    if (newServings !== null) push('servings', newServings);
     await db.query(`UPDATE recipes SET ${sets.join(', ')} WHERE id = $1`, params);
     if (body.newIngredients !== undefined) {
       await saveIngredients(db, groupId, recipeId, await resolveIngredients(db, groupId, body.newIngredients));
@@ -213,10 +217,9 @@ export async function updateRecipe(ctx, body = {}) {
   return result('00370', { recipe: await loadRecipe({ query }, groupId, recipeId) });
 }
 
-/** DELETE recipe/ {recipeId} */
-export async function deleteRecipe(ctx, body = {}) {
-  ensure(body && Object.keys(body).length, '00371');
-  const recipeId = toId(body.recipeId);
+/** DELETE recipe/:recipeId */
+export async function deleteRecipe(ctx, rawRecipeId) {
+  const recipeId = toId(rawRecipeId);
   ensure(recipeId, '00359');
   const groupId = requireMember(ctx, '00096');
   await withTx(async (db) => {

@@ -4,7 +4,6 @@ import '../../core/model_common.dart';
 import '../shopping/shopping.dart';
 import '../../core/api_client.dart';
 
-/// UC07, UC08, UC09: công thức, kế hoạch bữa ăn, gợi ý món.
 class RecipeRepository {
   RecipeRepository(this._api);
   final ApiClient _api;
@@ -21,9 +20,28 @@ class RecipeRepository {
   Future<Recipe> recipe(int id) async =>
       Recipe.fromJson(asJson((await _api.get('/recipe/$id')).map['recipe']));
 
+  List<Map<String, dynamic>> _ingredientsJson(List<RecipeIngredient> ingredients) =>
+      ingredients
+          .map((i) => {
+                'foodId': i.foodId,
+                'quantity': i.quantity,
+                'isMainIngredient': i.isMainIngredient,
+              })
+          .toList();
+
+  List<Map<String, dynamic>> _stepsJson(List<RecipeStep> steps) => steps
+      .map((s) => {
+            'stepNumber': s.stepNumber,
+            'title': s.title,
+            'description': s.description,
+          })
+      .toList();
+
   Future<Recipe> createRecipe({
     required String name,
     required String description,
+    int? cookingTimeMinutes,
+    int? servings,
     required List<RecipeIngredient> ingredients,
     required List<RecipeStep> steps,
   }) async {
@@ -32,18 +50,10 @@ class RecipeRepository {
       data: {
         'name': name,
         'description': description,
-        'ingredients': ingredients
-            .map((i) => {'foodId': i.foodId, 'quantity': i.quantity})
-            .toList(),
-        'steps': steps
-            .map(
-              (s) => {
-                'stepNumber': s.stepNumber,
-                'title': s.title,
-                'description': s.description,
-              },
-            )
-            .toList(),
+        if (cookingTimeMinutes != null) 'cookingTimeMinutes': cookingTimeMinutes,
+        if (servings != null) 'servings': servings,
+        'ingredients': _ingredientsJson(ingredients),
+        'steps': _stepsJson(steps),
       },
     );
     return Recipe.fromJson(asJson(r.map['recipe']));
@@ -53,36 +63,26 @@ class RecipeRepository {
     int id, {
     String? name,
     String? description,
+    int? cookingTimeMinutes,
+    int? servings,
     List<RecipeIngredient>? ingredients,
     List<RecipeStep>? steps,
   }) async {
     final r = await _api.put(
-      '/recipe',
+      '/recipe/$id',
       data: {
-        'recipeId': id,
         if (name != null) 'newName': name,
         if (description != null) 'newDescription': description,
-        if (ingredients != null)
-          'newIngredients': ingredients
-              .map((i) => {'foodId': i.foodId, 'quantity': i.quantity})
-              .toList(),
-        if (steps != null)
-          'newSteps': steps
-              .map(
-                (s) => {
-                  'stepNumber': s.stepNumber,
-                  'title': s.title,
-                  'description': s.description,
-                },
-              )
-              .toList(),
+        if (cookingTimeMinutes != null) 'newCookingTimeMinutes': cookingTimeMinutes,
+        if (servings != null) 'newServings': servings,
+        if (ingredients != null) 'newIngredients': _ingredientsJson(ingredients),
+        if (steps != null) 'newSteps': _stepsJson(steps),
       },
     );
     return Recipe.fromJson(asJson(r.map['recipe']));
   }
 
-  Future<void> deleteRecipe(int id) =>
-      _api.delete('/recipe', data: {'recipeId': id});
+  Future<void> deleteRecipe(int id) => _api.delete('/recipe/$id');
 
   Future<List<RecipeSuggestion>> suggestions({
     bool onlyCookable = false,

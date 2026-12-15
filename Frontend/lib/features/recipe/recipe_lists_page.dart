@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
-import '../../core/utils/mock_data.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/buttons/outline_button.dart';
@@ -12,7 +13,6 @@ import 'recipe_detail_page.dart';
 import 'recipe_form_page.dart';
 import 'recipe_view_model.dart';
 import 'recipe_service.dart';
-
 import 'recipe_suggestions_page.dart';
 
 class RecipesPage extends StatelessWidget {
@@ -32,62 +32,70 @@ class _RecipesView extends StatefulWidget {
 }
 
 class _RecipesViewState extends State<_RecipesView> {
-  String _query = '';
-  List<Recipe> _filteredRecipes(List<Recipe> recipes) {
-    final lowerQuery = _query.toLowerCase();
-    return recipes.where((recipe) {
-      final matchesQuery =
-          lowerQuery.isEmpty ||
-          recipe.name.toLowerCase().contains(lowerQuery) ||
-          recipe.description.toLowerCase().contains(lowerQuery);
-      return matchesQuery;
-    }).toList();
+  Timer? _debounceSearch;
+
+  @override
+  void dispose() {
+    _debounceSearch?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<RecipesViewModel>();
-    final filteredRecipes = _filteredRecipes(MockData.recipes);
+    final recipes = vm.recipes;
     return Scaffold(
-      backgroundColor: AppColor.emerald50,
-      floatingActionButton: GestureDetector(
-        onTap: () async {
-          if (await pushPage<bool>(context, const RecipeFormPage()) == true)
+      backgroundColor: AppThemeColors.background.resolve(context),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          final submitData = await pushPage<RecipeSubmitData>(
+            context,
+            const RecipeFormPage(),
+          );
+          if (submitData == null || !context.mounted) return;
+
+          final ok = await runAction(context, () async {
+            await vm.createRecipe(submitData);
+            return true;
+          }, success: 'Đã tạo công thức mới');
+
+          if (ok == true) {
             vm.load();
+          }
         },
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColor.primary,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: AppColor.gray400.withValues(alpha: 0.2),
-                blurRadius: 4,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Icon(
-            LucideIcons.filePlusCorner,
+        backgroundColor: AppColor.emerald500,
+        icon: const Icon(
+          LucideIcons.plus,
+          size: 20,
+          color: AppColor.white,
+        ),
+        label: const Text(
+          'Tạo công thức mới',
+          style: TextStyle(
             color: AppColor.white,
-            size: 20,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 92),
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              _buildHeader(context, vm),
-              const SizedBox(height: 16),
-              _buildSearchField(),
-              const SizedBox(height: 16),
-              _buildRecipesSection(vm, filteredRecipes),
-            ],
-          ),
+        child: Column(
+          children: [
+            _buildHeader(context, vm),
+            const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 80),
+                child: Column(
+                  children: [
+                    _buildSearchField(vm),
+                    const SizedBox(height: 16),
+                    _buildRecipesSection(vm, recipes),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -105,10 +113,10 @@ class _RecipesViewState extends State<_RecipesView> {
               Navigator.pop(context);
             },
           ),
-          const Text(
+          Text(
             'Công thức nấu ăn',
             style: TextStyle(
-              color: AppColor.gray800,
+              color: AppThemeColors.text.resolve(context),
               fontSize: 24,
               fontWeight: FontWeight.w600,
             ),
@@ -116,49 +124,53 @@ class _RecipesViewState extends State<_RecipesView> {
 
           IconButtonWidget(
             icon: LucideIcons.sparkles,
-            onTap: () => pushPage(context, const SuggestionsPage()),
+            onTap: () => pushPage(context, const RecipeSuggestionsPage()),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSearchField() {
+  Widget _buildSearchField(RecipesViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: TextField(
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.all(8),
-          hintText: 'Tìm danh sách mua sắm...',
-          hintStyle: const TextStyle(
-            color: AppColor.gray400,
+          contentPadding: const EdgeInsets.all(6),
+          hintText: 'Tìm công thức nấu ăn...',
+          hintStyle: TextStyle(
+            color: AppThemeColors.muted.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             LucideIcons.search,
-            color: AppColor.gray600,
             size: 16,
+            color: AppThemeColors.muted.resolve(context),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColor.gray200),
+            borderSide: BorderSide(color: AppThemeColors.slateBorder.resolve(context)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColor.primary),
+            borderSide: BorderSide(color: AppThemeColors.primary.resolve(context)),
           ),
           filled: true,
-          fillColor: AppColor.white,
+          fillColor: AppThemeColors.surface.resolve(context),
         ),
-        style: const TextStyle(
-          color: AppColor.gray800,
+        style: TextStyle(
+          color: AppThemeColors.text.resolve(context),
           fontSize: 16,
           fontWeight: FontWeight.w500,
         ),
-        onChanged: (query) => setState(() {
-          _query = query;
-        }),
+        onChanged: (value) {
+          _debounceSearch?.cancel();
+          _debounceSearch = Timer(const Duration(milliseconds: 400), () {
+            vm.query = value;
+            vm.load();
+          });
+        },
       ),
     );
   }
@@ -199,51 +211,47 @@ class _RecipesViewState extends State<_RecipesView> {
 
   Widget _buildRecipeCard(Recipe recipe) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: AppColor.white,
-        border: Border.all(color: AppColor.gray200),
+        color: AppThemeColors.card.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.gray400.withValues(alpha: 0.2),
-            blurRadius: 4,
-            offset: Offset(0, 4),
-          ),
-        ],
+        
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             recipe.name,
-            style: const TextStyle(
-              color: AppColor.gray800,
-              fontSize: 18,
+            style: TextStyle(
+              color: AppThemeColors.text.resolve(context),
+              fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 4),
           Text(
             recipe.description,
-            style: const TextStyle(
-              color: AppColor.gray600,
-              fontSize: 14,
+            style: TextStyle(
+              color: AppThemeColors.muted.resolve(context),
+              fontSize: 12,
               fontWeight: FontWeight.w400,
             ),
           ),
           const SizedBox(height: 8),
-
           OutlineButton(
             onPressed: () async {
-              final needRefresh = await pushPage<bool>(context, RecipeDetailPage(recipe: recipe));
+              final needRefresh = await pushPage<bool>(
+                context,
+                RecipeDetailPage(recipe: recipe),
+              );
               if (needRefresh == true) {
                 context.read<RecipesViewModel>().load();
               }
             },
-            backgroundColor: AppColor.amber50,
+            backgroundColor: AppThemeColors.amberCard.resolve(context),
+            borderColor: AppThemeColors.amberBorder.resolve(context),
             label: 'Xem chi tiết',
-            labelColor: AppColor.amber500,
+            labelColor: AppThemeColors.secondary.resolve(context),
           ),
         ],
       ),
