@@ -7,21 +7,13 @@ import 'meal_plan_view_model.dart';
 import '../recipe/recipe.dart';
 import '../recipe/recipe_form_page.dart';
 import '../recipe/recipe_service.dart';
-<<<<<<< HEAD
 import '../group/group_service.dart';
 import '../auth/session_service.dart';
-=======
-import '../auth/session_service.dart';
-import '../group/account_service.dart';
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
 import 'ingredients/add_missing_ingredient_modal.dart';
 import '../shopping/shopping_session_detail_page.dart';
 import '../shopping/shopping_service.dart';
 import '../../core/utils/app_colors.dart';
-<<<<<<< HEAD
 import '../../core/utils/app_theme_colors.dart';
-=======
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
 import '../../core/utils/format.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/badge_widget.dart';
@@ -64,10 +56,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<MealPlanDetailViewModel>();
-<<<<<<< HEAD
     final mealPlan = vm.mealPlan;
-=======
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     final recipe = vm.recipe;
     final ingredients = vm.ingredients;
     final isLeader = context.watch<SessionService>().isLeader;
@@ -364,13 +353,8 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
             children: [
               Text(
                 ingredient.foodName,
-<<<<<<< HEAD
                 style: TextStyle(
                   color: AppThemeColors.text.resolve(context),
-=======
-                style: const TextStyle(
-                  color: AppColor.gray800,
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),

@@ -271,13 +271,8 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                     children: [
                       Text(
                         ingredient.foodName ?? '',
-<<<<<<< HEAD
                         style: TextStyle(
                           color: AppThemeColors.text.resolve(context),
-=======
-                        style: const TextStyle(
-                          color: AppColor.gray800,
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),

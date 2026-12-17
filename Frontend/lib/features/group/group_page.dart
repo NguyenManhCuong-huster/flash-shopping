@@ -11,7 +11,6 @@ import '../auth/session_service.dart';
 import '../diet/diet_service.dart';
 import '../user/user.dart';
 import '../../core/utils/app_colors.dart';
-<<<<<<< HEAD
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/async_section.dart';
@@ -57,7 +56,6 @@ class _GroupView extends StatelessWidget {
             const SizedBox(height: 16),
             Expanded(
               child: SingleChildScrollView(
-<<<<<<< HEAD
                 child: !vm.hasFamilyGroup
                     ? _buildCreateOrJoinGroupSection(context, vm)
                     : AsyncSection(
@@ -78,71 +76,6 @@ class _GroupView extends StatelessWidget {
                                 ],
                               ),
                       ),
-=======
-                child: Column(
-                  children: [
-                    const SizedBox(height: 16),
-                    _buildHeader(context, vm),
-                    const SizedBox(height: 16),
-                    if (!vm.hasGroup)
-                      _buildCreateOrJoinGroupSection(context, vm)
-                    else ...[
-                      const SizedBox(height: 16),
-                      if (vm.group != null) _buildGroupCard(context, vm),
-                      const SizedBox(height: 16),
-                      _buildMemberSection(context, vm),
-                    ],
-                  ],
-                ),
-                // : AsyncSection(
-                //     loading: vm.loading,
-                //     error: vm.loadError,
-                //     isEmpty: g == null,
-                //     onRetry: vm.load,
-                //     child: ListView(
-                //       children: [
-                //         const Padding(
-                //           padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                //           child: Text(
-                //             'Thành viên chia sẻ chung danh sách mua sắm, tủ lạnh, công thức và kế hoạch bữa ăn.',
-                //             style: TextStyle(color: AppColor.muted),
-                //           ),
-                //         ),
-                //         for (final m in g?.members ?? const <Member>[])
-                //           _memberTile(context, vm, m),
-                //         const SizedBox(height: 16),
-                //         Padding(
-                //           padding: const EdgeInsets.symmetric(horizontal: 16),
-                //           child: OutlinedButton.icon(
-                //             style: OutlinedButton.styleFrom(
-                //               foregroundColor: AppColor.danger,
-                //             ),
-                //             onPressed: () async {
-                //               final alone = (g?.members.length ?? 0) <= 1;
-                //               final ok = await confirmDialog(
-                //                 context,
-                //                 title: 'Rời nhóm',
-                //                 message: alone
-                //                     ? 'Bạn là thành viên cuối cùng. Rời nhóm sẽ GIẢI TÁN nhóm và xóa toàn bộ dữ liệu của nhóm.'
-                //                     : 'Bạn sẽ không còn xem được dữ liệu của nhóm.',
-                //                 confirmText: 'Rời nhóm',
-                //               );
-                //               if (ok && context.mounted)
-                //                 await runAction(
-                //                   context,
-                //                   vm.leave,
-                //                   success: 'Đã rời nhóm',
-                //                 );
-                //             },
-                //             icon: const Icon(Icons.logout),
-                //             label: const Text('Rời nhóm'),
-                //           ),
-                //         ),
-                //         const SizedBox(height: 90),
-                //       ],
-                //     ),
-                //   ),
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
               ),
             ),
           ],
@@ -384,7 +317,6 @@ class _GroupView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           OutlineButton(
-<<<<<<< HEAD
             onPressed: () async {
               final submitData =
                   await showBaseModalBottomSheet<JoinGroupSubmitData>(
@@ -403,13 +335,6 @@ class _GroupView extends StatelessWidget {
                 return true;
               }, success: 'Đã tham gia nhóm');
             },
-=======
-            // Chưa có mã mời: trưởng nhóm thêm thành viên theo tên người dùng
-            onPressed: () => showMessage(
-              context,
-              'Hãy gửi tên người dùng @${context.read<SessionService>().user?.username ?? ''} cho trưởng nhóm để được thêm vào nhóm.',
-            ),
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
             backgroundColor: AppColor.amber50,
             labelColor: AppColor.amber500,
             label: 'Tham gia nhóm có sẵn',
@@ -419,14 +344,8 @@ class _GroupView extends StatelessWidget {
     );
   }
 
-<<<<<<< HEAD
   Widget _buildGroupCard(BuildContext context, GroupViewModel vm, Group group) {
     final shownMembers = group.members.take(5).toList();
-=======
-  Widget _buildGroupCard(BuildContext context, GroupViewModel vm) {
-    final Group group = vm.group!;
-    final Member? leader = group.members.where((m) => m.role == 'admin').firstOrNull;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
@@ -534,7 +453,6 @@ class _GroupView extends StatelessWidget {
                   label: 'Trưởng nhóm',
                   value: group.leader?.name ?? 'Chưa có',
                 ),
-<<<<<<< HEAD
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -555,24 +473,6 @@ class _GroupView extends StatelessWidget {
                     ),
                   ],
                 ),
-=======
-                InfoRow(label: 'Trưởng nhóm', value: leader?.name ?? '—'),
-                const SizedBox(height: 8),
-                if (vm.isLeader) ...[
-                  OutlineButton(
-                    onPressed: () {
-                      showBaseModalBottomSheet(
-                        context: context,
-                        title: 'Mời thành viên mới',
-                        icon: LucideIcons.userPlus,
-                        subtitle: 'Nhập tên người dùng của người bạn muốn mời.',
-                        child: InviteMemberModal(onAdd: vm.add),
-                      );
-                    },
-                    label: 'Thêm thành viên',
-                  ),
-                ],
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
               ],
             ),
           ),
@@ -581,17 +481,11 @@ class _GroupView extends StatelessWidget {
     );
   }
 
-<<<<<<< HEAD
   Widget _buildMemberSection(
     BuildContext context,
     GroupViewModel vm,
     Group group,
   ) {
-=======
-  Widget _buildMemberSection(BuildContext context, GroupViewModel vm) {
-    final group = vm.group;
-    if (group == null) return const SizedBox();
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(

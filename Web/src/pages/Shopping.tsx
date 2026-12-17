@@ -63,16 +63,10 @@ function SessionForm({ session, onClose, onSaved }: { session?: ShoppingSession;
     if (session) {
       const body: { newName?: string; newAssignToUsername?: string; newNote?: string } = {};
       if (f.name.trim() !== session.name) body.newName = f.name.trim();
-<<<<<<< HEAD
-      if (f.assignee !== (session.assignedTo?.username ?? '')) body.newAssignToUsername = f.assignee;
-      if (f.note !== (session.note ?? '')) body.newNote = f.note;
-      if (Object.keys(body).length === 0) return onClose();
-=======
       // Backend không cho bỏ giao (chuỗi rỗng) khi sửa => chỉ gửi khi chọn người mới
       if (f.assignee && f.assignee !== (session.assignedTo?.username ?? '')) body.newAssignToUsername = f.assignee;
       if (f.note !== (session.note ?? '')) body.newNote = f.note;
       if (!Object.keys(body).length) return onClose();
->>>>>>> dc8589c (Web: sync with new backend API and add diet page)
       if (await run(() => shoppingApi.update(session.id, body), 'Đã cập nhật danh sách')) onSaved(session.id);
     } else {
       const r = await run(() => shoppingApi.create({ name: f.name.trim(), assignToUsername: f.assignee || undefined, note: f.note || undefined }), 'Đã tạo danh sách. Hãy thêm món cần mua.');
@@ -117,11 +111,7 @@ export function ShoppingDetail() {
     if (v === null) return;
     const q = parseQty(v);
     if (!(q > 0)) return alert('Số lượng phải là số lớn hơn 0');
-<<<<<<< HEAD
-    await run(() => shoppingApi.updateTask(s!.id, t.id, { newQuantity: q }), 'Đã cập nhật');
-=======
     await run(() => shoppingApi.updateItem(id, t.id, { newQuantity: q }), 'Đã cập nhật');
->>>>>>> dc8589c (Web: sync with new backend API and add diet page)
     reload();
   }
 

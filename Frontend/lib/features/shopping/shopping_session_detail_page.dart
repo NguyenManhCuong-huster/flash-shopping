@@ -62,7 +62,6 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
   @override
   void initState() {
     super.initState();
-<<<<<<< HEAD
     _quantityController = TextEditingController();
     _noteController = TextEditingController();
   }
@@ -72,23 +71,6 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
     _quantityController.dispose();
     _noteController.dispose();
     super.dispose();
-=======
-    if (widget.openAddItems) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => showBaseModalBottomSheet<void>(
-          context: context,
-          title: 'Thêm món cần mua',
-          icon: LucideIcons.filePlusCorner,
-          child: CreatePendingItemModal(
-            shoppingSessionId: context.read<ShoppingSessionDetailViewModel>().shoppingSessionId,
-          ),
-        ).then((_) {
-          // Modal dùng ViewModel riêng => tải lại phiên để thấy món vừa thêm
-          if (mounted) context.read<ShoppingSessionDetailViewModel>().load();
-        }),
-      );
-    }
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
   }
 
   @override
@@ -103,7 +85,6 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
         shoppingSession.pendingItems.isNotEmpty;
 
     return Scaffold(
-<<<<<<< HEAD
       backgroundColor: AppThemeColors.background.resolve(context),
       body: SafeArea(
         child: Column(
@@ -126,30 +107,6 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                     _buildPurchasedShoppingItemsSection(
                       shoppingSession?.purchasedItems,
                       vm,
-=======
-      backgroundColor: AppColor.emerald50,
-      floatingActionButton: shoppingSession != null && isLeader
-          ? GestureDetector(
-              onTap: () => showBaseModalBottomSheet<void>(
-                context: context,
-                title: 'Thêm món cần mua',
-                icon: LucideIcons.shoppingBasket,
-                subtitle: 'Phiên mua sắm: ${shoppingSession.name}',
-                child: CreatePendingItemModal(
-                  shoppingSessionId: shoppingSession.id,
-                ),
-              ).then((_) => vm.load()),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColor.primary,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.gray400.withValues(alpha: 0.2),
-                      blurRadius: 4,
-                      offset: Offset(0, 4),
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
                     ),
                   ],
                 ),

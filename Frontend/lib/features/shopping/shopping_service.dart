@@ -84,7 +84,6 @@ class ShoppingService {
     quantity: quantity,
     note: note?.trim(),
   );
-<<<<<<< HEAD
   Future<void> updateItem(
     int sessionId,
     int itemId, {
@@ -93,12 +92,6 @@ class ShoppingService {
   }) => _repo.updateItem(sessionId, itemId, quantity: quantity, note: note);
   Future<void> deleteItem(int sessionId, int itemId) =>
       _repo.deleteItem(sessionId, itemId);
-=======
-  /// Backend chỉ sửa được số lượng / thực phẩm của mặt hàng chưa mua (không có ghi chú).
-  Future<void> updateItem(int sessionId, int itemId, {double? quantity}) =>
-      _repo.updateItem(sessionId, itemId, quantity: quantity);
-  Future<void> deleteItem(int sessionId, int itemId) => _repo.deleteItem(sessionId, itemId);
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
 
   /// Chỉ xác nhận các món đã mua. Nhập tủ lạnh là thao tác riêng ở phiên sau.
   Future<ShoppingSession> purchase(

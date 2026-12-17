@@ -78,7 +78,6 @@ class _HomeView extends StatelessWidget {
     final vm = context.watch<HomePageViewModel>();
     final unread = context.watch<InsightService>().unread;
     final user = session.user;
-<<<<<<< HEAD
     final expiringFoods = vm.expiring;
     final pendingShoppingItemsCount = vm.shoppingSessions.length;
     final mealPlansCount = vm.mealPlans.length;
@@ -88,7 +87,6 @@ class _HomeView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColor.transparent,
       body: SafeArea(
-<<<<<<< HEAD
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -124,30 +122,6 @@ class _HomeView extends StatelessWidget {
               ),
             ),
           ],
-=======
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 92),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              _buildHeader(context, unread, vm),
-              const SizedBox(height: 16),
-              _buildWelcomeCard(context, user),
-              const SizedBox(height: 16),
-              _buildExpiringFoodWarningCard(vm),
-              const SizedBox(height: 16),
-              _buildStatsCardSection(vm),
-              const SizedBox(height: 16),
-              _buildAiSuggestionsSection(vm, suggestions),
-              // _buildExpiringFoodsSection(),
-              const SizedBox(height: 16),
-              _buildTodayMealsSection(vm, mealPlans),
-              const SizedBox(height: 16),
-              _buildShoppingItemsSection(vm, shoppingItems),
-            ],
-          ),
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
         ),
       ),
     );
@@ -237,14 +211,10 @@ class _HomeView extends StatelessWidget {
     );
   }
 
-<<<<<<< HEAD
   Widget _buildExpiringFoodWarningCard(
     BuildContext context,
     int expiringFoodCount,
   ) {
-=======
-  Widget _buildExpiringFoodWarningCard(HomeViewModel vm) {
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(8),
@@ -288,28 +258,16 @@ class _HomeView extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-<<<<<<< HEAD
                       expiringFoodCount.toString(),
                       style: TextStyle(
                         color: AppThemeColors.secondary.resolve(context),
-=======
-                      (vm.summary.expiring + vm.summary.expired).toString(),
-                      style: const TextStyle(
-                        color: AppColor.secondary,
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-<<<<<<< HEAD
                     const SizedBox(width: 8),
                     Text(
                       'thực phẩm sắp hết hạn.',
-=======
-                    const SizedBox(width: 4),
-                    const Text(
-                      'món sắp hoặc đã hết hạn.',
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
                       style: TextStyle(
                         color: AppThemeColors.text.resolve(context),
                         fontSize: 12,
@@ -335,14 +293,10 @@ class _HomeView extends StatelessWidget {
     );
   }
 
-<<<<<<< HEAD
   Widget _buildStatsCardSection(
     int pendingShoppingItemsCount,
     int todayMealCount,
   ) {
-=======
-  Widget _buildStatsCardSection(HomeViewModel vm) {
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -350,11 +304,7 @@ class _HomeView extends StatelessWidget {
           Expanded(
             child: StatCard(
               icon: LucideIcons.shoppingCart,
-<<<<<<< HEAD
               value: '$pendingShoppingItemsCount món',
-=======
-              value: '${vm.pendingItems.length} món',
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
               title: 'Cần mua',
               subtitle: 'Vui lòng mua ngay',
               color: AppColor.blue500,
@@ -365,11 +315,7 @@ class _HomeView extends StatelessWidget {
           Expanded(
             child: StatCard(
               icon: LucideIcons.cookingPot,
-<<<<<<< HEAD
               value: '$todayMealCount món',
-=======
-              value: '${vm.todayMeals.length} món',
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
               title: 'Bữa ăn hôm nay',
               subtitle: 'Xem chi tiết bữa ăn dự kiến',
               color: AppColor.amber500,

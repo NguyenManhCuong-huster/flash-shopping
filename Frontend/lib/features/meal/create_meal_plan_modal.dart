@@ -8,12 +8,8 @@ import '../recipe/recipe_form_page.dart';
 import '../recipe/recipe_view_model.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/utils/app_colors.dart';
-<<<<<<< HEAD
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/custom_text_form_field.dart';
-=======
-import '../../core/utils/format.dart';
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/filter_item.dart';
@@ -28,7 +24,6 @@ class CreateMealPlanModal extends StatefulWidget {
   State<CreateMealPlanModal> createState() => _CreateMealPlanModalState();
 }
 
-<<<<<<< HEAD
 class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
   final TextEditingController _searchController = TextEditingController();
   MealPeriod _mealPeriod = MealPeriod.breakfast;
@@ -59,59 +54,6 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
   void _submit() {
     if (_recipe == null && _newRecipe == null) {
       return showToastMessage(context, 'Hãy chọn công thức món ăn', error: true);
-=======
-class _MealPlanForm extends StatefulWidget {
-  const _MealPlanForm({required this.date});
-  final DateTime date;
-  @override
-  State<_MealPlanForm> createState() => _MealPlanFormState();
-}
-
-class _MealPlanFormState extends State<_MealPlanForm> {
-  final _form = GlobalKey<FormState>();
-  late final TextEditingController _nameController = TextEditingController();
-  late final TextEditingController _dateController = TextEditingController(
-    text: FormatUtils.formatDate(widget.date),
-  );
-  late DateTime _date = widget.date;
-  MealPeriod _mealPeriod = MealPeriod.breakfast;
-  Recipe? _recipe;
-  bool _saving = false;
-
-  Future<void> _submit() async {
-    if (_recipe == null) {
-      return showMessage(context, 'Hãy chọn một món (công thức)', error: true);
-    }
-    setState(() => _saving = true);
-
-    final vm = context.read<CreateMealPlanModalViewModel>();
-    try {
-      await vm.createMealPlan(
-        recipe: _recipe!,
-        date: _date,
-        period: _mealPeriod,
-      );
-      if (!mounted) return;
-      showMessage(
-        context,
-        'Đã thêm vào kế hoạch. Có thể kiểm tra nguyên liệu từ lịch bữa ăn.',
-      );
-      Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      if (e.code == '00005') {
-        Navigator.pop(context);
-      } else {
-        showMessage(
-          context,
-          e.message,
-          error: true,
-          retry: e.network ? _submit : null,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     }
     Navigator.pop(
       context,
@@ -202,7 +144,6 @@ class _MealPlanFormState extends State<_MealPlanForm> {
     );
   }
 
-<<<<<<< HEAD
   Widget _buildRecipeSelector(RecipePickerViewModel vm) {
     final recipes = vm.pickerRecipes;
     final bool hasExactMatch = recipes.any(
@@ -212,10 +153,6 @@ class _MealPlanFormState extends State<_MealPlanForm> {
         recipes.isEmpty && !vm.loading && vm.pickerQuery.isNotEmpty;
     final bool showAddOption = vm.pickerQuery.isNotEmpty && !hasExactMatch;
 
-=======
-  Widget _buildRecipeSection(CreateMealPlanModalViewModel vm) {
-    final List<Recipe> recipes = vm.recipes;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -361,12 +298,7 @@ class _MealPlanFormState extends State<_MealPlanForm> {
     );
   }
 
-<<<<<<< HEAD
   Widget _buildCreateRecipeOption(RecipePickerViewModel vm) {
-=======
-  Widget _buildRecipeCard(Recipe recipe) {
-    final isSelected = _recipe?.id == recipe.id;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     return GestureDetector(
       onTap: _navigateToCreateRecipe,
       child: Container(

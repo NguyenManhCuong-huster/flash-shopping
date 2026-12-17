@@ -39,7 +39,6 @@ class _LoginViewState extends State<_LoginView> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
-<<<<<<< HEAD
   bool _rememberMe = false;
   bool _checking = false;
 

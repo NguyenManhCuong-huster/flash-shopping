@@ -60,11 +60,7 @@ class _FridgeViewState extends State<_FridgeView> {
   Widget build(BuildContext context) {
     final vm = context.watch<FridgeItemsViewModel>();
     final session = context.watch<SessionService>();
-<<<<<<< HEAD:Frontend/lib/features/fridge/fridge_item_lists_page.dart
     final fridgeItems = vm.fridgeItems;
-=======
-    final fridgeItems = vm.items;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/fridge/fridge_page.dart
     final filteredFridgeItems = _filterItems(fridgeItems);
     final fridgeItemsExpiringSoonCount = filteredFridgeItems
         .where((item) => item.daysLeft <= 3)
@@ -79,7 +75,6 @@ class _FridgeViewState extends State<_FridgeView> {
       backgroundColor: AppColor.transparent,
       extendBody: true,
       body: SafeArea(
-<<<<<<< HEAD:Frontend/lib/features/fridge/fridge_item_lists_page.dart
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -106,25 +101,6 @@ class _FridgeViewState extends State<_FridgeView> {
               ),
             ),
           ],
-=======
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 92),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              _buildHeader(vm),
-              const SizedBox(height: 16),
-              _buildSearchField(vm),
-              const SizedBox(height: 8),
-              _buildFilterBar(vm),
-              const SizedBox(height: 16),
-              _buildStatsCardSection(vm),
-              const SizedBox(height: 16),
-              _buildFridgeListSection(vm, filteredFridgeItems),
-            ],
-          ),
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/fridge/fridge_page.dart
         ),
       ),
     );
@@ -241,14 +217,10 @@ class _FridgeViewState extends State<_FridgeView> {
     );
   }
 
-<<<<<<< HEAD:Frontend/lib/features/fridge/fridge_item_lists_page.dart
   Widget _buildStatsCardSection(
     int fridgeItemsExpiringSoonCount,
     int fridgeItemsExpiredCount,
   ) {
-=======
-  Widget _buildStatsCardSection(FridgeViewModel vm) {
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/fridge/fridge_page.dart
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -256,13 +228,7 @@ class _FridgeViewState extends State<_FridgeView> {
           Expanded(
             child: StatCard(
               icon: LucideIcons.calendarClock,
-<<<<<<< HEAD:Frontend/lib/features/fridge/fridge_item_lists_page.dart
               value: '$fridgeItemsExpiringSoonCount món',
-=======
-              backgroundColor: AppColor.amber50,
-              borderColor: AppColor.amber200,
-              value: '${vm.summary.expiring} món',
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/fridge/fridge_page.dart
               title: 'Sắp hết hạn',
               subtitle: 'Cần sử dụng ngay',
               color: AppThemeColors.secondary.resolve(context),
@@ -272,13 +238,7 @@ class _FridgeViewState extends State<_FridgeView> {
           Expanded(
             child: StatCard(
               icon: LucideIcons.calendarX2,
-<<<<<<< HEAD:Frontend/lib/features/fridge/fridge_item_lists_page.dart
               value: '$fridgeItemsExpiredCount món',
-=======
-              backgroundColor: AppColor.red50,
-              borderColor: AppColor.red200,
-              value: '${vm.summary.expired} món',
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/fridge/fridge_page.dart
               title: 'Đã hết hạn',
               subtitle: 'Vui lòng loại bỏ ngay',
               color: AppThemeColors.danger.resolve(context),
