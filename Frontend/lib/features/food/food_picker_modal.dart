@@ -189,7 +189,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                   const SizedBox(width: 16),
                   const Icon(
                     LucideIcons.chevronRight,
-                    size: 20,
+                    size: 24,
                     color: AppColor.amber500,
                   ),
                 ],
@@ -209,7 +209,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: AppThemeColors.card.resolve(context),
+          color: AppThemeColors.surface.resolve(context),
           border: Border.all(
             color: AppThemeColors.slateBorder.resolve(context),
           ),
@@ -227,7 +227,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
               ),
               child: Icon(
                 CategoryType.getCategoryTypeFromId(food.category.id).icon,
-                size: 20,
+                size: 24,
                 color: CategoryType.getCategoryTypeFromId(
                   food.category.id,
                 ).color.resolve(context),
@@ -277,7 +277,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
               children: [
                 const Icon(
                   LucideIcons.info,
-                  size: 20,
+                  size: 24,
                   color: AppColor.amber500,
                 ),
                 const SizedBox(width: 16),

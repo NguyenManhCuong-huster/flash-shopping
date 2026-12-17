@@ -28,7 +28,7 @@ class CustomTextButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 20, color: iconColor),
+            Icon(icon, size: 24, color: iconColor),
             const SizedBox(width: 8),
           ],
           Text(

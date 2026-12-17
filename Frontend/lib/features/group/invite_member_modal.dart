@@ -123,7 +123,7 @@ class _InviteMemberModalState extends State<InviteMemberModal> {
 >>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
           ),
           const SizedBox(height: 16),
-          PrimaryButton(saving: _saving, label: 'Thêm vào nhóm', onPressed: _submit),
+          PrimaryButton(saving: false, label: 'Thêm vào nhóm', onPressed: _submit),
         ],
       ),
     );

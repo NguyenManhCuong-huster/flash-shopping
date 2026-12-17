@@ -23,8 +23,8 @@ class NavBar extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
-            blurRadius: 4,
-            offset: Offset(0, 4),
+            blurRadius: 2,
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -85,7 +85,7 @@ class NavBar extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 20,
+              size: 24,
               color: isSelected
                   ? AppThemeColors.primary.resolve(context)
                   : AppThemeColors.muted.resolve(context),

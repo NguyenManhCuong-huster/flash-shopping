@@ -62,10 +62,6 @@ class AppThemeColors {
     light: AppColor.slate50,
     dark: AppColor.slate900,
   );
-  static const AppThemeColor card = AppThemeColor(
-    light: AppColor.white,
-    dark: AppColor.slate900,
-  );
   static const AppThemeColor slateCard = AppThemeColor(
     light: AppColor.slate50,
     dark: AppColor.slate900,

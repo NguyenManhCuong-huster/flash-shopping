@@ -103,7 +103,7 @@ r.get('/diet/profiles', auth, h(() => Diet.listDietProfiles()));
 r.get('/diet/profiles/:code', auth, h((req) => Diet.getDietProfile(req.params.code)));
 r.get('/diet/me', auth, h((req) => Diet.getMyDiet(req.ctx)));
 r.put('/diet/me', auth, h((req) => Diet.setMyDiet(req.ctx, req.body)));
-r.get('/diet/family', auth, h((req) => Diet.listFamilyDiets(req.ctx)));
+r.get('/diet/group', auth, h((req) => Diet.listFamilyDiets(req.ctx)));
 r.get('/diet/recipes', auth, h((req) => Diet.evaluateRecipes(req.ctx, req.query)));
 
 // ===== UC08 Kế hoạch bữa ăn =====

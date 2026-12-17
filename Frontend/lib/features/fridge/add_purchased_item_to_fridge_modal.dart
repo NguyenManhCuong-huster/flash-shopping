@@ -249,7 +249,7 @@ class _AddPurchasedItemToFridgeModalState
           children: [
             Icon(
               location.icon,
-              size: 20,
+              size: 24,
               color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
             ),
             const SizedBox(height: 4),

@@ -124,7 +124,7 @@ function Ingredients({ meal_plan, date, onClose }: { meal_plan?: MealPlan; date?
     if (r?.data.sessionId) nav(`/shopping/${r.data.sessionId}`);
   }
   return (
-    <Modal title={`Nguyên liệu: ${meal_plan ? meal_plan.recipe?.name ?? meal_plan.food.name : `ngày ${fmtDate(date!)}`}`} onClose={onClose} wide>
+    <Modal title={`Nguyên liệu: ${plan ? plan.recipe?.name ?? '' : `ngày ${fmtDate(date!)}`}`} onClose={onClose} wide>
       <Async loading={loading} error={error} empty={!data?.ingredients.length} onRetry={reload} emptyText="Không có nguyên liệu nào cần kiểm tra.">
         {data && (
           <>

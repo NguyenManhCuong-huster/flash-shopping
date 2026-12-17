@@ -10,13 +10,8 @@ enum SessionStatus { unknown, loggedOut, loggedIn }
 /// Trạng thái phiên đăng nhập và vai trò hiện tại (dùng để ẩn/hiện thao tác theo quyền).
 /// Giao diện chỉ ẩn thao tác không phù hợp; backend vẫn kiểm tra quyền cho mọi yêu cầu.
 class SessionService extends ChangeNotifier {
-<<<<<<< HEAD
-  SessionService(this._authRepo, ApiClient api, this._settings) {
-    api.onSessionExpired = () {
-=======
-  SessionService(this._auth, this._api, this._settings) {
+  SessionService(this._authRepository, this._api, this._settings) {
     _api.onSessionExpired = () {
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
       if (_status == SessionStatus.loggedIn) {
         expiredMessage = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
         _setLoggedOut();
@@ -24,15 +19,11 @@ class SessionService extends ChangeNotifier {
     };
   }
 
-<<<<<<< HEAD
-  final AuthRepository _authRepo;
-=======
-  final AuthRepository _auth;
+  final AuthRepository _authRepository;
   final ApiClient _api;
 
   /// Lỗi kết nối máy chủ gần nhất (null = kết nối được). Màn đăng nhập hiển thị trạng thái này.
   String? connectionError;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
   final SettingsStore _settings;
   SessionStatus _status = SessionStatus.unknown;
   User? _user;
@@ -63,30 +54,18 @@ class SessionService extends ChangeNotifier {
   /// mọi trường hợp còn lại về màn đăng nhập (kèm lý do). Token được giữ lại khi chỉ là lỗi mạng.
   Future<void> restore() async {
     try {
-<<<<<<< HEAD
-      if (!_authRepo.hasSession) {
-        if (_status != SessionStatus.loggedOut) _setLoggedOut();
-        return;
-      }
-      _user = await _authRepo.me();
-      if (_status != SessionStatus.loggedIn) {
-        _status = SessionStatus.loggedIn;
-        notifyListeners();
-      }
-=======
       if (!await checkConnection()) {
         expiredMessage = 'Không kết nối được máy chủ. $connectionError';
         _setLoggedOut(force: true);
         return;
       }
-      if (!_auth.hasSession) {
+      if (!_authRepository.hasSession) {
         _setLoggedOut(force: true);
         return;
       }
-      _user = await _auth.me();
+      _user = await _authRepository.me();
       _status = SessionStatus.loggedIn;
       notifyListeners();
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     } on ApiException catch (e) {
       // Lỗi mạng giữa chừng: về đăng nhập; phiên hết hạn / tài khoản bị khóa: cũng về đăng nhập
       expiredMessage = e.network ? 'Không kết nối được máy chủ. ${e.message}' : e.message;
@@ -99,7 +78,7 @@ class SessionService extends ChangeNotifier {
   }
 
   Future<void> login(String username, String password) async {
-    final tokens = await _authRepo.login(username.trim(), password);
+    final tokens = await _authRepository.login(username.trim(), password);
     _user = tokens.user;
     _status = SessionStatus.loggedIn;
     expiredMessage = null;
@@ -108,7 +87,7 @@ class SessionService extends ChangeNotifier {
 
   /// Tải lại hồ sơ + nhóm + vai trò (sau khi tạo/rời nhóm, đổi trưởng nhóm...).
   Future<void> refreshProfile() async {
-    _user = await _authRepo.me();
+    _user = await _authRepository.me();
     notifyListeners();
   }
 
@@ -118,7 +97,7 @@ class SessionService extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _authRepo.logout();
+    await _authRepository.logout();
     _setLoggedOut();
   }
 

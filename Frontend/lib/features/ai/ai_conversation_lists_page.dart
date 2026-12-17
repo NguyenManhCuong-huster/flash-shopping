@@ -8,6 +8,7 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/async_section.dart';
+import '../../core/widgets/info_box.dart';
 import '../../core/widgets/widgets_common.dart';
 import 'ai.dart';
 import 'ai_conversation_detail_page.dart';
@@ -55,7 +56,7 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
         backgroundColor: AppColor.emerald500,
         icon: const Icon(
           LucideIcons.messageSquare,
-          size: 20,
+          size: 24,
           color: AppColor.white,
         ),
         label: const Text(
@@ -77,7 +78,11 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    if (s != null && !s.available) _buildWarningBanner(),
+                    if (s != null && !s.available)
+                      InfoBox(
+                        text:
+                            'Máy chủ chưa cấu hình khóa API cho trợ lý AI (AI_API_KEY). Gợi ý chủ động và xác nhận hành động vẫn dùng được.',
+                      ),
                     const SizedBox(height: 16),
                     _buildAIConversationsSection(vm, conversations),
                   ],
@@ -115,14 +120,15 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
             onTap: () async {
               final settings = vm.settings;
               if (settings == null) return;
-              final submitData = await showBaseModalBottomSheet<AiSettingsSubmitData>(
-                context: context,
-                title: 'Cài đặt trợ lý AI',
-                icon: LucideIcons.settings,
-                subtitle: 'Cấu hình các tùy chọn cho trợ lý AI',
-                isScrollable: false,
-                child: AiSettingsModal(settings: settings),
-              );
+              final submitData =
+                  await showBaseModalBottomSheet<AiSettingsSubmitData>(
+                    context: context,
+                    title: 'Cài đặt trợ lý AI',
+                    icon: LucideIcons.settings,
+                    subtitle: 'Cấu hình các tùy chọn cho trợ lý AI',
+                    isScrollable: false,
+                    child: AiSettingsModal(settings: settings),
+                  );
               if (submitData == null || !context.mounted) return;
 
               await runAction(context, () async {
@@ -130,34 +136,6 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
                 return true;
               }, success: 'Đã lưu cài đặt trợ lý AI');
             },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWarningBanner() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: AppColor.amber50,
-        border: Border.all(color: AppColor.amber200),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: const [
-          Icon(LucideIcons.alertTriangle, size: 20, color: AppColor.amber500),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Máy chủ chưa cấu hình khóa API cho trợ lý AI (AI_API_KEY). Gợi ý chủ động và xác nhận hành động vẫn dùng được.',
-              style: TextStyle(
-                color: AppColor.amber600,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
           ),
         ],
       ),
@@ -205,47 +183,48 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
         vm.load();
       },
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColor.white,
-          border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+          color: AppThemeColors.surface.resolve(context),
+          border: Border.all(
+            color: AppThemeColors.slateBorder.resolve(context),
+          ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
               color: AppThemeColors.shadow.resolve(context),
-              blurRadius: 4,
-              offset: Offset(0, 4),
+              blurRadius: 2,
+              offset: Offset(0, 2),
             ),
           ],
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColor.emerald50,
-                borderRadius: BorderRadius.circular(16),
+                color: AppThemeColors.emeraldCard.resolve(context),
+                borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(
+              child: Icon(
                 LucideIcons.messageSquare,
-                size: 20,
-                color: AppColor.emerald500,
+                size: 24,
+                color: AppThemeColors.primary.resolve(context),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     conversation.title,
-            style: TextStyle(
-              color: AppThemeColors.text.resolve(context),
+                    style: TextStyle(
+                      color: AppThemeColors.text.resolve(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 4),
                   Text(
                     FormatUtils.relativeTime(conversation.updatedAt),
                     style: TextStyle(
@@ -257,10 +236,10 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
                 ],
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 8),
             Icon(
               LucideIcons.chevronRight,
-              size: 20,
+              size: 24,
               color: AppThemeColors.muted.resolve(context),
             ),
           ],

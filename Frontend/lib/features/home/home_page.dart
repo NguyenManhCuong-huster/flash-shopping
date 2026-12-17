@@ -85,12 +85,6 @@ class _HomeView extends StatelessWidget {
     final suggestions = vm.suggestions;
     final mealPlans = vm.mealPlans;
     final shoppingSessions = vm.shoppingSessions;
-    // final user = MockData.getCurrentUser();
-=======
-    final suggestions = vm.suggestions;
-    final mealPlans = vm.todayMeals;
-    final shoppingItems = vm.pendingItems;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     return Scaffold(
       backgroundColor: AppColor.transparent,
       body: SafeArea(
@@ -183,6 +177,7 @@ class _HomeView extends StatelessWidget {
                   vm.load();
                 },
                 icon: LucideIcons.bell,
+                showDot: unread > 0,
               ),
             ],
           ),
@@ -545,7 +540,7 @@ class _HomeView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -615,7 +610,7 @@ class _HomeView extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -628,7 +623,7 @@ class _HomeView extends StatelessWidget {
             ),
             child: Icon(
               LucideIcons.shoppingCart,
-              size: 20,
+              size: 24,
               color: AppThemeColors.primary.resolve(context),
             ),
           ),
@@ -657,7 +652,7 @@ class _HomeView extends StatelessWidget {
                   },
                   icon: Icon(
                     LucideIcons.ellipsisVertical,
-                    size: 20,
+                    size: 24,
                     color: AppThemeColors.muted.resolve(context),
                   ),
                 ),

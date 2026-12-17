@@ -130,7 +130,7 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
         boxShadow: [
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
-            blurRadius: 4,
+            blurRadius: 2,
             offset: const Offset(0, 4),
           ),
         ],
@@ -247,13 +247,13 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
             child: Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: AppColor.white,
+                color: AppThemeColors.surface.resolve(context),
                 border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
                     color: AppThemeColors.shadow.resolve(context),
-                    blurRadius: 4,
+                    blurRadius: 2,
                     offset: const Offset(0, 4),
                   ),
                 ],
@@ -262,11 +262,7 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 padding: EdgeInsets.zero,
-                separatorBuilder: (context, index) => Divider(
-                  height: 17,
-                  thickness: 1,
-                  color: AppThemeColors.divider.resolve(context),
-                ),
+                separatorBuilder: (context, index) => Divider(height: 17,  color: AppThemeColors.divider.resolve(context)),
                 itemCount: ingredients.length,
                 itemBuilder: (context, index) {
                   final ingredient = ingredients[index];
@@ -352,13 +348,13 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: AppColor.white,
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
-            blurRadius: 4,
+            blurRadius: 2,
             offset: const Offset(0, 4),
           ),
         ],

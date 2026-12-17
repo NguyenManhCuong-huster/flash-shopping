@@ -104,11 +104,7 @@ class MealIngredient {
     required this.foodId,
     this.foodName = '',
     this.unit = '',
-<<<<<<< HEAD
-    this.requiredQuantity,
-=======
     required this.requiredQuantity,
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
     required this.availableQuantity,
     required this.missingQuantity,
     required this.enough,
@@ -117,14 +113,7 @@ class MealIngredient {
   final int foodId;
   final String foodName;
   final String unit;
-
-<<<<<<< HEAD
-  /// null: công thức chỉ cần "có" nguyên liệu, không định lượng.
-  final double? requiredQuantity;
-=======
-  /// null: nguyên liệu không định lượng ("cần có")
   final double requiredQuantity;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
   final double availableQuantity;
   final double missingQuantity;
   final bool enough;
@@ -137,7 +126,7 @@ class MealIngredient {
       foodId: toInt(j['foodId'] ?? food['id']),
       foodName: food['name']?.toString() ?? '',
       unit: food['unit']?.toString() ?? '',
-      requiredQuantity: toDoubleOrNull(j['requiredQuantity']),
+      requiredQuantity: toDouble(j['requiredQuantity']),
       availableQuantity: toDouble(j['availableQuantity']),
       missingQuantity: toDouble(j['missingQuantity']),
       enough: j['enough'] == true,

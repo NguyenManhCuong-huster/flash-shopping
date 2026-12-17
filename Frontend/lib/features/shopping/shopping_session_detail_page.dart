@@ -248,33 +248,34 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    session?.name ?? 'Phiên mua sắm',
-                    style: TextStyle(
-                      color: AppThemeColors.text.resolve(context),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      session?.name ?? 'Phiên mua sắm',
+                      style: TextStyle(
+                        color: AppThemeColors.text.resolve(context),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  if (session != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Ngày tạo: ${FormatUtils.formatDateTime(session.createdAt)}',
-                      style: TextStyle(
-                        color: AppThemeColors.muted.resolve(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        fontStyle: FontStyle.italic,
+                    if (session != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Ngày tạo: ${FormatUtils.formatDateTime(session.createdAt)}',
+                        style: TextStyle(
+                          color: AppThemeColors.muted.resolve(context),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          fontStyle: FontStyle.italic,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
               if (session != null)
                 Row(
@@ -309,11 +310,11 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                       },
                       icon: const Icon(
                         LucideIcons.squarePen,
-                        size: 20,
+                        size: 24,
                         color: AppColor.green500,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 8),
                     IconButton(
                       onPressed: () async {
                         final confirmed = await confirmDialog(
@@ -337,7 +338,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                       },
                       icon: const Icon(
                         LucideIcons.trash2,
-                        size: 20,
+                        size: 24,
                         color: AppColor.red500,
                       ),
                     ),
@@ -595,7 +596,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -622,7 +623,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                   CategoryType.getCategoryTypeFromId(
                     item.food.category.id,
                   ).icon,
-                  size: 20,
+                  size: 24,
                   color: CategoryType.getCategoryTypeFromId(
                     item.food.category.id,
                   ).color.resolve(context),
@@ -759,10 +760,7 @@ class _ShoppingDetailViewState extends State<_ShoppingDetailView> {
                                   initial: item.quantity.toString(),
                                   onConfirm: (result) async {
                                     if (!context.mounted) return;
-                                    Navigator.pop(
-                                      context,
-                                      result,
-                                    );
+                                    Navigator.pop(context, result);
                                   },
                                 );
                             if (submitData == null || !context.mounted) return;

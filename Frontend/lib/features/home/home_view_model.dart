@@ -33,7 +33,7 @@ class HomePageViewModel extends BaseViewModel {
   // Lấy userId từ session để load dữ liệu cá nhân.
   // int userId = 1;
   FridgeSummary summary = const FridgeSummary();
-  List<FridgeItem> expiring = MockData.getFridgeItemsExpiringSoon();
+  List<FridgeItem> expiring = [];
   List<MealPlan> mealPlans = [];
   List<ShoppingSession> shoppingSessions = [];
 =======

@@ -543,9 +543,20 @@ export async function addPurchasedItemsToFridge(ctx, body = {}, idempotencyKey) 
   ensure(itemId && useWithin && LOCATIONS.includes(location) && note.ok, '00513', { itemId });
 
   const groupId = requireMember(ctx, '00096');
-  const reqItem = { itemId, useWithin, location, note: note.value };
-  const requestHash = crypto.createHash('sha256').update(JSON.stringify({ sessionId, ...reqItem })).digest('hex');
-
+  const items = rawItems.map((it) => {
+    const itemId = toId(it?.itemId);
+    const useWithin = parseUseWithin(it?.useWithin, ctx.timezone);
+    const location = it?.location ?? 'cool';
+    const note = optionalNote(it?.note, 500);
+    ensure(itemId && useWithin && LOCATIONS.includes(location) && note.ok, '00513', { itemId });
+    return { itemId, useWithin, location, note: note.value };
+  });
+  // Băm theo dữ liệu GỐC: useWithin dạng "7" (số ngày) được quy đổi theo thời điểm gọi, băm bản đã quy đổi sẽ làm
+  // lần gửi lại hợp lệ bị coi là yêu cầu khác (00512).
+  const requestHash = crypto.createHash('sha256').update(JSON.stringify({
+    sessionId,
+    items: rawItems.map((it) => ({ itemId: toId(it?.itemId), useWithin: String(it?.useWithin ?? ''), location: it?.location ?? 'cool', note: it?.note ?? null })),
+  })).digest('hex');
   const out = await withTx(async (db) => {
     const claim = await db.query(
       `INSERT INTO idempotency_keys (user_id, key, endpoint, request_hash)

@@ -73,7 +73,7 @@ class _RecipesViewState extends State<_RecipesView> {
         backgroundColor: AppColor.emerald500,
         icon: const Icon(
           LucideIcons.plus,
-          size: 20,
+          size: 24,
           color: AppColor.white,
         ),
         label: const Text(
@@ -220,7 +220,7 @@ class _RecipesViewState extends State<_RecipesView> {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         

@@ -433,7 +433,7 @@ class _CreatePendingItemModalState extends State<CreatePendingItemModal> {
                       CategoryType.getCategoryTypeFromId(
                         _selectedFood!.category.id,
                       ).icon,
-                      size: 20,
+                      size: 24,
                       color: CategoryType.getCategoryTypeFromId(
                         _selectedFood!.category.id,
                       ).color.resolve(context),
@@ -465,7 +465,7 @@ class _CreatePendingItemModalState extends State<CreatePendingItemModal> {
                   ),
                   Icon(
                     LucideIcons.chevronRight,
-                    size: 20,
+                    size: 24,
                     color: AppThemeColors.muted.resolve(context),
                   ),
                 ],

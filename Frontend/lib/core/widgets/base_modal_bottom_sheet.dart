@@ -93,7 +93,7 @@ class BaseModalBottomSheet extends StatelessWidget {
                     IconButton(
                       icon: Icon(
                         LucideIcons.x,
-                        size: 20,
+                        size: 24,
                         color: AppThemeColors.muted.resolve(context),
                       ),
                       onPressed: () => Navigator.pop(context),

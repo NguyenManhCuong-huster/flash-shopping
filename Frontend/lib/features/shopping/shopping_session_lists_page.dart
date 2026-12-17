@@ -311,7 +311,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -326,31 +326,32 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    session.name,
-                    style: TextStyle(
-                      color: AppThemeColors.text.resolve(context),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      session.name,
+                      style: TextStyle(
+                        color: AppThemeColors.text.resolve(context),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Ngày tạo: ${FormatUtils.formatDate(session.createdAt)}',
-                    style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Ngày tạo: ${FormatUtils.formatDate(session.createdAt)}',
+                      style: TextStyle(
+                        color: AppThemeColors.muted.resolve(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               IconButton(
                 onPressed: () async {
@@ -364,7 +365,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
                 },
                 icon: Icon(
                   LucideIcons.ellipsisVertical,
-                  size: 20,
+                  size: 24,
                   color: AppThemeColors.muted.resolve(context),
                 ),
               ),

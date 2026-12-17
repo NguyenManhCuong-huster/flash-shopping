@@ -166,7 +166,7 @@ export const dietApi = {
   profile: (code: string) => http.get<{ profile: DietProfile }>(`/diet/profiles/${encodeURIComponent(code)}`).then((d) => d.profile),
   me: () => http.get<{ profiles: string[]; note: string | null }>('/diet/me'),
   saveMe: (profiles: string[], note: string) => http.put('/diet/me', { profiles, note: note || null }),
-  family: () => http.get<{ members: FamilyDietMember[]; profilesInUse: string[] }>('/diet/family'),
+  family: () => http.get<{ members: FamilyDietMember[]; profilesInUse: string[] }>('/diet/group'),
   recipes: (profiles: string[]) =>
     http.get<{ profiles: { code: string; name: string }[]; recipes: DietRecipeEvaluation[]; note: string }>('/diet/recipes', {
       profiles: profiles.length ? profiles.join(',') : undefined,

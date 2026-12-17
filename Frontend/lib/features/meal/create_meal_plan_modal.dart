@@ -254,7 +254,7 @@ class _MealPlanFormState extends State<_MealPlanForm> {
                 ),
                 Icon(
                   LucideIcons.circleCheck,
-                  size: 20,
+                  size: 24,
                   color: AppThemeColors.primary.resolve(context),
                 ),
               ],
@@ -407,7 +407,7 @@ class _MealPlanFormState extends State<_MealPlanForm> {
             const SizedBox(width: 8),
             const Icon(
               LucideIcons.chevronRight,
-              size: 20,
+              size: 24,
               color: AppColor.amber500,
             ),
           ],
@@ -470,7 +470,7 @@ class _MealPlanFormState extends State<_MealPlanForm> {
             const SizedBox(width: 8),
             Icon(
               isSelected ? LucideIcons.circleCheck : LucideIcons.circle,
-              size: 20,
+              size: 24,
               color: isSelected
                   ? AppThemeColors.primary.resolve(context)
                   : AppThemeColors.muted.resolve(context),

@@ -7,18 +7,18 @@ class DietRepository {
   DietRepository(this._api);
   final ApiClient _api;
 
-  Future<List<DietProfile>> profiles() async =>
-      asList((await _api.get('/diet/profiles')).map['profiles']).map(DietProfile.fromJson).toList();
+  Future<List<DietType>> dietTypes() async =>
+      asList((await _api.get('/diet/profiles')).map['profiles']).map(DietType.fromJson).toList();
 
-  Future<DietProfile> profile(String code) async =>
-      DietProfile.fromJson(asJson((await _api.get('/diet/profiles/${Uri.encodeComponent(code)}')).map['profile']));
+  Future<DietType> profile(String code) async =>
+      DietType.fromJson(asJson((await _api.get('/diet/profiles/${Uri.encodeComponent(code)}')).map['profile']));
 
   Future<MyDiet> me() async => MyDiet.fromJson((await _api.get('/diet/me')).map);
 
   Future<void> saveMe(List<String> profiles, String? note) =>
       _api.put('/diet/me', data: {'profiles': profiles, 'note': note});
 
-  Future<FamilyDiets> family() async => FamilyDiets.fromJson((await _api.get('/diet/family')).map);
+  Future<GroupDiets> groupDiets() async => GroupDiets.fromJson((await _api.get('/diet/group')).map);
 
   Future<DietEvaluation> recipes(List<String> profiles) async => DietEvaluation.fromJson(
     (await _api.get('/diet/recipes', query: {'profiles': profiles.isEmpty ? null : profiles.join(',')})).map,

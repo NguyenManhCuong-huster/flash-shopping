@@ -8,13 +8,7 @@ import '../food/food.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
-<<<<<<< HEAD:Frontend/lib/features/fridge/fridge_item_lists_page.dart
-import '../../core/utils/mock_data.dart';
-=======
-import '../../core/base_view_model.dart';
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235:Frontend/lib/features/fridge/fridge_page.dart
 import '../../core/widgets/async_section.dart';
-import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/badge_widget.dart';
 import '../../core/widgets/filter_item.dart';
@@ -340,7 +334,7 @@ class _FridgeViewState extends State<_FridgeView> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -396,7 +390,7 @@ class _FridgeViewState extends State<_FridgeView> {
                 },
                 icon: Icon(
                   LucideIcons.ellipsisVertical,
-                  size: 20,
+                  size: 24,
                   color: AppThemeColors.muted.resolve(context),
                 ),
               ),

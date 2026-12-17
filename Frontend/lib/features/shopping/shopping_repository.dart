@@ -105,10 +105,6 @@ class ShoppingRepository {
     return _session(await _api.patch('/shopping/sessions/$sessionId', data: data));
   }
 
-  Future<void> deleteSession(int sessionId) =>
-      _api.delete('/shopping/sessions/$sessionId', data: {'sessionId': sessionId});
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
-
   /// Thêm MỘT mặt hàng. Thực phẩm chưa có trong nhóm: gửi foodName + categoryId + unitId để backend tạo luôn.
   Future<ItemBatchResult> addItem({
     required int sessionId,

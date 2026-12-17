@@ -194,7 +194,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: AppThemeColors.card.resolve(context),
+          color: AppThemeColors.surface.resolve(context),
           border: Border.all(
             color: AppThemeColors.slateBorder.resolve(context),
           ),
@@ -211,7 +211,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
               ),
               child: Icon(
                 notification.type.icon,
-                size: 20,
+                size: 24,
                 color: notification.type.color,
               ),
             ),
@@ -246,7 +246,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
                 if (hasRoute) ...[
                   Icon(
                     LucideIcons.chevronRight,
-                    size: 20,
+                    size: 24,
                     color: AppThemeColors.muted.resolve(context),
                   ),
                   const SizedBox(height: 4),

@@ -228,7 +228,7 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
                                       children: [
                                         Icon(
                                           LucideIcons.camera,
-                                          size: 20,
+                                          size: 24,
                                           color: AppThemeColors.primary.resolve(context),
                                         ),
                                         const SizedBox(width: 16),
@@ -257,7 +257,7 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
                                       children: [
                                         Icon(
                                           LucideIcons.image,
-                                          size: 20,
+                                          size: 24,
                                           color: AppThemeColors.primary.resolve(context),
                                         ),
                                         const SizedBox(width: 16),
@@ -379,7 +379,7 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
           boxShadow: [
             BoxShadow(
               color: AppThemeColors.shadow.resolve(context),
-              blurRadius: 4,
+              blurRadius: 2,
               offset: const Offset(0, 4),
             ),
           ],

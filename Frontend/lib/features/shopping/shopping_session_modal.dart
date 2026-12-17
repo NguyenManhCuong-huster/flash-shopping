@@ -189,7 +189,7 @@ class _ShoppingSessionModalState extends State<ShoppingSessionModal> {
               const SizedBox(width: 8),
               const Icon(
                 LucideIcons.check,
-                size: 20,
+                size: 24,
                 color: AppColor.emerald500,
               ),
             ],

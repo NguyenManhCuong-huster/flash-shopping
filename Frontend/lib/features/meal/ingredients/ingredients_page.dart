@@ -190,13 +190,13 @@
 //     return Container(
 //       padding: const EdgeInsets.all(6),
 //       decoration: BoxDecoration(
-//         color: AppColor.white,
+//         color: AppThemeColors.surface.resolve(context),
 //         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
 //         borderRadius: BorderRadius.circular(16),
 //         boxShadow: [
 //           BoxShadow(
 //             color: AppColor.gray500.withValues(alpha: 0.1),
-//             blurRadius: 4,
+//             blurRadius: 2,
 //             offset: const Offset(0, 4),
 //           ),
 //         ],

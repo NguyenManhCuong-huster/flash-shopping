@@ -5,6 +5,7 @@ import '../user/user_service.dart';
 import './session_service.dart';
 import '../../core/utils/validators.dart';
 import '../../core/api_client.dart';
+import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/custom_text_button.dart';
@@ -40,23 +41,15 @@ class _LoginViewState extends State<_LoginView> {
   bool _obscure = true;
 <<<<<<< HEAD
   bool _rememberMe = false;
-=======
   bool _checking = false;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
 
   @override
   void initState() {
     super.initState();
     final expired = context.read<SessionService>().expiredMessage;
-<<<<<<< HEAD
-    if (expired != null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => showToastMessage(context, expired, error: true),
-      );
-    }
-=======
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (expired != null && mounted) showMessage(context, expired, error: true);
+      if (expired != null && mounted)
+        showToastMessage(context, expired, error: true);
       _checkConnection();
     });
   }
@@ -68,13 +61,17 @@ class _LoginViewState extends State<_LoginView> {
     final ok = await context.read<SessionService>().checkConnection();
     if (mounted) setState(() => _checking = false);
     return ok;
->>>>>>> 480fe8da6a1b1bdc926dd4684a8eb3de91ae7235
   }
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     if (!await _checkConnection()) {
-      if (mounted) showMessage(context, 'Không kết nối được máy chủ. Kiểm tra mạng hoặc địa chỉ máy chủ.', error: true);
+      if (mounted)
+        showToastMessage(
+          context,
+          'Không kết nối được máy chủ. Kiểm tra mạng hoặc địa chỉ máy chủ.',
+          error: true,
+        );
       return;
     }
     if (!mounted) return;
@@ -215,7 +212,10 @@ class _LoginViewState extends State<_LoginView> {
               onPressed: _editServer,
               label: 'Máy chủ: ${vm.serverUrl}',
             ),
-            _buildConnectionStatus(context.watch<SessionService>().connectionError),
+            const SizedBox(height: 8),
+            _buildConnectionStatus(
+              context.watch<SessionService>().connectionError,
+            ),
           ],
         ),
       ),
@@ -223,28 +223,32 @@ class _LoginViewState extends State<_LoginView> {
   }
 
   Widget _buildConnectionStatus(String? error) {
-    final Color color;
-    final IconData icon;
+    final AppThemeColor color;
     final String text;
     if (_checking) {
-      (color, icon, text) = (AppColor.gray500, LucideIcons.loaderCircle, 'Đang kiểm tra kết nối...');
+      (color, text) = (AppThemeColors.muted, 'Đang kiểm tra kết nối...');
     } else if (error == null) {
-      (color, icon, text) = (AppColor.success, LucideIcons.circleCheck, 'Đã kết nối máy chủ');
+      (color, text) = (AppThemeColors.success, 'Đã kết nối máy chủ');
     } else {
-      (color, icon, text) = (AppColor.danger, LucideIcons.wifiOff, error);
+      (color, text) = (AppThemeColors.danger, error);
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13), textAlign: TextAlign.center)),
-          if (error != null && !_checking)
-            TextButton(onPressed: _checkConnection, child: const Text('Thử lại')),
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          text,
+          style: TextStyle(
+            color: color.resolve(context),
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        if (error != null && !_checking) ...[
+          const SizedBox(height: 4),
+          CustomTextButton(onPressed: _checkConnection, label: 'Thử lại'),
         ],
-      ),
+      ],
     );
   }
 }
