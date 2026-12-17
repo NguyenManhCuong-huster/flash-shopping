@@ -243,7 +243,7 @@ class _StockEventsViewState extends State<_StockEventsView> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [

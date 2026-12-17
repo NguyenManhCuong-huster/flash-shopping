@@ -294,7 +294,7 @@ class _FridgeViewState extends State<_FridgeView> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -350,7 +350,7 @@ class _FridgeViewState extends State<_FridgeView> {
                 },
                 icon: Icon(
                   LucideIcons.ellipsisVertical,
-                  size: 20,
+                  size: 24,
                   color: AppThemeColors.muted.resolve(context),
                 ),
               ),

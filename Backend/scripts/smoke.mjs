@@ -197,9 +197,9 @@ async function main() {
   expect('Mua xong chưa tự vào tủ lạnh', await call('GET', `/fridge/${encodeURIComponent('Cà rốt')}`, { token: B.token }), '00221');
   const toFridge = (token, body, k) => call('POST', '/fridge/items/from-purchase', { token, body, headers: k ? { 'Idempotency-Key': k } : {} });
   const fkey = `f-${sfx}-0001`;
-  const fridgeBody = { sessionId, items: [{ itemId: carrotItem, useWithin: '7', location: 'cool' }] };
-  expect('Nhập mặt hàng chưa mua vào tủ', await toFridge(B.token, { sessionId, items: [{ itemId: tomatoItem, useWithin: '2' }] }, `${fkey}-t`), '00514');
-  expect('Nhập cà rốt đã mua vào tủ lạnh', await toFridge(B.token, fridgeBody, fkey), '00202', (d) => d.replayed === false && d.results[0].quantity === 2.5);
+  const fridgeBody = { sessionId, itemId: carrotItem, useWithin: '7', location: 'cool' };
+  expect('Nhập mặt hàng chưa mua vào tủ', await toFridge(B.token, { sessionId, itemId: tomatoItem, useWithin: '2' }, `${fkey}-t`), '00514');
+  expect('Nhập cà rốt đã mua vào tủ lạnh', await toFridge(B.token, fridgeBody, fkey), '00202', (d) => d.replayed === false && d.item.quantity === 2.5);
   expect('Gửi lại cùng khóa', await toFridge(B.token, fridgeBody, fkey), '00202', (d) => d.replayed === true);
   expect('Khóa mới, mặt hàng đã ở trong tủ', await toFridge(B.token, fridgeBody, `${fkey}-x`), '00514');
   expect('Tồn cà rốt chỉ cộng 1 lần', await call('GET', `/fridge/${encodeURIComponent('Cà rốt')}`, { token: B.token }), '00237', (d) => d.items.length === 1 && d.item.quantity === 2.5);
@@ -211,7 +211,7 @@ async function main() {
   expect('Song song cùng khóa (yêu cầu 2)', p2, '00510', () => [p1, p2].filter((x) => x.data?.replayed).length === 1);
   expect('Phiên hoàn tất khi mua hết', await call('GET', S(sessionId), { token: A.token }), '00570', (d) => !!d.session.completedAt && d.session.progress.done);
   expect('Thành viên nhận thông báo đơn mua hoàn tất', await call('GET', '/notification', { token: B.token }), '00550', (d) => d.notifications.some((n) => n.type === 'purchase_complete'));
-  expect('Nhập cà chua (hạn 1 ngày)', await toFridge(A.token, { sessionId, items: [{ itemId: tomatoItem, useWithin: '1' }] }, `${fkey}-2`), '00202');
+  expect('Nhập cà chua (hạn 1 ngày)', await toFridge(A.token, { sessionId, itemId: tomatoItem, useWithin: '1' }, `${fkey}-2`), '00202');
   expect('Tồn cà chua = 0.5 (không nhân đôi)', await call('GET', `/fridge/${encodeURIComponent('Cà chua')}`, { token: A.token }), '00237', (d) => d.items.length === 1 && d.item.quantity === 0.5);
 
   section('UC07/UC09 Công thức & gợi ý');
@@ -256,8 +256,8 @@ async function main() {
   expect('Danh sách chế độ ăn', await call('GET', '/diet/profiles', { token: B.token }), '00600', (d) => d.profiles.length === 6);
   expect('B khai báo chế độ ăn', await call('PUT', '/diet/me', { token: B.token, body: { profiles: ['tieu_duong'], note: 'Bố' } }), '00604');
   expect('Mã chế độ ăn không có', await call('PUT', '/diet/me', { token: B.token, body: { profiles: ['khong_co'] } }), '00605');
-  expect('A xem chế độ ăn cả nhà', await call('GET', '/diet/family', { token: A.token }), '00603', (d) => d.profilesInUse.includes('tieu_duong'));
-  expect('C không thấy chế độ ăn nhóm A', await call('GET', '/diet/family', { token: C.token }), '00603', (d) => !d.profilesInUse.includes('tieu_duong'));
+  expect('A xem chế độ ăn cả nhà', await call('GET', '/diet/group', { token: A.token }), '00603', (d) => d.profilesInUse.includes('tieu_duong'));
+  expect('C không thấy chế độ ăn nhóm A', await call('GET', '/diet/group', { token: C.token }), '00603', (d) => !d.profilesInUse.includes('tieu_duong'));
   expect('Đánh giá công thức theo chế độ ăn gia đình', await call('GET', '/diet/recipes', { token: A.token }), '00606', (d) => d.recipes.length === 1 && d.profiles.some((x) => x.code === 'tieu_duong'));
 
   section('UC10 Thống kê');

@@ -436,7 +436,7 @@ class _LogsTabState extends State<_LogsTab> {
                     l.source == 'ai'
                         ? Icons.smart_toy_outlined
                         : Icons.person_outline,
-                    size: 20,
+                    size: 24,
                   ),
                   title: Text(l.action),
                   subtitle: Text(

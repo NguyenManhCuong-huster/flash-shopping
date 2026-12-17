@@ -142,7 +142,7 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColor.white,
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -253,7 +253,7 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
               const SizedBox(width: 8),
               const Icon(
                 LucideIcons.check,
-                size: 20,
+                size: 24,
                 color: AppColor.emerald500,
               ),
             ],
@@ -304,7 +304,7 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
             const SizedBox(width: 16),
             Icon(
               isSelected ? LucideIcons.checkCircle : LucideIcons.circle,
-              size: 20,
+              size: 24,
               color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
             ),
           ],

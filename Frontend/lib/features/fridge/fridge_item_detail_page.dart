@@ -107,7 +107,7 @@ class _FridgeItemView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppThemeColors.card.resolve(context),
+                color: AppThemeColors.surface.resolve(context),
                 border: Border.all(
                   color: AppThemeColors.slateBorder.resolve(context),
                 ),
@@ -191,7 +191,7 @@ class _FridgeItemView extends StatelessWidget {
                             },
                             icon: const Icon(
                               LucideIcons.squarePen,
-                              size: 20,
+                              size: 24,
                               color: AppColor.green500,
                             ),
                           ),
@@ -216,7 +216,7 @@ class _FridgeItemView extends StatelessWidget {
                             },
                             icon: const Icon(
                               LucideIcons.trash2,
-                              size: 20,
+                              size: 24,
                               color: AppColor.red500,
                             ),
                           ),

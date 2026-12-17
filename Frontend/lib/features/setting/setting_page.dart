@@ -185,22 +185,14 @@ class SettingPage extends StatelessWidget {
                   'Nhóm gia đình',
                   const GroupPage(),
                 ),
-                Divider(
-                  height: 17,
-                  thickness: 1,
-                  color: AppThemeColors.divider.resolve(context),
-                ),
+                Divider(height: 17,  color: AppThemeColors.divider.resolve(context)),
                 _buildSettingItem(
                   context,
                   LucideIcons.chartPie,
                   'Thống kê & báo cáo',
                   const StatsPage(),
                 ),
-                Divider(
-                  height: 17,
-                  thickness: 1,
-                  color: AppThemeColors.divider.resolve(context),
-                ),
+                Divider(height: 17,  color: AppThemeColors.divider.resolve(context)),
                 _buildSettingItem(
                   context,
                   LucideIcons.bot,
@@ -247,38 +239,26 @@ class SettingPage extends StatelessWidget {
                   'Thực phẩm của nhóm',
                   const FoodsPage(),
                 ),
-                Divider(
-                  height: 17,
-                  thickness: 1,
-                  color: AppThemeColors.divider.resolve(context),
-                ),
+                Divider(height: 17,  color: AppThemeColors.divider.resolve(context)),
                 _buildSettingItem(
                   context,
                   LucideIcons.bookOpenText,
                   'Công thức nấu ăn',
                   const RecipesPage(),
                 ),
-                Divider(
-                  height: 17,
-                  thickness: 1,
-                  color: AppThemeColors.divider.resolve(context),
-                ),
+                Divider(height: 17,  color: AppThemeColors.divider.resolve(context)),
                 _buildSettingItem(
                   context,
                   LucideIcons.squareSparkles,
-                  'Gợi ý món từ tủ lạnh',
+                  'Gợi ý món ăn',
                   const RecipeSuggestionsPage(),
                 ),
-                const Divider(
-                  height: 17,
-                  thickness: 1,
-                  color: AppColor.gray200,
-                ),
+                Divider(height: 17,  color: AppThemeColors.divider.resolve(context)),
                 _buildSettingItem(
                   context,
                   LucideIcons.salad,
                   'Thực đơn đặc biệt',
-                  const DietPage(),
+                  const DietsPage(),
                 ),
               ],
             ),
@@ -323,11 +303,7 @@ class SettingPage extends StatelessWidget {
                   (value) =>
                       theme.setMode(value ? ThemeMode.dark : ThemeMode.light),
                 ),
-                Divider(
-                  height: 17,
-                  thickness: 1,
-                  color: AppThemeColors.divider.resolve(context),
-                ),
+                Divider(height: 17,  color: AppThemeColors.divider.resolve(context)),
                 _buildSettingItem(
                   context,
                   LucideIcons.bell,

@@ -47,7 +47,8 @@ class _LoginViewState extends State<_LoginView> {
     super.initState();
     final expired = context.read<SessionService>().expiredMessage;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (expired != null && mounted) showToastMessage(context, expired, error: true);
+      if (expired != null && mounted)
+        showToastMessage(context, expired, error: true);
       _checkConnection();
     });
   }
@@ -64,7 +65,12 @@ class _LoginViewState extends State<_LoginView> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     if (!await _checkConnection()) {
-      if (mounted) showToastMessage(context, 'Không kết nối được máy chủ. Kiểm tra mạng hoặc địa chỉ máy chủ.', error: true);
+      if (mounted)
+        showToastMessage(
+          context,
+          'Không kết nối được máy chủ. Kiểm tra mạng hoặc địa chỉ máy chủ.',
+          error: true,
+        );
       return;
     }
     if (!mounted) return;
@@ -205,7 +211,10 @@ class _LoginViewState extends State<_LoginView> {
               onPressed: _editServer,
               label: 'Máy chủ: ${vm.serverUrl}',
             ),
-            _buildConnectionStatus(context.watch<SessionService>().connectionError),
+            const SizedBox(height: 8),
+            _buildConnectionStatus(
+              context.watch<SessionService>().connectionError,
+            ),
           ],
         ),
       ),
@@ -213,28 +222,32 @@ class _LoginViewState extends State<_LoginView> {
   }
 
   Widget _buildConnectionStatus(String? error) {
-    final Color color;
-    final IconData icon;
+    final AppThemeColor color;
     final String text;
     if (_checking) {
-      (color, icon, text) = (AppColor.slate500, LucideIcons.loaderCircle, 'Đang kiểm tra kết nối...');
+      (color, text) = (AppThemeColors.muted, 'Đang kiểm tra kết nối...');
     } else if (error == null) {
-      (color, icon, text) = (AppColor.success, LucideIcons.circleCheck, 'Đã kết nối máy chủ');
+      (color, text) = (AppThemeColors.success, 'Đã kết nối máy chủ');
     } else {
-      (color, icon, text) = (AppColor.danger, LucideIcons.wifiOff, error);
+      (color, text) = (AppThemeColors.danger, error);
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13), textAlign: TextAlign.center)),
-          if (error != null && !_checking)
-            TextButton(onPressed: _checkConnection, child: const Text('Thử lại')),
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          text,
+          style: TextStyle(
+            color: color.resolve(context),
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        if (error != null && !_checking) ...[
+          const SizedBox(height: 4),
+          CustomTextButton(onPressed: _checkConnection, label: 'Thử lại'),
         ],
-      ),
+      ],
     );
   }
 }

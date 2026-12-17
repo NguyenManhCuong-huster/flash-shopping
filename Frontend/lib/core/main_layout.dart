@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/stats/insight_service.dart';
 import '../features/fridge/fridge_item_lists_page.dart';
 import '../features/meal/meal_plan_lists_page.dart';
-import '../features/notifications/notifications_page.dart';
 import '../features/shopping/shopping_session_lists_page.dart';
 import '../core/widgets/widgets_common.dart';
 import '../features/home/home_page.dart';
@@ -23,6 +23,9 @@ class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBinding
   late final InsightService _insight;
   /// Hàm reload của HomeViewModel, được HomePage đăng ký qua onRegisterReload.
   Future<void> Function()? _reloadHome;
+  SharedPreferences? _prefs;
+  int _lastNotifiedUnread = 0;
+  static const String _lastNotifiedKey = 'last_notified_unread';
 
   @override
   void initState() {
@@ -30,7 +33,12 @@ class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBinding
     WidgetsBinding.instance.addObserver(this);
     _insight = context.read<InsightService>();
     _insight.newArrivals.addListener(_onNewNotifications);
-    _insight.startPolling();
+    _loadLastNotified().then((_) => _insight.startPolling());
+  }
+
+  Future<void> _loadLastNotified() async {
+    _prefs = await SharedPreferences.getInstance();
+    _lastNotifiedUnread = _prefs?.getInt(_lastNotifiedKey) ?? 0;
   }
 
   @override
@@ -49,10 +57,26 @@ class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBinding
   void _onNewNotifications() {
     final n = _insight.newArrivals.value;
     if (n <= 0 || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('Bạn có $n thông báo nhắc hạn sử dụng mới'),
-      action: SnackBarAction(label: 'Xem', onPressed: () => pushPage(context, const NotificationsPage())),
-    ));
+
+    final currentUnread = _insight.unread;
+
+    // Nếu tổng chưa đọc đã giảm (người dùng đã đọc một số thông báo),
+    // reset mốc để không bỏ lỡ thông báo mới đến sau này.
+    if (currentUnread < _lastNotifiedUnread) {
+      _lastNotifiedUnread = 0;
+      _prefs?.setInt(_lastNotifiedKey, 0);
+    }
+
+    // Chỉ hiện toast khi có thông báo mới thực sự chưa từng được báo.
+    if (currentUnread > _lastNotifiedUnread) {
+      showToastMessage(
+        context,
+        'Bạn có $n thông báo nhắc hạn sử dụng mới',
+      );
+      _lastNotifiedUnread = currentUnread;
+      _prefs?.setInt(_lastNotifiedKey, currentUnread);
+    }
+
     _insight.newArrivals.value = 0;
   }
 

@@ -59,12 +59,12 @@ class ErrorStateWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppThemeColors.card.resolve(context),
+              color: AppThemeColors.surface.resolve(context),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
                   color: AppThemeColors.shadow.resolve(context),
-                  blurRadius: 4,
+                  blurRadius: 2,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -118,7 +118,7 @@ class EmptyStateWidget extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: AppThemeColors.shadow.resolve(context),
-                  blurRadius: 4,
+                  blurRadius: 2,
                   offset: const Offset(0, 4),
                 ),
               ],

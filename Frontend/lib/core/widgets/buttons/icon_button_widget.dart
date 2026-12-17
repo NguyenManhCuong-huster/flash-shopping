@@ -7,12 +7,14 @@ class IconButtonWidget extends StatefulWidget {
   final Color? buttonColor;
   final Color? iconColor;
   final VoidCallback? onTap;
+  final bool showDot;
   const IconButtonWidget({
     super.key,
     this.buttonColor,
     this.iconColor,
     required this.icon,
     required this.onTap,
+    this.showDot = false,
   });
 
   @override
@@ -27,22 +29,39 @@ class _IconButtonWidgetState extends State<IconButtonWidget> {
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color:
-              widget.buttonColor ?? AppThemeColors.iconButton.resolve(context),
+          color: widget.buttonColor ?? AppThemeColors.iconButton.resolve(context),
           shape: BoxShape.circle,
           border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
-          // boxShadow: [
-          //   BoxShadow(
-          //     color: AppThemeColors.shadow.resolve(context),
-          //     blurRadius: 4,
-          //     offset: Offset(0, 4),
-          //   ),
-          // ],
+          boxShadow: [
+            BoxShadow(
+              color: AppThemeColors.shadow.resolve(context),
+              blurRadius: 2,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
-        child: Icon(
-          widget.icon,
-          size: 24,
-          color: widget.iconColor ?? AppThemeColors.primary.resolve(context),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(
+              widget.icon,
+              size: 24,
+              color: widget.iconColor ?? AppThemeColors.primary.resolve(context),
+            ),
+            if (widget.showDot)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: AppThemeColors.danger.resolve(context),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

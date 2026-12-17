@@ -254,7 +254,7 @@ class _FoodsViewState extends State<_FoodsView> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -277,11 +277,11 @@ class _FoodsViewState extends State<_FoodsView> {
             ),
             child: Icon(
               CategoryType.getCategoryTypeFromId(food.category.id).icon,
-              size: 20,
+              size: 24,
               color: CategoryType.getCategoryTypeFromId(food.category.id).color.resolve(context),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,7 +333,7 @@ class _FoodsViewState extends State<_FoodsView> {
               },
               icon: const Icon(
                 LucideIcons.squarePen,
-                size: 20,
+                size: 24,
                 color: AppColor.green500,
               ),
             ),
@@ -357,7 +357,7 @@ class _FoodsViewState extends State<_FoodsView> {
               },
               icon: const Icon(
                 LucideIcons.trash2,
-                size: 20,
+                size: 24,
                 color: AppColor.red500,
               ),
             ),

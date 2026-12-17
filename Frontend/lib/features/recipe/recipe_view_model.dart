@@ -1,5 +1,7 @@
 import 'dart:async';
 import '../../core/base_view_model.dart';
+import '../diet/diet.dart';
+import '../diet/diet_service.dart';
 import 'recipe.dart';
 import 'recipe_service.dart';
 
@@ -96,18 +98,92 @@ class RecipePickerViewModel extends BaseViewModel {
 }
 
 class RecipeSuggestionsViewModel extends BaseViewModel {
-  RecipeSuggestionsViewModel(this._recipeService);
+  RecipeSuggestionsViewModel(
+    this._recipeService,
+    this._dietService, {
+    required this.hasFamilyGroup,
+  });
   final RecipeService _recipeService;
+  final DietService _dietService;
+  final bool hasFamilyGroup;
 
+  // --- Gợi ý theo tủ lạnh ---
   List<RecipeSuggestion> recipes = [];
   bool onlyCookable = false;
 
-  Future<void> load() => runLoad(
-    () async => recipes = await _recipeService.suggestions(onlyCookable: onlyCookable),
-  );
+  // --- Gợi ý theo chế độ ăn ---
+  List<DietType> dietTypes = [];
+  List<String> selectedDiets = [];
+  DietEvaluation? evaluation;
+  bool hideIncompatible = false;
+  bool evaluating = false;
+  String? evaluateError;
+
+  List<DietRecipeEvaluation> get dietRecipes => (evaluation?.recipes ?? [])
+      .where((r) => !hideIncompatible || r.verdict != DietVerdict.avoid)
+      .toList();
+
+  String dietNameOf(String code) => dietTypes
+      .firstWhere(
+        (p) => p.code == code,
+        orElse: () => DietType(
+          code: code,
+          name: code,
+          kind: DietKind.other,
+          summary: '',
+        ),
+      )
+      .name;
+
+  Future<void> load() => runLoad(() async {
+    recipes = await _recipeService.suggestions(onlyCookable: onlyCookable);
+    dietTypes = await _dietService.dietTypes();
+    if (hasFamilyGroup) {
+      final group = await _dietService.groupDiets();
+      selectedDiets = [...group.profilesInUse];
+    } else {
+      final me = await _dietService.myDiet();
+      selectedDiets = [...me.profiles];
+    }
+    await _evaluateDiets();
+  });
 
   void toggle() {
     onlyCookable = !onlyCookable;
     load();
   }
+
+  void toggleDiet(String code) {
+    selectedDiets = selectedDiets.contains(code)
+        ? selectedDiets.where((c) => c != code).toList()
+        : [...selectedDiets, code];
+    notifyListeners();
+    _evaluateDiets();
+  }
+
+  void toggleHideIncompatible() {
+    hideIncompatible = !hideIncompatible;
+    notifyListeners();
+  }
+
+  Future<void> _evaluateDiets() async {
+    if (selectedDiets.isEmpty) {
+      evaluation = null;
+      notifyListeners();
+      return;
+    }
+    evaluating = true;
+    evaluateError = null;
+    notifyListeners();
+    try {
+      evaluation = await _dietService.evaluateRecipes(selectedDiets);
+    } catch (e) {
+      evaluateError = e.toString();
+    } finally {
+      evaluating = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> retryEvaluate() => _evaluateDiets();
 }

@@ -1,3 +1,6 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_flutter/lucide_flutter.dart';
+import '../../core/utils/app_theme_colors.dart';
 import '../../core/model_common.dart';
 
 /// Mức đánh giá món ăn theo chế độ ăn (skill "diet" ở backend).
@@ -16,9 +19,26 @@ enum DietVerdict {
   };
 }
 
-/// Chế độ ăn: ăn chay, thuần chay, tiểu đường, cao huyết áp, gout, mỡ máu cao...
-class DietProfile {
-  const DietProfile({
+enum DietKind {
+  lifestyle('Lối sống', LucideIcons.houseHeart, AppThemeColors.greenBadge, AppThemeColors.greenBadgeLabel),
+  medical('Bệnh lý', LucideIcons.stethoscope, AppThemeColors.redBadge, AppThemeColors.redBadgeLabel),
+  other('Khác', LucideIcons.helpCircle, AppThemeColors.slateBadge, AppThemeColors.slateBadge);
+
+  const DietKind(this.label, this.icon, this.badgeColor, this.color);
+  final String label;
+  final IconData icon;
+  final AppThemeColor badgeColor;
+  final AppThemeColor color;
+
+  static DietKind parse(dynamic v) => switch (v?.toString()) {
+    'lifestyle' => DietKind.lifestyle,
+    'medical' => DietKind.medical,
+    _ => DietKind.other,
+  };
+}
+
+class DietType {
+  const DietType({
     required this.code,
     required this.name,
     required this.kind,
@@ -29,21 +49,17 @@ class DietProfile {
 
   final String code;
   final String name;
-
-  /// lifestyle (lối sống) | medical (bệnh lý)
-  final String kind;
+  final DietKind kind;
   final String summary;
   final List<DietIndicator> indicators;
 
   /// Hướng dẫn chi tiết dạng markdown đơn giản.
   final String guideline;
 
-  bool get isMedical => kind == 'medical';
-
-  factory DietProfile.fromJson(Json j) => DietProfile(
+  factory DietType.fromJson(Json j) => DietType(
     code: j['code']?.toString() ?? '',
     name: j['name']?.toString() ?? '',
-    kind: j['kind']?.toString() ?? 'lifestyle',
+    kind: DietKind.parse(j['kind']?.toString() ?? ''),
     summary: j['summary']?.toString() ?? '',
     indicators: asList(j['indicators']).map(DietIndicator.fromJson).toList(),
     guideline: j['guideline']?.toString() ?? '',
@@ -77,30 +93,30 @@ class MyDiet {
   );
 }
 
-class FamilyDietMember {
-  const FamilyDietMember({required this.userId, required this.name, required this.profiles, this.note});
+class MemberDiet {
+  const MemberDiet({required this.userId, required this.name, required this.dietTypes, this.note});
   final int userId;
   final String name;
 
   /// (mã, tên) chế độ ăn
-  final List<({String code, String name})> profiles;
+  final List<({String code, String name})> dietTypes;
   final String? note;
 
-  factory FamilyDietMember.fromJson(Json j) => FamilyDietMember(
+  factory MemberDiet.fromJson(Json j) => MemberDiet(
     userId: toInt(j['userId']),
     name: j['name']?.toString() ?? '',
-    profiles: asList(j['profiles']).map((p) => (code: p['code']?.toString() ?? '', name: p['name']?.toString() ?? '')).toList(),
+    dietTypes: asList(j['profiles']).map((p) => (code: p['code']?.toString() ?? '', name: p['name']?.toString() ?? '')).toList(),
     note: j['note']?.toString(),
   );
 }
 
-class FamilyDiets {
-  const FamilyDiets({required this.members, required this.profilesInUse});
-  final List<FamilyDietMember> members;
+class GroupDiets {
+  const GroupDiets({required this.members, required this.profilesInUse});
+  final List<MemberDiet> members;
   final List<String> profilesInUse;
 
-  factory FamilyDiets.fromJson(Json j) => FamilyDiets(
-    members: asList(j['members']).map(FamilyDietMember.fromJson).toList(),
+  factory GroupDiets.fromJson(Json j) => GroupDiets(
+    members: asList(j['members']).map(MemberDiet.fromJson).toList(),
     profilesInUse: ((j['profilesInUse'] as List?) ?? const []).map((e) => e.toString()).toList(),
   );
 }

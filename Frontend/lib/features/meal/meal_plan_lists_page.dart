@@ -155,7 +155,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: vm.days.length,
-              crossAxisSpacing: 12,
+              crossAxisSpacing: 8,
               mainAxisSpacing: 0,
               childAspectRatio: 0.7,
             ),
@@ -168,10 +168,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
               return GestureDetector(
                 onTap: () => vm.select(day),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 2,
-                  ),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppThemeColors.primary.resolve(context)
@@ -180,46 +177,50 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                         : AppThemeColors.surface.resolve(context),
                     border: Border.all(
                       color: isSelected || isToday
-                          ? AppThemeColors.primary.resolve(context)
+                          ? AppThemeColors.emeraldBorder.resolve(context)
                           : AppThemeColors.slateBorder.resolve(context),
                     ),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        FormatUtils.formatWeekday(day),
-                        maxLines: 1,
-                        overflow: TextOverflow.clip,
-                        softWrap: false,
-                        style: TextStyle(
-                          color: isSelected
-                              ? AppColor.white
-                              : AppThemeColors.muted.resolve(context),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      Column(
+                        children: [
+                          Text(
+                            FormatUtils.formatWeekday(day),
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            softWrap: false,
+                            style: TextStyle(
+                              color: isSelected
+                                  ? AppColor.white
+                                  : AppThemeColors.muted.resolve(context),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            '${day.day}',
+                            style: TextStyle(
+                              color: isSelected
+                                  ? AppColor.white
+                                  : AppThemeColors.text.resolve(context),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        '${day.day}',
-                        style: TextStyle(
-                          color: isSelected
-                              ? AppColor.white
-                              : AppThemeColors.text.resolve(context),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+
                       if (hasPlan) ...[
-                        const SizedBox(height: 4),
                         Container(
-                          width: 4,
-                          height: 4,
+                          width: 8,
+                          height: 8,
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? AppColor.white
-                                : AppThemeColors.secondary.resolve(context),
+                                : AppThemeColors.primary.resolve(context),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -290,7 +291,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
@@ -337,7 +338,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                 },
                 icon: Icon(
                   LucideIcons.ellipsisVertical,
-                  size: 20,
+                  size: 24,
                   color: AppThemeColors.muted.resolve(context),
                 ),
               ),

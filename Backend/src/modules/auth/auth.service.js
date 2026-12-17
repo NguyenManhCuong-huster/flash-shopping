@@ -23,6 +23,10 @@ const normEmail = (e) => e.trim().toLowerCase();
  * ngầm (is_personal = true) với user làm trưởng nhóm, giữ nguyên dữ liệu đã có.
  * Gọi bên trong giao dịch (db) của verifyEmail / login / ensureAdminAccount.
  */
+const GROUP_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const generatePersonalGroupCode = () =>
+  Array.from({ length: 8 }, () => GROUP_CODE_ALPHABET[crypto.randomInt(GROUP_CODE_ALPHABET.length)]).join('');
+
 export async function ensurePersonalGroup(db, userId, userName) {
   const { rows } = await db.query(
     'SELECT gm.group_id FROM group_members gm WHERE gm.user_id = $1',
@@ -30,8 +34,8 @@ export async function ensurePersonalGroup(db, userId, userName) {
   );
   if (rows[0]) return; // User đã thuộc một nhóm
   const g = await db.query(
-    'INSERT INTO groups (name, is_personal) VALUES ($1, true) RETURNING id',
-    [`Nhóm cá nhân của ${String(userName ?? 'user')}`.slice(0, 100)],
+    'INSERT INTO groups (name, group_code, is_personal) VALUES ($1, $2, true) RETURNING id',
+    [`Nhóm cá nhân của ${String(userName ?? 'user')}`.slice(0, 100), generatePersonalGroupCode()],
   );
   await db.query(
     `INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'leader')`,

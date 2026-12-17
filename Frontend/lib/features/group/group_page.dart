@@ -8,11 +8,13 @@ import 'group_view_model.dart';
 import 'invite_member_modal.dart';
 import 'join_group_modal.dart';
 import '../auth/session_service.dart';
+import '../diet/diet_service.dart';
 import '../user/user.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/async_section.dart';
+import '../../core/widgets/badge_widget.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
 import '../../core/widgets/buttons/custom_text_button.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
@@ -28,9 +30,11 @@ class GroupPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) =>
-        GroupViewModel(c.read<GroupService>(), c.read<SessionService>())
-          ..load(),
+    create: (c) => GroupViewModel(
+      c.read<GroupService>(),
+      c.read<SessionService>(),
+      c.read<DietService>(),
+    )..load(),
     child: const _GroupView(),
   );
 }
@@ -275,7 +279,7 @@ class _GroupView extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: AppThemeColors.shadow.resolve(context),
-                  blurRadius: 4,
+                  blurRadius: 2,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -518,10 +522,11 @@ class _GroupView extends StatelessWidget {
     Member member,
   ) {
     final isMe = member.id == vm.myId;
+    final diet = vm.dietOf(member.id);
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppThemeColors.card.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -560,6 +565,41 @@ class _GroupView extends StatelessWidget {
                     fontWeight: FontWeight.w400,
                   ),
                 ),
+                if (diet != null) ...[
+                  const SizedBox(height: 6),
+                  diet.dietTypes.isEmpty
+                      ? Text(
+                          'Ăn bình thường',
+                          style: TextStyle(
+                            color: AppThemeColors.muted.resolve(context),
+                            fontSize: 12,
+                          ),
+                        )
+                      : Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: diet.dietTypes
+                              .map(
+                                (p) => BadgeWidget(
+                                  label: p.name,
+                                  badgeColor: AppColor.sky100,
+                                  labelColor: AppColor.sky700,
+                                ),
+                              )
+                              .toList(),
+                        ),
+                  if (diet.note != null && diet.note!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Ghi chú: ${diet.note}',
+                        style: TextStyle(
+                          color: AppThemeColors.muted.resolve(context),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -572,7 +612,7 @@ class _GroupView extends StatelessWidget {
               ),
               child: Icon(
                 LucideIcons.crown,
-                size: 20,
+                size: 24,
                 color: AppThemeColors.secondary.resolve(context),
               ),
             ),
@@ -601,7 +641,7 @@ class _GroupView extends StatelessWidget {
               },
               icon: const Icon(
                 LucideIcons.userShield,
-                size: 20,
+                size: 24,
                 color: AppColor.green500,
               ),
             ),
@@ -627,7 +667,7 @@ class _GroupView extends StatelessWidget {
               },
               icon: const Icon(
                 LucideIcons.trash2,
-                size: 20,
+                size: 24,
                 color: AppColor.red500,
               ),
             ),

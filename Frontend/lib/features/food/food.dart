@@ -1,7 +1,6 @@
 import '../../core/model_common.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 
 enum CategoryType {

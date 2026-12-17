@@ -492,7 +492,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                 },
                 icon: Icon(
                   LucideIcons.trash2,
-                  size: 20,
+                  size: 24,
                   color: AppThemeColors.danger.resolve(context),
                 ),
                 visualDensity: VisualDensity.compact,
@@ -571,7 +571,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                     onPressed: () => _removeStep(index),
                     icon: const Icon(
                       LucideIcons.trash2,
-                      size: 20,
+                      size: 24,
                       color: AppColor.red500,
                     ),
                     tooltip: 'Xóa bước',
@@ -582,7 +582,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                       padding: const EdgeInsets.all(6),
                       child: Icon(
                         LucideIcons.gripVertical,
-                        size: 20,
+                        size: 24,
                         color: AppThemeColors.muted.resolve(context),
                       ),
                     ),
