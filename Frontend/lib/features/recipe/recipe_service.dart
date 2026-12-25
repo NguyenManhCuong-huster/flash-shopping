@@ -40,7 +40,7 @@ class RecipeService {
     );
   }
 
-  Future<void> deleteRecipe(Recipe r) => _repo.deleteRecipe(r.id);
+  Future<void> deleteRecipe(int recipeId) => _repo.deleteRecipe(recipeId);
 
   Future<List<RecipeSuggestion>> suggestions({bool onlyCookable = false}) =>
       _repo.suggestions(onlyCookable: onlyCookable);

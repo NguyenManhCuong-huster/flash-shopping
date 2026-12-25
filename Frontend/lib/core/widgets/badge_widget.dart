@@ -19,9 +19,10 @@ class BadgeWidget extends StatelessWidget {
     decoration: BoxDecoration(
       color: badgeColor,
       border: Border.all(color: labelColor),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(4),
     ),
     child: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[
           Icon(icon, size: 16, color: labelColor),

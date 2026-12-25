@@ -2,21 +2,21 @@ import 'package:di_cho_tien_loi/core/widgets/buttons/outline_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../ai/admin_ai_service.dart';
+import '../ai/ai_service.dart';
 import '../stats/insight_service.dart';
 import '../meal/meal_service.dart';
-import '../food/food_service.dart';
+import '../fridge/fridge_item_service.dart';
 import '../auth/session_service.dart';
 import '../shopping/shopping_service.dart';
 import '../ai/ai.dart';
 import '../meal/meal_plan.dart';
 import '../shopping/shopping.dart';
 import '../shopping/shopping_session_detail_page.dart';
-import '../shopping/shopping_session_view_model.dart';
 import '../user/user.dart';
 import '../ai/ai_conversation_detail_page.dart';
 import '../ai/ai_conversation_lists_page.dart';
 import '../notifications/notifications_page.dart';
+import '../../core/theme_service.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
@@ -35,6 +35,7 @@ class HomePage extends StatefulWidget {
     required this.onRegisterReload,
   });
   final ValueChanged<int> onNavigate;
+
   /// Đăng ký hàm reload của HomeViewModel để layout cha có thể gọi khi quay về tab 0.
   final void Function(Future<void> Function() reload) onRegisterReload;
 
@@ -49,13 +50,12 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _vm = HomePageViewModel(
-      context.read<FoodService>(),
+      context.read<FridgeItemService>(),
       context.read<MealPlanService>(),
       context.read<ShoppingService>(),
       context.read<AiService>(),
       context.read<SessionService>(),
-    )
-      ..load();
+    )..load();
     widget.onRegisterReload(_vm.load);
   }
 
@@ -93,31 +93,34 @@ class _HomeView extends StatelessWidget {
             _buildHeader(context, unread, vm),
             const SizedBox(height: 16),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 80),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildWelcomeCard(context, user),
-                    const SizedBox(height: 16),
-                    if (expiringFoods.isNotEmpty) ...[
-                      _buildExpiringFoodWarningCard(
-                        context,
-                        expiringFoods.length,
+              child: RefreshIndicator(
+                onRefresh: vm.refresh,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: 96),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildWelcomeCard(context, user),
+                      const SizedBox(height: 16),
+                      if (expiringFoods.isNotEmpty) ...[
+                        _buildExpiringFoodWarningCard(
+                          context,
+                          expiringFoods.length,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      _buildStatsCardSection(
+                        pendingShoppingItemsCount,
+                        mealPlansCount,
                       ),
                       const SizedBox(height: 16),
+                      _buildAiSuggestionsSection(vm, suggestions),
+                      const SizedBox(height: 16),
+                      _buildShoppingSessionsSection(vm, shoppingSessions),
+                      const SizedBox(height: 16),
+                      _buildMealPlansSection(vm, mealPlans),
                     ],
-                    _buildStatsCardSection(
-                      pendingShoppingItemsCount,
-                      mealPlansCount,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildAiSuggestionsSection(vm, suggestions),
-                    const SizedBox(height: 16),
-                    _buildShoppingSessionsSection(vm, shoppingSessions),
-                    const SizedBox(height: 16),
-                    _buildMealPlansSection(vm, mealPlans),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -128,6 +131,7 @@ class _HomeView extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context, int unread, HomePageViewModel vm) {
+    final theme = context.watch<ThemeService>();
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -153,6 +157,15 @@ class _HomeView extends StatelessWidget {
                 icon: LucideIcons.bell,
                 showDot: unread > 0,
               ),
+              const SizedBox(width: 16),
+              IconButtonWidget(
+                icon: LucideIcons.moon,
+                onTap: () => theme.setMode(
+                  theme.mode == ThemeMode.dark
+                      ? ThemeMode.light
+                      : ThemeMode.dark,
+                ),
+              ),
             ],
           ),
         ],
@@ -170,17 +183,15 @@ class _HomeView extends StatelessWidget {
             backgroundImage: user?.imageUrl != null
                 ? NetworkImage(user!.imageUrl!)
                 : null,
-            backgroundColor: AppThemeColors.slateCard.resolve(context),
-            child: user?.imageUrl == null
-                ? Text(
+            backgroundColor: AppThemeColors.mutedBackground.resolve(context),
+            child: Text(
                     user != null && user.name.isNotEmpty ? user.name[0] : '',
                     style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
+                      color: AppThemeColors.text.resolve(context),
                       fontSize: 24,
                       fontWeight: FontWeight.w500,
                     ),
                   )
-                : null,
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -190,7 +201,7 @@ class _HomeView extends StatelessWidget {
                 Text(
                   FormatUtils.formatWeekdayWithDate(DateTime.now()),
                   style: TextStyle(
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedText.resolve(context),
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                   ),
@@ -217,7 +228,7 @@ class _HomeView extends StatelessWidget {
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.amberCard.resolve(context),
         borderRadius: BorderRadius.circular(16),
@@ -232,7 +243,7 @@ class _HomeView extends StatelessWidget {
                   children: [
                     Icon(
                       LucideIcons.alertTriangle,
-                      size: 16,
+                      size: 24,
                       color: AppThemeColors.secondary.resolve(context),
                     ),
                     const SizedBox(width: 8),
@@ -240,23 +251,24 @@ class _HomeView extends StatelessWidget {
                       'Lưu ý tủ lạnh',
                       style: TextStyle(
                         color: AppThemeColors.secondary.resolve(context),
-                        fontSize: 16,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Text(
                       'Có',
                       style: TextStyle(
                         color: AppThemeColors.text.resolve(context),
-                        fontSize: 12,
+                        fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     Text(
                       expiringFoodCount.toString(),
                       style: TextStyle(
@@ -265,12 +277,12 @@ class _HomeView extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     Text(
                       'thực phẩm sắp hết hạn.',
                       style: TextStyle(
                         color: AppThemeColors.text.resolve(context),
-                        fontSize: 12,
+                        fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
@@ -279,14 +291,13 @@ class _HomeView extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          PrimaryButton(
-            saving: false,
+          const SizedBox(width: 12),
+          IconButton(
             onPressed: () => onNavigate(2),
-            label: 'Xem ngay',
-            icon: LucideIcons.arrowRight,
-            buttonColor: AppThemeColors.secondary.resolve(context),
-            borderRadius: 8,
+            icon: Icon(
+              LucideIcons.arrowRight,
+              color: AppThemeColors.secondary.resolve(context),
+            ),
           ),
         ],
       ),
@@ -306,7 +317,6 @@ class _HomeView extends StatelessWidget {
               icon: LucideIcons.shoppingCart,
               value: '$pendingShoppingItemsCount món',
               title: 'Cần mua',
-              subtitle: 'Vui lòng mua ngay',
               color: AppColor.blue500,
               onTap: () => onNavigate(1),
             ),
@@ -317,7 +327,6 @@ class _HomeView extends StatelessWidget {
               icon: LucideIcons.cookingPot,
               value: '$todayMealCount món',
               title: 'Bữa ăn hôm nay',
-              subtitle: 'Xem chi tiết bữa ăn dự kiến',
               color: AppColor.amber500,
               onTap: () => onNavigate(3),
             ),
@@ -368,7 +377,7 @@ class _HomeView extends StatelessWidget {
     AiSuggestion suggestion,
   ) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.blueCard.resolve(context),
         border: Border.all(color: AppThemeColors.blueBorder.resolve(context)),
@@ -420,6 +429,7 @@ class _HomeView extends StatelessWidget {
                   borderColor: AppThemeColors.redBorder.resolve(context),
                   label: 'Bỏ qua',
                   labelColor: AppThemeColors.danger.resolve(context),
+                  borderRadius: 8,
                 ),
               ),
               const SizedBox(width: 8),
@@ -441,6 +451,7 @@ class _HomeView extends StatelessWidget {
                   },
                   label: 'Xem chi tiết',
                   buttonColor: AppThemeColors.accent.resolve(context),
+                  borderRadius: 8,
                 ),
               ),
             ],
@@ -450,13 +461,16 @@ class _HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildMealPlansSection(HomePageViewModel vm, List<MealPlan> mealPlans) {
+  Widget _buildMealPlansSection(
+    HomePageViewModel vm,
+    List<MealPlan> mealPlans,
+  ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle('Thực đơn hôm nay', onPress: () => onNavigate(3)),
+          SectionTitle('Thực đơn hôm nay', onPressed: () => onNavigate(3)),
           const SizedBox(height: 8),
           AsyncSection(
             loading: vm.loading,
@@ -484,23 +498,39 @@ class _HomeView extends StatelessWidget {
 
   Widget _buildMealPlanCard(BuildContext context, MealPlan mealPlan) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            mealPlan.name,
-            style: TextStyle(
-              color: AppThemeColors.text.resolve(context),
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppThemeColors.emeraldCard.resolve(context),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Icon(
+              LucideIcons.utensils,
+              size: 16,
+              color: AppThemeColors.primary.resolve(context),
             ),
           ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              mealPlan.name,
+              style: TextStyle(
+                color: AppThemeColors.text.resolve(context),
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 12),
           BadgeWidget(
             label: mealPlan.mealPeriod.label,
             badgeColor: mealPlan.mealPeriod.badgeColor.resolve(context),
@@ -520,7 +550,7 @@ class _HomeView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle('Phiên mua sắm hôm nay', onPress: () => onNavigate(1)),
+          SectionTitle('Phiên mua sắm hôm nay', onPressed: () => onNavigate(1)),
           const SizedBox(height: 8),
           AsyncSection(
             loading: vm.loading,
@@ -539,7 +569,7 @@ class _HomeView extends StatelessWidget {
                   : shoppingSessions.length,
               itemBuilder: (context, index) {
                 final session = shoppingSessions[index];
-                return _buildShoppingSessionCard(context, session);
+                return _buildShoppingSessionCard(context, vm, session);
               },
             ),
           ),
@@ -550,10 +580,11 @@ class _HomeView extends StatelessWidget {
 
   Widget _buildShoppingSessionCard(
     BuildContext context,
+    HomePageViewModel vm,
     ShoppingSession session,
   ) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         color: AppThemeColors.surface.resolve(context),
@@ -565,44 +596,40 @@ class _HomeView extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppThemeColors.emeraldCard.resolve(context),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(4),
             ),
             child: Icon(
               LucideIcons.shoppingCart,
-              size: 24,
+              size: 16,
               color: AppThemeColors.primary.resolve(context),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  session.name,
-                  style: TextStyle(
-                    color: AppThemeColors.text.resolve(context),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () async {
-                    await pushPage(
-                      context,
-                      ShoppingSessionDetailPage(sessionId: session.id),
-                    );
-                    if (context.mounted) {
-                      context.read<ShoppingSessionViewModel>().refresh();
-                    }
-                  },
-                  icon: Icon(
-                    LucideIcons.ellipsisVertical,
-                    size: 24,
-                    color: AppThemeColors.muted.resolve(context),
-                  ),
-                ),
-              ],
+            child: Text(
+              session.name,
+              style: TextStyle(
+                color: AppThemeColors.text.resolve(context),
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          IconButton(
+            onPressed: () async {
+              await pushPage(
+                context,
+                ShoppingSessionDetailPage(sessionId: session.id),
+              );
+              if (context.mounted) {
+                vm.refresh();
+              }
+            },
+            icon: Icon(
+              LucideIcons.chevronRight,
+              size: 24,
+              color: AppThemeColors.mutedBackground.resolve(context),
             ),
           ),
         ],

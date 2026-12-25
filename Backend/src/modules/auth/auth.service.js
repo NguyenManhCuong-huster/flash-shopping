@@ -239,7 +239,7 @@ export async function login(body = {}) {
   const { username, password, deviceId } = body;
   ensure(isPresent(username) && isPresent(password), '00005');
   ensure(validPassword(password), '00027');
-  const { rows } = await query('SELECT * FROM users WHERE lower(username) = $1', [username.trim().toLowerCase()]);
+  const { rows } = await query('SELECT * FROM users WHERE username = $1', [username.trim()]);
   const user = rows[0];
   ensure(user, '00036');
   ensure(await bcrypt.compare(password, user.password_hash), '00045');

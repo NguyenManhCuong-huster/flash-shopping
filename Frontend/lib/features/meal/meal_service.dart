@@ -32,12 +32,14 @@ class MealPlanService {
 
   /// Thao tác tùy chọn riêng (extend): không tự chạy khi lưu kế hoạch.
   Future<ShoppingSession?> addMissingToShopping({
-    required int mealPlanId,
+    int? mealPlanId,
+    DateTime? day,
     int? sessionId,
     String? newShoppingSessionName,
     String? assignToMember,
   }) => _mealPlanRepo.addMissingToShopping(
     mealPlanId: mealPlanId,
+    day: day,
     sessionId: sessionId,
     newShoppingSessionName: newShoppingSessionName,
     assignToMember: assignToMember,

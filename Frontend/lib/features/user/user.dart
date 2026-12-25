@@ -1,4 +1,36 @@
+import 'dart:io';
 import '../../core/model_common.dart';
+
+class ProfileSubmitData {
+  const ProfileSubmitData({
+    this.name,
+    this.username,
+    this.language,
+    this.timezone,
+    this.image,
+  });
+  final String? name;
+  final String? username;
+  final String? language;
+  final String? timezone;
+  final File? image;
+
+  bool get isEmpty =>
+      name == null &&
+      username == null &&
+      language == null &&
+      timezone == null &&
+      image == null;
+}
+
+class ChangePasswordSubmitData {
+  const ChangePasswordSubmitData({
+    required this.currentPassword,
+    required this.newPassword,
+  });
+  final String currentPassword;
+  final String newPassword;
+}
 
 class GroupRef {
   const GroupRef(this.id, this.name, this.role, {this.isPersonal = false});
@@ -35,6 +67,7 @@ enum Language {
   static Language of(String? code) => Language.values
       .firstWhere((s) => s.code == code, orElse: () => Language.vi);
 }
+
 
 class User {
   const User({

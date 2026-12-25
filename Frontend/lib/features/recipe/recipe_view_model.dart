@@ -44,31 +44,22 @@ class RecipesViewModel extends BaseViewModel {
 }
 
 class RecipeDetailViewModel extends BaseViewModel {
-  RecipeDetailViewModel(this._recipeService, Recipe initialRecipe)
-    : recipe = initialRecipe;
+  RecipeDetailViewModel(this._recipeService, this.recipeId);
   final RecipeService _recipeService;
-  Recipe recipe;
+  final int recipeId;
 
-  Future<void> load() => runLoad(() async {
-    recipe = await _recipeService.getRecipe(recipe.id);
-    notifyListeners();
-  });
+  Recipe? _recipe;
+  Recipe? get recipe => _recipe;
 
-  Future<void> createRecipe(RecipeSubmitData data) => runSave(() async {
-    final created = await _recipeService.saveRecipe(
-      name: data.name,
-      description: data.description,
-      cookingTimeMinutes: data.cookingTimeMinutes,
-      servings: data.servings,
-      ingredients: data.ingredients,
-      steps: data.steps,
-    );
-    recipe = created;
-    notifyListeners();
-  });
+  Future<void> _fetchData() async {
+    _recipe = await _recipeService.getRecipe(recipeId);
+  }
+
+  Future<void> load() => runLoad(_fetchData);
+
   Future<void> updateRecipe(RecipeSubmitData data) => runSave(() async {
-    final updated = await _recipeService.saveRecipe(
-      recipe: recipe,
+    _recipe = await _recipeService.saveRecipe(
+      recipe: _recipe,
       name: data.name,
       description: data.description,
       cookingTimeMinutes: data.cookingTimeMinutes,
@@ -76,10 +67,8 @@ class RecipeDetailViewModel extends BaseViewModel {
       ingredients: data.ingredients,
       steps: data.steps,
     );
-    recipe = updated;
-    notifyListeners();
   });
-  Future<void> deleteRecipe() => runSave(() => _recipeService.deleteRecipe(recipe));
+  Future<void> deleteRecipe() => runSave(() => _recipeService.deleteRecipe(_recipe!.id));
 }
 
 /// Tìm công thức cho form chọn công thức (cung cấp bởi trang gọi form).

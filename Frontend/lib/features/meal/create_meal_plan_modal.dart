@@ -92,7 +92,7 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
         Text(
           'Lập lịch bữa ăn không đồng nghĩa với việc mua nguyên liệu. Hãy kiểm tra nguyên liệu trong tủ lạnh và danh sách mua sắm.',
           style: TextStyle(
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
             fontSize: 12,
             fontWeight: FontWeight.w400,
             fontStyle: FontStyle.italic,
@@ -110,7 +110,7 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
         Text(
           'Chọn bữa ăn',
           style: TextStyle(
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
@@ -159,7 +159,7 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
         Text(
           'Chọn công thức món ăn',
           style: TextStyle(
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
@@ -231,13 +231,13 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
               Icon(
                 LucideIcons.search,
                 size: 40,
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
               ),
               const SizedBox(height: 8),
               Text(
                 'Không tìm thấy công thức "${vm.pickerQuery}"',
                 style: TextStyle(
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.mutedText.resolve(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                 ),
@@ -261,7 +261,7 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
                   Icon(
                     LucideIcons.search,
                     size: 40,
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedText.resolve(context),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -269,7 +269,7 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
                         ? 'Nhập tên công thức để tìm kiếm'
                         : 'Không tìm thấy công thức nào',
                     style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
+                      color: AppThemeColors.mutedText.resolve(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w400,
                     ),
@@ -328,7 +328,7 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
                   Text(
                     'Công thức "${vm.pickerQuery}" chưa có trong danh mục',
                     style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
+                      color: AppThemeColors.mutedText.resolve(context),
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                     ),
@@ -390,7 +390,7 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
+                      color: AppThemeColors.mutedText.resolve(context),
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                       fontStyle: FontStyle.italic,
@@ -405,7 +405,7 @@ class _CreateMealPlanModalState extends State<CreateMealPlanModal> {
               size: 24,
               color: isSelected
                   ? AppThemeColors.primary.resolve(context)
-                  : AppThemeColors.muted.resolve(context),
+                  : AppThemeColors.mutedText.resolve(context),
             ),
           ],
         ),

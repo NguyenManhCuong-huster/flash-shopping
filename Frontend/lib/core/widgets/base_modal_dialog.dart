@@ -1,21 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/utils/app_theme_colors.dart';
 import 'buttons/primary_button.dart';
 import 'buttons/soft_button.dart';
 import 'custom_text_form_field.dart';
 
-/// Modal dialog dùng cho các trường hợp chỉ cần 1–2 ô nhập (tương tự BottomSheet mẫu).
-///
-/// Nếu không truyền [child], Dialog sẽ hiển thị mặc định 1 [CustomTextFormField]
-/// được quản lý nội bộ và trả về chuỗi nhập vào qua [showDialog].
-/// Nếu truyền [child] (ví dụ Column chứa 2 TextFormField), caller tự quản lý
-/// trạng thái nhập và đóng dialog bằng Navigator.pop bên trong [child].
-///
-/// [onConfirm] được gọi khi nhấn nút Lưu. Nếu truyền [onConfirm], dialog sẽ không
-/// tự động đóng — caller tự gọi Navigator.pop khi xử lý xong (hoặc giữ nguyên
-/// dialog nếu muốn hiện lỗi). [result] là giá trị từ ô nhập mặc định (khi không
-/// truyền [child]) hoặc null (khi truyền [child]).
 class BaseModalDialog extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -24,6 +14,7 @@ class BaseModalDialog extends StatelessWidget {
   final String? suffixText;
   final String? initial;
   final String? Function(String?)? validator;
+  final List<TextInputFormatter>? inputFormatters;
   final String confirmText;
   final Widget? child;
   final FutureOr<void> Function(String? result)? onConfirm;
@@ -37,6 +28,7 @@ class BaseModalDialog extends StatelessWidget {
     this.suffixText,
     this.initial,
     this.validator,
+    this.inputFormatters,
     this.confirmText = 'Lưu',
     this.child,
     this.onConfirm,
@@ -68,10 +60,11 @@ class BaseModalDialog extends StatelessWidget {
               Text(
                 subtitle!,
                 style: TextStyle(
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.mutedText.resolve(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                 ),
+                textAlign: TextAlign.center,
               ),
             ],
             const SizedBox(height: 16),
@@ -86,6 +79,7 @@ class BaseModalDialog extends StatelessWidget {
                   suffixText: suffixText,
                   controller: textController,
                   validator: validator,
+                  inputFormatters: inputFormatters,
                 ),
               ),
             ],
@@ -145,6 +139,7 @@ Future<T?> showBaseModalDialog<T>({
   String? suffixText,
   String? initial,
   String? Function(String?)? validator,
+  List<TextInputFormatter>? inputFormatters,
   String confirmText = 'Lưu',
   FutureOr<void> Function(String? result)? onConfirm,
   Widget? child,
@@ -160,6 +155,7 @@ Future<T?> showBaseModalDialog<T>({
       suffixText: suffixText,
       initial: initial,
       validator: validator,
+      inputFormatters: inputFormatters,
       confirmText: confirmText,
       onConfirm: onConfirm,
       child: child,

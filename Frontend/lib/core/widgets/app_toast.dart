@@ -41,7 +41,7 @@ void showToast(
                 BoxShadow(
                   color: AppThemeColors.shadow.resolve(context),
                   blurRadius: 2,
-                  offset: const Offset(0, 4),
+                  offset: const Offset(2, 2),
                 ),
               ],
             ),

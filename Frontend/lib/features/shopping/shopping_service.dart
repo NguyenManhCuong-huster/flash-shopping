@@ -13,7 +13,11 @@ class ShoppingService {
     String query = '',
     int page = 1,
   }) => _repo.sessions(
-    status: done == null ? null : done ? 'done' : 'open',
+    status: done == null
+        ? null
+        : done
+        ? 'done'
+        : 'open',
     assignedToMe: assignedToMe,
     query: query,
     page: page,
@@ -53,20 +57,20 @@ class ShoppingService {
   }) => _repo.updateSession(
     session.id,
     name: name != null && name.trim() != session.name ? name.trim() : null,
-    assignToUsername: assignToUsername != (session.assignedTo?.username ?? '')
+    assignToUsername: assignToUsername != session.assignedTo?.username
         ? (assignToUsername ?? '')
         : null,
     note: note != (session.note ?? '') ? note : null,
   );
 
-  Future<void> deleteSession(ShoppingSession session) =>
-      _repo.deleteSession(session.id);
+  Future<void> deleteSession(int sessionId) =>
+      _repo.deleteSession(sessionId);
 
   // Future<List<Food>> searchGroupFoods({
   //   required int groupId,
   //   required String query,
   // }) => _repo.searchGroupFoods(groupId: groupId, query: query);
-  
+
   Future<ItemBatchResult> addItem({
     required int sessionId,
     required int? foodId,
@@ -100,15 +104,15 @@ class ShoppingService {
     String idempotencyKey,
   ) => _repo.purchase(session.id, items, idempotencyKey);
 
-  Future<ShoppingSession> addPurchasedToFridge(
-    ShoppingSession session, {
+  Future<ShoppingSession> addPurchasedItemToFridge({
+    required int sessionId,
     required int itemId,
     required String useWithin,
     required String location,
     String? note,
     required String idempotencyKey,
-  }) => _repo.addPurchasedToFridge(
-    session.id,
+  }) => _repo.addPurchasedItemToFridge(
+    sessionId,
     itemId: itemId,
     useWithin: useWithin,
     location: location,

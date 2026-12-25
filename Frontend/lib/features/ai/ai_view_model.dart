@@ -1,9 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'admin_ai_service.dart';
+import 'ai_service.dart';
 import 'ai.dart';
 import '../../core/base_view_model.dart';
-import '../../core/utils/mock_data.dart';
 
 class AiConversationsViewModel extends BaseViewModel {
   AiConversationsViewModel(this._ai);
@@ -12,10 +11,21 @@ class AiConversationsViewModel extends BaseViewModel {
   List<AiConversation> conversations = [];
   AiSettings? settings;
 
-  Future<void> load() => runLoad(() async {
+  Future<void> _fetchData() async {
     settings = await _ai.settings();
     conversations = await _ai.conversations();
+  }
+
+  Future<void> load() => runLoad(() async {
+    await _fetchData();
   });
+
+  Future<void> refresh() async {
+    try {
+      await _fetchData();
+      notifyListeners();
+    } catch (_) {}
+  }
 
   Future<AiConversation> createConversation(String title) => runSave(() async {
     final conversation = await _ai.createConversation(title.trim());
@@ -23,23 +33,25 @@ class AiConversationsViewModel extends BaseViewModel {
     return conversation;
   });
 
-  Future<void> updateSettings(AiSettingsSubmitData data) =>
-      runSave(() async {
-        await _ai.updateSettings(
-          enabled: data.enabled,
-          autoExecuteLevel: data.autoExecuteLevel,
-        );
-        settings = await _ai.settings();
-      });
+  Future<void> updateSettings(AiSettingsSubmitData data) => runSave(() async {
+    await _ai.updateSettings(
+      enabled: data.enabled,
+      autoExecuteLevel: data.autoExecuteLevel,
+    );
+    settings = await _ai.settings();
+  });
 }
 
 class AiConversationDetailViewModel extends BaseViewModel {
-  AiConversationDetailViewModel(this._aiService, this.conversationId, {this.onConversationDeleted});
+  AiConversationDetailViewModel(
+    this._aiService,
+    this.conversationId, {
+    this.onConversationDeleted,
+  });
   final AiService _aiService;
   int conversationId;
   final VoidCallback? onConversationDeleted;
 
-  
   List<AiMessage> messages = [];
   List<AiAction> actions = [];
   String title = 'Cuộc hội thoại mới';
@@ -93,11 +105,12 @@ class AiConversationDetailViewModel extends BaseViewModel {
     await load();
   });
 
-  Future<void> updateTitle(int conversationId, String newTitle) => runSave(() async {
-    await _aiService.updateConversation(conversationId, title: newTitle);
-    title = newTitle;
-    notifyListeners();
-  });
+  Future<void> updateTitle(int conversationId, String newTitle) =>
+      runSave(() async {
+        await _aiService.updateConversation(conversationId, title: newTitle);
+        title = newTitle;
+        notifyListeners();
+      });
 
   Future<void> delete(int conversationId) => runSave(() async {
     await _aiService.deleteConversation(conversationId);

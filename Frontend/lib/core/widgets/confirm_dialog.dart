@@ -10,7 +10,7 @@ class ConfirmDialog extends StatefulWidget {
   final String content;
   final String cancelText;
   final String confirmText;
-  final VoidCallback onCancel;
+  final VoidCallback? onCancel;
   final VoidCallback onConfirm;
   const ConfirmDialog({
     super.key,
@@ -19,7 +19,7 @@ class ConfirmDialog extends StatefulWidget {
     required this.content,
     required this.cancelText,
     required this.confirmText,
-    required this.onCancel,
+    this.onCancel,
     required this.onConfirm,
   });
 
@@ -66,7 +66,7 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
               widget.content,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
@@ -77,7 +77,9 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
                 Expanded(
                   child: SoftButton(
                     onPressed: () {
-                      widget.onCancel();
+                      if (widget.onCancel != null) {
+                        widget.onCancel!();
+                      }
                       Navigator.pop(context);
                     },
                     label: widget.cancelText,

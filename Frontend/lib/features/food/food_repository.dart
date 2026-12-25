@@ -35,44 +35,4 @@ class FoodRepository {
   }
 
   Future<void> deleteFood(String name) => _api.delete('/food', data: {'name': name});
-
-  // ---------- Tủ lạnh ----------
-  Future<FridgeResult> fridge({String? query, String? location, int? expiringDays, int page = 1}) async {
-    final r = await _api.get('/fridge', query: {'query': query, 'location': location, 'expiringDays': expiringDays, 'page': page, 'limit': 50});
-    final d = r.map;
-    return FridgeResult(
-      asList(d['items']).map(FridgeItem.fromJson).toList(),
-      FridgeSummary.fromJson(asJson(d['summary'])),
-      page: toInt(d['page']),
-      totalPages: toInt(d['totalPages']),
-    );
-  }
-
-  Future<FridgeItem> fridgeItem(int id) async => FridgeItem.fromJson(asJson((await _api.get('/fridge/item/$id')).map['item']));
-
-  Future<FridgeItem> addToFridge({required String foodName, required double quantity, required String useWithin, required String location, String? note}) async {
-    final r = await _api.post('/fridge', data: {'foodName': foodName, 'quantity': quantity, 'useWithin': useWithin, 'location': location, 'note': note});
-    return FridgeItem.fromJson(asJson(r.map['item']));
-  }
-
-  Future<FridgeItem> updateFridgeItem({required int itemId, required int version, double? quantity, String? useWithin, String? location, String? note}) async {
-    final r = await _api.put('/fridge', data: {
-      'itemId': itemId,
-      'version': version,
-      if (quantity != null) 'newQuantity': quantity,
-      if (useWithin != null) 'newUseWithin': useWithin,
-      if (location != null) 'newLocation': location,
-      if (note != null) 'newNote': note,
-    });
-    return FridgeItem.fromJson(asJson(r.map['item']));
-  }
-
-  Future<void> deleteFridgeItem(int itemId) => _api.delete('/fridge', data: {'itemId': itemId});
-
-  /// Trả về mục sau khi trừ (null nếu đã dùng hết).
-  Future<FridgeItem?> consume({required int itemId, required double quantity, required String type, required int version, String? note}) async {
-    final r = await _api.post('/fridge/consume', data: {'itemId': itemId, 'quantity': quantity, 'type': type, 'version': version, 'note': note});
-    final item = r.map['item'];
-    return item == null ? null : FridgeItem.fromJson(asJson(item));
-  }
 }

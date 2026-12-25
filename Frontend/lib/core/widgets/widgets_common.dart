@@ -7,7 +7,6 @@ import '../api_client.dart';
 import '../../core/utils/app_theme_colors.dart';
 import 'app_toast.dart';
 import 'buttons/custom_text_button.dart';
-import 'base_modal_dialog.dart';
 
 /// Thông báo toast sau mỗi hành động. Hiển thị ở vị trí trên cùng, tự biến mất sau 3 giây.
 /// Giữ nguyên tên hàm showMessage để các trang đang gọi không bị lỗi,
@@ -53,36 +52,10 @@ Future<T?> runAction<T>(
   }
 }
 
-/// Hộp thoại nhập một dòng văn bản.
-///
-/// Nếu truyền [onConfirm], dialog sẽ không tự động đóng — caller tự gọi
-/// Navigator.pop khi xử lý xong.
-Future<String?> showInputDialog(
-  BuildContext context, {
-  required String title,
-  String? subtitle,
-  String? label,
-  String? initial,
-  String? Function(String?)? validator,
-  String confirmText = 'Lưu',
-  FutureOr<void> Function(String? result)? onConfirm,
-}) {
-  return showBaseModalDialog<String>(
-    context: context,
-    title: title,
-    subtitle: subtitle,
-    label: label,
-    initial: initial,
-    validator: validator,
-    confirmText: confirmText,
-    onConfirm: onConfirm,
-  );
-}
-
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.onPress, this.subtitle});
+  const SectionTitle(this.title, {super.key, this.onPressed, this.subtitle});
   final String title;
-  final VoidCallback? onPress;
+  final VoidCallback? onPressed;
   final String? subtitle;
 
   @override
@@ -98,13 +71,13 @@ class SectionTitle extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        if (onPress != null)
-          CustomTextButton(onPressed: onPress, label: subtitle ?? 'Xem tất cả'),
-        if (onPress == null && subtitle != null)
+        if (onPressed != null)
+          CustomTextButton(onPressed: onPressed, label: subtitle ?? 'Xem tất cả'),
+        if (onPressed == null && subtitle != null)
           Text(
             subtitle!,
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),

@@ -21,13 +21,13 @@ class InfoRow extends StatelessWidget {
         Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 16, color: AppThemeColors.muted.resolve(context)),
+              Icon(icon, size: 16, color: AppThemeColors.mutedText.resolve(context)),
               const SizedBox(width: 8),
             ],
             Text(
               label,
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),

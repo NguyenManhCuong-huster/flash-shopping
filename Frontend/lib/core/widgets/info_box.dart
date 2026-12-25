@@ -10,7 +10,7 @@ class InfoBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.amberCard.resolve(context),
         border: Border.all(color: AppThemeColors.amberBorder.resolve(context)),
@@ -23,7 +23,7 @@ class InfoBox extends StatelessWidget {
             size: 24,
             color: AppThemeColors.secondary.resolve(context),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,

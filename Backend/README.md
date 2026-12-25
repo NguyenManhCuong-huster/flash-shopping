@@ -68,7 +68,7 @@ Mã phản hồi mới nằm trong dải `005xx` (`src/common/codes.js`).
 | `GET/PUT diet/me`, `GET diet/family`, `GET diet/profiles`, `GET diet/recipes` | Thực đơn đặc biệt (skill `skills/diet`) |
 | `POST fridge/consume/` `{itemId, quantity, type: consume|discard, version}` | UC05: trừ tồn + lịch sử trong giao dịch; `version` phát hiện cập nhật đồng thời (00523) |
 | `POST fridge/remove/` `{itemId}` | Lấy toàn bộ một đợt thực phẩm ra khỏi tủ lạnh |
-| `GET fridge/item/:itemId/` | Mở chi tiết từ thông báo (UC06 bước 6) |
+| `GET fridge/item/:itemId/` | Chi tiết mục tủ lạnh, gồm `item.usageHistory` (thời gian, lượng đã dùng, đơn vị và lượng còn lại sau mỗi lần dùng) |
 | `GET recipe/suggest/`, `GET recipe/:id/` | UC09 gợi ý món từ tủ lạnh; chi tiết công thức |
 | `GET meal/ingredients/`, `POST meal/missing-to-shopping/` | UC08: nguyên liệu cần/có/thiếu; thêm phần thiếu vào danh sách (extend) |
 | `GET stats/`, `GET stats/events/` | UC10: báo cáo + lịch sử biến động kho (phân trang ≤ 50) |
@@ -76,6 +76,10 @@ Mã phản hồi mới nằm trong dải `005xx` (`src/common/codes.js`).
 | `POST user/group/leave/`, `PUT user/group/leader/`, `PUT user/group/` | Rời nhóm, chuyển trưởng nhóm, đổi tên nhóm |
 | `GET/PUT admin/users/` | UC11: khóa/mở khóa, cấp quyền quản trị |
 | `POST ai/suggestion/refresh/` | Trưởng nhóm chạy Suggestion Worker ngay (tiện demo) |
+
+Lịch sử sử dụng theo từng mục chỉ bao gồm các lần tiêu thụ được ghi nhận sau migration
+`018_fridge_usage_history.sql`; dữ liệu cũ không đủ thông tin để khôi phục chính xác.
+Khi dùng hết, mục bị xóa khỏi tủ như trước; sự kiện vẫn được lưu trong lịch sử biến động kho.
 
 ## Quyết định thiết kế khác với báo cáo (và lý do)
 

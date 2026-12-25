@@ -71,6 +71,8 @@ class Recipe {
     this.servings,
     required this.createdById,
     required this.createdByName,
+    required this.createdAt,
+    required this.updatedAt,
     required this.ingredients,
     required this.steps,
   });
@@ -82,6 +84,8 @@ class Recipe {
   final int? servings;
   final int createdById;
   final String createdByName;
+  final DateTime createdAt;
+  final DateTime updatedAt;
   final List<RecipeIngredient> ingredients;
   final List<RecipeStep> steps;
 
@@ -94,6 +98,8 @@ class Recipe {
       servings: j['servings'] == null ? null : toInt(j['servings']),
       createdById: toInt(j['createdById']),
       createdByName: j['createdByName']?.toString() ?? '',
+      createdAt: toDate(j['createdAt']) ?? DateTime.now(),
+      updatedAt: toDate(j['updatedAt']) ?? DateTime.now(),
       ingredients: asList(
         j['ingredients'],
       ).map(RecipeIngredient.fromJson).toList(),

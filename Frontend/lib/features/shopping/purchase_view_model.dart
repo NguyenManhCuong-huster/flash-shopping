@@ -4,15 +4,15 @@ import './shopping.dart';
 import './shopping_service.dart';
 
 class PurchaseViewModel extends BaseViewModel {
-  PurchaseViewModel(this._shopping, this.list) {
-    for (final t in list.pendingItems) {
+  PurchaseViewModel(this._shoppingService, this.shoppingSession) {
+    for (final t in shoppingSession.pendingItems) {
       drafts[t.id] = PurchaseItem(itemId: t.id, purchasedQuantity: t.quantity);
       selected.add(t.id);
     }
   }
 
-  final ShoppingService _shopping;
-  final ShoppingSession list;
+  final ShoppingService _shoppingService;
+  final ShoppingSession shoppingSession;
   final Map<int, PurchaseItem> drafts = {};
   final Set<int> selected = {};
 
@@ -32,7 +32,7 @@ class PurchaseViewModel extends BaseViewModel {
   }
 
   Future<ShoppingSession> submit() => runSave(
-    () => _shopping.purchase(list, [
+    () => _shoppingService.purchase(shoppingSession, [
       for (final id in selected) drafts[id]!,
     ], _key),
   );

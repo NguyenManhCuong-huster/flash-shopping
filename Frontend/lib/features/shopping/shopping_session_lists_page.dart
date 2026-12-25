@@ -83,8 +83,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
               child: RefreshIndicator(
                 onRefresh: vm.refresh,
                 child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 80),
+                  padding: const EdgeInsets.only(bottom: 96),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -170,17 +169,17 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: TextField(
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.all(8),
+          contentPadding: const EdgeInsets.all(12),
           hintText: 'Tìm kiếm phiên mua sắm...',
           hintStyle: TextStyle(
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
           prefixIcon: Icon(
             LucideIcons.search,
             size: 16,
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(999),
@@ -216,7 +215,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
   Widget _buildFilterBar(ShoppingSessionViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -231,7 +230,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
               onSelected: () => vm.setCompleted(null),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Expanded(
             child: FilterItem(
               label: 'Chưa mua',
@@ -239,7 +238,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
               onSelected: () => vm.setCompleted(false),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Expanded(
             child: FilterItem(
               label: 'Đã mua',
@@ -255,7 +254,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
   Widget _buildToggleSection(ShoppingSessionViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -309,7 +308,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
 
   Widget _buildShoppingSessionCard(ShoppingSession session) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -318,7 +317,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
             blurRadius: 2,
-            offset: Offset(0, 2),
+            offset: const Offset(2, 2),
           ),
         ],
       ),
@@ -326,7 +325,6 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -336,7 +334,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
                       session.name,
                       style: TextStyle(
                         color: AppThemeColors.text.resolve(context),
-                        fontSize: 20,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -345,7 +343,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
                     Text(
                       'Ngày tạo: ${FormatUtils.formatDate(session.createdAt)}',
                       style: TextStyle(
-                        color: AppThemeColors.muted.resolve(context),
+                        color: AppThemeColors.mutedText.resolve(context),
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                       ),
@@ -353,6 +351,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               IconButton(
                 onPressed: () async {
                   await pushPage(
@@ -364,15 +363,15 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
                   }
                 },
                 icon: Icon(
-                  LucideIcons.ellipsisVertical,
+                  LucideIcons.chevronRight,
                   size: 24,
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.mutedBackground.resolve(context),
                 ),
               ),
             ],
           ),
           Divider(
-            height: 17,
+            height: 25,
             thickness: 1,
             color: AppThemeColors.divider.resolve(context),
           ),
@@ -382,7 +381,7 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
               Text(
                 'Trạng thái',
                 style: TextStyle(
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.mutedText.resolve(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                 ),
@@ -400,9 +399,9 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          InfoRow(label: 'Người mua', value: session.assignedTo.name),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          InfoRow(label: 'Người mua', value: session.assignedTo?.name ?? '--'),
+          const SizedBox(height: 12),
           Column(
             children: [
               InfoRow(
@@ -410,9 +409,9 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
                 value:
                     '${session.purchasedItemsCount}/${session.totalItems} món',
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Container(
-                height: 8,
+                height: 12,
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: AppThemeColors.slateBorder.resolve(context),
@@ -433,50 +432,6 @@ class _ShoppingSessionListViewState extends State<_ShoppingSessionView>
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppThemeColors.amberCard.resolve(context),
-              border: Border.all(
-                color: AppThemeColors.amberBorder.resolve(context),
-              ),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      LucideIcons.filePenLine,
-                      color: AppThemeColors.muted.resolve(context),
-                      size: 16,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Ghi chú',
-                      style: TextStyle(
-                        color: AppThemeColors.muted.resolve(context),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  session.note ?? 'Không có ghi chú',
-                  style: TextStyle(
-                    color: AppThemeColors.text.resolve(context),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

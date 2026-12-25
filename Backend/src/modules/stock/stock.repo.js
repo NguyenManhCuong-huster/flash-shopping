@@ -4,11 +4,11 @@
  *
  * food: bản ghi có food_id|id, food_name|name, unit_name, category_name
  */
-export async function recordStockEvent(db, { groupId, food, type, quantity, actorUserId, shoppingItemId = null, note = null }) {
+export async function recordStockEvent(db, { groupId, food, type, quantity, actorUserId, shoppingItemId = null, note = null, fridgeItemId = null, remainingQuantity = null }) {
   await db.query(
     `INSERT INTO stock_events (group_id, food_id, food_name, unit_name, category_name, type, quantity,
-                               actor_user_id, shopping_item_id, note)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+                               actor_user_id, shopping_item_id, note, fridge_item_id, remaining_quantity)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
     [
       groupId,
       food.food_id ?? food.id,
@@ -20,6 +20,8 @@ export async function recordStockEvent(db, { groupId, food, type, quantity, acto
       actorUserId ?? null,
       shoppingItemId,
       note,
+      fridgeItemId,
+      remainingQuantity,
     ],
   );
 }

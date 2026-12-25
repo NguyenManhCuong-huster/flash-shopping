@@ -5,8 +5,8 @@ import '../user/user_service.dart';
 import './session_service.dart';
 import '../../core/utils/validators.dart';
 import '../../core/api_client.dart';
-import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
+import '../../core/widgets/base_modal_dialog.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/buttons/custom_text_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
@@ -99,9 +99,10 @@ class _LoginViewState extends State<_LoginView> {
 
   Future<void> _editServer() async {
     final vm = context.read<AuthViewModel>();
-    final url = await showInputDialog(
-      context,
+    final url = await showBaseModalDialog(
+      context: context,
       title: 'Địa chỉ máy chủ API',
+      subtitle: 'Nhập địa chỉ máy chủ API mới',
       label: 'Ví dụ http://192.168.1.10:3001',
       initial: vm.serverUrl,
       validator: (v) => (v == null || !v.startsWith('http'))
@@ -160,7 +161,7 @@ class _LoginViewState extends State<_LoginView> {
                       : LucideIcons.square,
                   iconColor: _rememberMe
                       ? AppThemeColors.primary.resolve(context)
-                      : AppThemeColors.muted.resolve(context),
+                      : AppThemeColors.mutedText.resolve(context),
                 ),
                 CustomTextButton(
                   onPressed: () => Navigator.push(
@@ -186,7 +187,7 @@ class _LoginViewState extends State<_LoginView> {
                 Text(
                   'Chưa có tài khoản?',
                   style: TextStyle(
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedText.resolve(context),
                     fontSize: 16,
                     fontWeight: FontWeight.w400,
                   ),
@@ -207,12 +208,8 @@ class _LoginViewState extends State<_LoginView> {
               ],
             ),
             const SizedBox(height: 16),
-            CustomTextButton(
-              onPressed: _editServer,
-              label: 'Máy chủ: ${vm.serverUrl}',
-            ),
-            const SizedBox(height: 8),
-            _buildConnectionStatus(
+            _buildServerStatus(
+              vm,
               context.watch<SessionService>().connectionError,
             ),
           ],
@@ -221,33 +218,70 @@ class _LoginViewState extends State<_LoginView> {
     );
   }
 
-  Widget _buildConnectionStatus(String? error) {
-    final AppThemeColor color;
-    final String text;
-    if (_checking) {
-      (color, text) = (AppThemeColors.muted, 'Đang kiểm tra kết nối...');
-    } else if (error == null) {
-      (color, text) = (AppThemeColors.success, 'Đã kết nối máy chủ');
-    } else {
-      (color, text) = (AppThemeColors.danger, error);
-    }
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
+  Widget _buildServerStatus(AuthViewModel vm, String? error) {
+  // 1. Chọn icon theo trạng thái
+  final Widget statusIcon;
+  if (_checking) {
+    statusIcon = SizedBox(
+      width: 14,
+      height: 14,
+      child: CircularProgressIndicator(
+        strokeWidth: 2,
+        color: AppThemeColors.mutedText.resolve(context),
+      ),
+    );
+  } else if (error == null) {
+    statusIcon = Icon(
+      LucideIcons.circleCheck,
+      size: 16,
+      color: AppThemeColors.success.resolve(context),
+    );
+  } else {
+    statusIcon = Icon(
+      LucideIcons.circleAlert,
+      size: 16,
+      color: AppThemeColors.error.resolve(context),
+    );
+  }
+
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      // Hàng gộp: [Icon trạng thái] + [Nút Máy chủ: URL]
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          statusIcon,
+          const SizedBox(width: 6),
+          Flexible(
+            child: CustomTextButton(
+              onPressed: _editServer,
+              label: 'Máy chủ: ${vm.serverUrl}',
+            ),
+          ),
+        ],
+      ),
+
+      // Chỉ hiện thông báo lỗi và nút Thử lại khi thực sự có lỗi
+      if (error != null && !_checking) ...[
+        const SizedBox(height: 4),
         Text(
-          text,
+          error,
           style: TextStyle(
-            color: color.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
             fontSize: 12,
             fontWeight: FontWeight.w400,
           ),
           textAlign: TextAlign.center,
         ),
-        if (error != null && !_checking) ...[
-          const SizedBox(height: 4),
-          CustomTextButton(onPressed: _checkConnection, label: 'Thử lại'),
-        ],
+        const SizedBox(height: 4),
+        CustomTextButton(
+          onPressed: _checkConnection,
+          label: 'Thử lại',
+        ),
       ],
-    );
-  }
+    ],
+  );
+}
 }

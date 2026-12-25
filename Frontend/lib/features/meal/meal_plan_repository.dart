@@ -30,7 +30,11 @@ class MealPlanRepository {
   }) async {
     final r = await _api.post(
       '/meal',
-      data: {'recipeId': recipeId, 'plannedAt': isoDate(plannedAt), 'mealPeriod': period},
+      data: {
+        'recipeId': recipeId,
+        'plannedAt': isoDate(plannedAt),
+        'mealPeriod': period,
+      },
     );
     return MealPlan.fromJson(asJson(r.map['mealPlan']));
   }
@@ -55,7 +59,10 @@ class MealPlanRepository {
   Future<void> deleteMealPlan(int mealPlanId) =>
       _api.delete('/meal/$mealPlanId');
 
-  Future<List<MealIngredient>> ingredients({int? mealPlanId, String? date}) async {
+  Future<List<MealIngredient>> ingredients({
+    int? mealPlanId,
+    String? date,
+  }) async {
     final r = await _api.get(
       '/meal/ingredients',
       query: {'planId': mealPlanId, 'date': date},
@@ -65,12 +72,20 @@ class MealPlanRepository {
 
   /// Thêm nguyên liệu thiếu vào danh sách có sẵn (sessionId) hoặc danh sách mới. Trả null nếu không thiếu gì.
   Future<ShoppingSession?> addMissingToShopping({
-    required int mealPlanId,
+    int? mealPlanId,
+    DateTime? day,
     int? sessionId,
     String? newShoppingSessionName,
     String? assignToMember,
   }) async {
-    final data = <String, dynamic>{'planId': mealPlanId};
+    if ((mealPlanId == null) == (day == null)) {
+      throw ArgumentError('Provide exactly one of mealPlanId or day.');
+    }
+
+    final data = <String, dynamic>{
+      if (mealPlanId != null) 'planId': mealPlanId,
+      if (day != null) 'date': isoDate(day),
+    };
 
     if (sessionId != null) {
       data['sessionId'] = sessionId;

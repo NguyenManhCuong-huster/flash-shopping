@@ -9,7 +9,7 @@ import '../recipe/recipe_form_page.dart';
 import '../recipe/recipe_service.dart';
 import '../group/group_service.dart';
 import '../auth/session_service.dart';
-import 'ingredients/add_missing_ingredient_modal.dart';
+import 'add_missing_ingredient_modal.dart';
 import '../shopping/shopping_session_detail_page.dart';
 import '../shopping/shopping_service.dart';
 import '../../core/utils/app_colors.dart';
@@ -52,7 +52,7 @@ class _MealPlanDetailView extends StatefulWidget {
 
 class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
   String _selectedSection = 'ingredient';
-
+  final Set<int> _completedSteps = {};
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<MealPlanDetailViewModel>();
@@ -61,31 +61,36 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
     final ingredients = vm.ingredients;
     final isLeader = context.watch<SessionService>().isLeader;
 
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, vm, mealPlan, isLeader),
-            const SizedBox(height: 16),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildMealPlanInfo(recipe),
-                    const SizedBox(height: 16),
-                    _buildTabBar(),
-                    const SizedBox(height: 16),
-                    if (_selectedSection == 'recipe')
-                      _buildRecipeSection(recipe, vm)
-                    else
-                      _buildIngredientSection(vm, ingredients, isLeader),
-                    const SizedBox(height: 16),
-                  ],
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context, vm, mealPlan, isLeader),
+              const SizedBox(height: 16),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildMealPlanInfo(vm, mealPlan),
+                      const SizedBox(height: 16),
+                      _buildTabBar(),
+                      const SizedBox(height: 16),
+                      if (_selectedSection == 'recipe')
+                        _buildRecipeSection(recipe, vm)
+                      else
+                        _buildIngredientSection(vm, ingredients, isLeader),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -146,81 +151,110 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
     );
   }
 
-  Widget _buildMealPlanInfo(Recipe? recipe) {
+  Widget _buildMealPlanInfo(MealPlanDetailViewModel vm, MealPlan mealPlan) {
+    final recipe = vm.recipe;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              gradient: AppThemeColors.amberGradient.resolve(context),
-              border: Border.fromBorderSide(
-                BorderSide(
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      mealPlan.name,
+                      style: TextStyle(
+                        color: AppThemeColors.secondary.resolve(context),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      'Ngày tạo: ${FormatUtils.formatDate(mealPlan.plannedAt)}',
+                      style: TextStyle(
+                        color: AppThemeColors.mutedText.resolve(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              BadgeWidget(
+                label: mealPlan.mealPeriod.label,
+                badgeColor: mealPlan.mealPeriod.badgeColor.resolve(context),
+                labelColor: mealPlan.mealPeriod.labelColor.resolve(context),
+              ),
+            ],
+          ),
+          Divider(height: 25, color: AppThemeColors.divider.resolve(context)),
+          InfoRow(
+            label: 'Người tạo',
+            value: recipe?.createdByName ?? 'Chưa có thông tin',
+          ),
+          const SizedBox(height: 8),
+          InfoRow(
+            label: 'Thời gian nấu',
+            value: '${recipe?.cookingTimeMinutes ?? 0} phút',
+          ),
+          const SizedBox(height: 8),
+          InfoRow(label: 'Khẩu phần', value: '${recipe?.servings ?? 0} người'),
+          if (recipe?.description != null &&
+              recipe!.description.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppThemeColors.amberCard.resolve(context),
+                border: Border.all(
                   color: AppThemeColors.amberBorder.resolve(context),
-                  width: 1,
                 ),
+                borderRadius: BorderRadius.circular(4),
               ),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  recipe?.name ?? 'Tên công thức chưa có',
-                  style: TextStyle(
-                    color: AppThemeColors.secondary.resolve(context),
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        LucideIcons.filePenLine,
+                        size: 12,
+                        color: AppThemeColors.mutedText.resolve(context),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Mô tả công thức',
+                        style: TextStyle(
+                          color: AppThemeColors.mutedText.resolve(context),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                Text(
-                  recipe?.description ?? 'Mô tả công thức chưa có',
-                  style: TextStyle(
-                    color: AppThemeColors.muted.resolve(context),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
+                  const SizedBox(height: 8),
+                  Text(
+                    recipe.description,
+                    style: TextStyle(
+                      color: AppThemeColors.text.resolve(context),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppThemeColors.surface.resolve(context),
-              border: Border.all(
-                color: AppThemeColors.slateBorder.resolve(context),
-              ),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(16),
-                bottomRight: Radius.circular(16),
+                ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                InfoRow(
-                  label: 'Người tạo',
-                  value: recipe?.createdByName ?? 'Chưa có thông tin',
-                ),
-                const SizedBox(height: 8),
-                InfoRow(
-                  label: 'Thời gian nấu',
-                  value: '${recipe?.cookingTimeMinutes ?? 0} phút',
-                ),
-                const SizedBox(height: 8),
-                InfoRow(
-                  label: 'Khẩu phần',
-                  value: '${recipe?.servings ?? 0} người',
-                ),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -229,7 +263,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
   Widget _buildTabBar() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         borderRadius: BorderRadius.circular(999),
@@ -243,7 +277,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               onSelected: () => setState(() => _selectedSection = 'ingredient'),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Expanded(
             child: TabBarWidget(
               label: 'Công thức',
@@ -332,7 +366,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
 
   Widget _buildIngredientCard(MealIngredient ingredient) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -341,22 +375,23 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
             blurRadius: 2,
-            offset: const Offset(0, 2),
+            offset: const Offset(2, 2),
           ),
         ],
       ),
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                ingredient.foodName,
-                style: TextStyle(
-                  color: AppThemeColors.text.resolve(context),
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Text(
+                  ingredient.foodName,
+                  style: TextStyle(
+                    color: AppThemeColors.text.resolve(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               BadgeWidget(
@@ -370,11 +405,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               ),
             ],
           ),
-          Divider(
-            height: 17,
-            thickness: 1,
-            color: AppThemeColors.divider.resolve(context),
-          ),
+          Divider(height: 25, color: AppThemeColors.divider.resolve(context)),
           InfoRow(
             label: 'Định lượng cần',
             value: FormatUtils.formatQuantityUnit(
@@ -382,7 +413,7 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
               ingredient.unit,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           InfoRow(
             label: 'Định lượng có',
             value: FormatUtils.formatQuantityUnit(
@@ -425,7 +456,18 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
                 itemCount: steps.length,
                 itemBuilder: (context, index) {
                   final step = steps[index];
-                  return _buildRecipeStepCard(step);
+                  final isCompleted = _completedSteps.contains(step.stepNumber);
+                  return _buildRecipeStepCard(
+                    step,
+                    isCompleted,
+                    () => setState(() {
+                      if (isCompleted) {
+                        _completedSteps.remove(step.stepNumber);
+                      } else {
+                        _completedSteps.add(step.stepNumber);
+                      }
+                    }),
+                  );
                 },
               ),
             ),
@@ -454,65 +496,75 @@ class _MealPlanDetailViewState extends State<_MealPlanDetailView> {
     );
   }
 
-  Widget _buildRecipeStepCard(RecipeStep step) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: AppThemeColors.surface.resolve(context),
-        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppThemeColors.shadow.resolve(context),
-            blurRadius: 2,
-            offset: const Offset(0, 2),
+  Widget _buildRecipeStepCard(
+    RecipeStep step,
+    bool isCompleted,
+    VoidCallback onTap,
+  ) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppThemeColors.surface.resolve(context),
+          border: Border.all(
+            color: AppThemeColors.slateBorder.resolve(context),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: AppThemeColors.secondary.resolve(context),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Center(
-                  child: Text(
-                    '${step.stepNumber}',
-                    style: const TextStyle(
-                      color: AppColor.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                step.title,
-                style: TextStyle(
-                  color: AppThemeColors.text.resolve(context),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            step.description,
-            style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: AppThemeColors.shadow.resolve(context),
+              blurRadius: 2,
+              offset: const Offset(2, 2),
             ),
-          ),
-        ],
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                BadgeWidget(
+                  label: 'Bước ${step.stepNumber}',
+                  badgeColor: isCompleted
+                      ? AppThemeColors.slateBadge.resolve(context)
+                      : AppThemeColors.amberBadge.resolve(context),
+                  labelColor: isCompleted
+                      ? AppThemeColors.slateBadgeLabel.resolve(context)
+                      : AppThemeColors.amberBadgeLabel.resolve(context),
+                ),
+                Icon(
+                  isCompleted ? LucideIcons.checkCircle : LucideIcons.circle,
+                  color: isCompleted
+                      ? AppThemeColors.primary.resolve(context)
+                      : AppThemeColors.mutedBackground.resolve(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              step.title,
+              style: TextStyle(
+                color: AppThemeColors.text.resolve(context),
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                decoration: isCompleted
+                    ? TextDecoration.lineThrough
+                    : TextDecoration.none,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              step.description,
+              style: TextStyle(
+                color: AppThemeColors.mutedText.resolve(context),
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -3,10 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'group_service.dart';
-import 'group_modal.dart';
 import 'group_view_model.dart';
-import 'invite_member_modal.dart';
-import 'join_group_modal.dart';
 import '../auth/session_service.dart';
 import '../diet/diet_service.dart';
 import '../user/user.dart';
@@ -14,8 +11,8 @@ import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/async_section.dart';
+import '../../core/widgets/base_modal_dialog.dart';
 import '../../core/widgets/badge_widget.dart';
-import '../../core/widgets/base_modal_bottom_sheet.dart';
 import '../../core/widgets/buttons/custom_text_button.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/buttons/outline_button.dart';
@@ -46,39 +43,44 @@ class _GroupView extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<GroupViewModel>();
     final group = vm.familyGroup;
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      extendBody: true,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, vm),
-            const SizedBox(height: 16),
-            Expanded(
-              child: SingleChildScrollView(
-                child: !vm.hasFamilyGroup
-                    ? _buildCreateOrJoinGroupSection(context, vm)
-                    : AsyncSection(
-                        loading: vm.loading,
-                        error: vm.loadError,
-                        isEmpty: group == null,
-                        onRetry: vm.load,
-                        emptyText: 'Không tải được thông tin nhóm.',
-                        child: group == null
-                            ? const SizedBox.shrink()
-                            : Column(
-                                children: [
-                                  _buildGroupCard(context, vm, group),
-                                  const SizedBox(height: 16),
-                                  _buildMemberSection(context, vm, group),
-                                  const SizedBox(height: 16),
-                                  _buildLeaveButton(context, vm, group),
-                                ],
-                              ),
-                      ),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        extendBody: true,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context, vm),
+              const SizedBox(height: 16),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: !vm.hasFamilyGroup
+                      ? _buildCreateOrJoinGroupSection(context, vm)
+                      : AsyncSection(
+                          loading: vm.loading,
+                          error: vm.loadError,
+                          isEmpty: group == null,
+                          onRetry: vm.load,
+                          emptyText: 'Không tải được thông tin nhóm.',
+                          child: group == null
+                              ? const SizedBox.shrink()
+                              : Column(
+                                  children: [
+                                    _buildGroupCard(context, vm, group),
+                                    const SizedBox(height: 16),
+                                    _buildMemberSection(context, vm, group),
+                                    const SizedBox(height: 16),
+                                    _buildMemberDietSection(context, vm, group),
+                                  ],
+                                ),
+                        ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -95,172 +97,17 @@ class _GroupView extends StatelessWidget {
             onTap: () => Navigator.pop(context),
           ),
           Text(
-            'Nhóm gia đình',
+            'Quản lý nhóm',
             style: TextStyle(
               color: AppThemeColors.text.resolve(context),
               fontSize: 24,
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (vm.hasFamilyGroup && vm.isLeader)
-            IconButtonWidget(
-              icon: LucideIcons.squarePen,
-              onTap: () => _renameGroup(context, vm),
-            )
-          else
-            const SizedBox(width: 48),
+          const SizedBox(width: 42),
         ],
       ),
     );
-  }
-
-  Future<void> _renameGroup(BuildContext context, GroupViewModel vm) async {
-    final submitData = await showBaseModalBottomSheet<GroupSubmitData>(
-      context: context,
-      title: 'Đổi tên nhóm',
-      icon: LucideIcons.squarePen,
-      subtitle: 'Tên nhóm mới sẽ hiển thị với các thành viên khác.',
-      isScrollable: false,
-      child: GroupModal(group: vm.familyGroup),
-    );
-    if (submitData == null || !context.mounted) return;
-
-    await runAction(context, () async {
-      await vm.rename(submitData);
-      return true;
-    }, success: 'Đã đổi tên nhóm');
-  }
-
-  Future<void> _createGroup(BuildContext context, GroupViewModel vm) async {
-    final submitData = await showBaseModalBottomSheet<GroupSubmitData>(
-      context: context,
-      title: 'Tạo nhóm mới',
-      icon: LucideIcons.userStar,
-      subtitle: 'Người tạo nhóm trở thành trưởng nhóm.',
-      isScrollable: false,
-      child: const GroupModal(),
-    );
-    if (submitData == null || !context.mounted) return;
-
-    await runAction(context, () async {
-      await vm.createGroup(submitData);
-      return true;
-    }, success: 'Đã tạo nhóm thành công');
-  }
-
-  Future<void> _joinGroup(BuildContext context, GroupViewModel vm) async {
-    final submitData = await showBaseModalBottomSheet<JoinGroupSubmitData>(
-      context: context,
-      title: 'Tham gia nhóm',
-      icon: LucideIcons.logIn,
-      subtitle:
-          'Nhập mã nhóm do trưởng nhóm chia sẻ. Bạn sẽ là thành viên của nhóm.',
-      isScrollable: false,
-      child: const JoinGroupModal(),
-    );
-    if (submitData == null || !context.mounted) return;
-
-    await runAction(context, () async {
-      await vm.join(submitData);
-      return true;
-    }, success: 'Đã tham gia nhóm');
-  }
-
-  Future<void> _addMember(
-    BuildContext context,
-    GroupViewModel vm,
-    Group group,
-  ) async {
-    final submitData = await showBaseModalBottomSheet<InviteMemberSubmitData>(
-      context: context,
-      title: 'Thêm thành viên mới',
-      icon: LucideIcons.userPlus,
-      subtitle: 'Nhập tên người dùng của người bạn muốn thêm vào nhóm.',
-      isScrollable: false,
-      child: InviteMemberModal(
-        currentUsernames: group.members.map((m) => m.username).toList(),
-      ),
-    );
-    if (submitData == null || !context.mounted) return;
-
-    await runAction(context, () async {
-      await vm.addMember(submitData);
-      return true;
-    }, success: 'Đã thêm ${submitData.username} vào nhóm');
-  }
-
-  Future<void> _copyCode(BuildContext context, Group group) async {
-    await Clipboard.setData(ClipboardData(text: group.groupCode));
-    if (!context.mounted) return;
-    showToastMessage(context, 'Đã sao chép mã nhóm: ${group.groupCode}');
-  }
-
-  Future<void> _leaveGroup(
-    BuildContext context,
-    GroupViewModel vm,
-    Group group,
-  ) async {
-    final alone = group.members.length <= 1;
-    final confirmed = await confirmDialog(
-      context: context,
-      icon: LucideIcons.logOut,
-      title: 'Rời nhóm',
-      message: alone
-          ? 'Bạn là thành viên cuối cùng. Rời nhóm sẽ giải tán nhóm và xóa toàn bộ dữ liệu của nhóm.'
-          : 'Bạn sẽ không còn xem được dữ liệu của nhóm.',
-      confirmText: 'Rời nhóm',
-    );
-    if (!confirmed || !context.mounted) return;
-
-    await runAction(context, () async {
-      await vm.leave();
-      return true;
-    }, success: 'Đã rời nhóm');
-  }
-
-  Future<void> _transferLeader(
-    BuildContext context,
-    GroupViewModel vm,
-    Member member,
-  ) async {
-    final confirmed = await confirmDialog(
-      context: context,
-      icon: LucideIcons.crown,
-      title: 'Chuyển quyền trưởng nhóm',
-      message:
-          '${member.name} sẽ trở thành trưởng nhóm, bạn trở thành thành viên.',
-      confirmText: 'Chuyển',
-      danger: false,
-    );
-    if (!confirmed || !context.mounted) return;
-
-    await runAction(context, () async {
-      await vm.transfer(member);
-      return true;
-    }, success: 'Đã chuyển quyền trưởng nhóm');
-  }
-
-  Future<void> _removeMember(
-    BuildContext context,
-    GroupViewModel vm,
-    Member member,
-  ) async {
-    final confirmed = await confirmDialog(
-      context: context,
-      icon: LucideIcons.trash2,
-      title: 'Xóa thành viên',
-      message:
-          'Xóa ${member.name} khỏi nhóm? Các danh sách giao cho người này sẽ chuyển về "chưa giao".',
-    );
-    if (!confirmed || !context.mounted) return;
-
-    final ok = await runAction(context, () async {
-      await vm.remove(member);
-      return true;
-    }, success: 'Đã xóa ${member.name} khỏi nhóm');
-    if (ok == true) {
-      vm.load();
-    }
   }
 
   Widget _buildCreateOrJoinGroupSection(
@@ -280,14 +127,14 @@ class _GroupView extends StatelessWidget {
                 BoxShadow(
                   color: AppThemeColors.shadow.resolve(context),
                   blurRadius: 2,
-                  offset: const Offset(0, 4),
+                  offset: const Offset(2, 2),
                 ),
               ],
             ),
             child: Icon(
               LucideIcons.usersCollaboration,
               size: 32,
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
             ),
           ),
           const SizedBox(height: 16),
@@ -303,7 +150,7 @@ class _GroupView extends StatelessWidget {
           Text(
             'Tạo nhóm mới hoặc tham gia nhóm bằng mã để chia sẻ danh sách mua sắm, tủ lạnh, công thức và kế hoạch bữa ăn',
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
@@ -312,22 +159,47 @@ class _GroupView extends StatelessWidget {
           const SizedBox(height: 16),
           PrimaryButton(
             saving: vm.saving,
-            onPressed: () => _createGroup(context, vm),
+            onPressed: () async {
+              final submitData = await showBaseModalDialog<GroupSubmitData>(
+                context: context,
+                title: 'Tạo nhóm mới',
+                subtitle: 'Bạn sẽ trở thành trưởng nhóm.',
+                label: 'Tên nhóm',
+                onConfirm: (name) async {
+                  if (name == null || !context.mounted) return;
+                  Navigator.of(context).pop(GroupSubmitData(name: name));
+                },
+              );
+              if (submitData == null || !context.mounted) return;
+
+              await runAction(context, () async {
+                await vm.createGroup(submitData);
+                return true;
+              }, success: 'Đã tạo nhóm thành công');
+            },
             label: 'Tạo nhóm mới',
           ),
           const SizedBox(height: 8),
           OutlineButton(
             onPressed: () async {
-              final submitData =
-                  await showBaseModalBottomSheet<JoinGroupSubmitData>(
-                    context: context,
-                    title: 'Tham gia nhóm',
-                    icon: LucideIcons.logIn,
-                    subtitle:
-                        'Nhập mã nhóm do trưởng nhóm chia sẻ. Bạn sẽ là thành viên của nhóm.',
-                    isScrollable: false,
-                    child: const JoinGroupModal(),
-                  );
+              final submitData = await showBaseModalDialog<JoinGroupSubmitData>(
+                context: context,
+                title: 'Tham gia nhóm có sẵn',
+                subtitle:
+                    'Nhập mã nhóm do trưởng nhóm chia sẻ. Bạn sẽ là thành viên của nhóm.',
+                label: 'Mã nhóm',
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                  LengthLimitingTextInputFormatter(8),
+                ],
+                confirmText: 'Tham gia',
+                onConfirm: (code) async {
+                  if (code == null || !context.mounted) return;
+                  Navigator.of(
+                    context,
+                  ).pop(JoinGroupSubmitData(groupCode: code.toUpperCase()));
+                },
+              );
               if (submitData == null || !context.mounted) return;
 
               await runAction(context, () async {
@@ -337,7 +209,7 @@ class _GroupView extends StatelessWidget {
             },
             backgroundColor: AppColor.amber50,
             labelColor: AppColor.amber500,
-            label: 'Tham gia nhóm có sẵn',
+            label: 'Tham gia nhóm bằng mã',
           ),
         ],
       ),
@@ -345,136 +217,125 @@ class _GroupView extends StatelessWidget {
   }
 
   Widget _buildGroupCard(BuildContext context, GroupViewModel vm, Group group) {
-    final shownMembers = group.members.take(5).toList();
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: AppThemeColors.amberGradient.resolve(context),
+        color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
+          Row(
+            children: [
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       group.name,
                       style: TextStyle(
                         color: AppThemeColors.secondary.resolve(context),
-                        fontSize: 20,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: 4),
                     Text(
                       'Ngày tạo: ${FormatUtils.formatDate(group.createdAt)}',
                       style: TextStyle(
-                        color: AppThemeColors.muted.resolve(context),
+                        color: AppThemeColors.mutedText.resolve(context),
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
                 ),
-                Row(
-                  children: [
-                    SizedBox(
-                      height: 36,
-                      width: shownMembers.isEmpty
-                          ? 0
-                          : (shownMembers.length - 1) * 24.0 + 36,
-                      child: Stack(
-                        children: [
-                          for (var i = 0; i < shownMembers.length; i++)
-                            Positioned(
-                              left: i * 24.0,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppThemeColors.slateBorder.resolve(
-                                      context,
-                                    ),
-                                    width: 2,
-                                  ),
-                                ),
-                                child: CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: AppThemeColors.slateCard
-                                      .resolve(context),
-                                  child: Text(
-                                    shownMembers[i].name.isNotEmpty
-                                        ? shownMembers[i].name[0]
-                                        : '',
-                                    style: TextStyle(
-                                      color: AppThemeColors.muted.resolve(
-                                        context,
-                                      ),
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (group.members.length > 5) ...[
-                      const SizedBox(width: 16),
-                      Text(
-                        '+${group.members.length - 5}',
-                        style: TextStyle(
-                          color: AppThemeColors.muted.resolve(context),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ],
+              ),
+              if (vm.hasFamilyGroup && vm.isLeader)
+                IconButton(
+                  onPressed: () async {
+                    final submitData = await showBaseModalDialog<GroupSubmitData>(
+                      context: context,
+                      title: 'Đổi tên nhóm',
+                      subtitle: 'Tên nhóm mới sẽ thay đổi cho tất cả thành viên trong nhóm',
+                      label: 'Tên nhóm mới',
+                      initial: group.name,
+                      onConfirm: (name) async {
+                        if (name == null || !context.mounted) return;
+                        Navigator.of(context).pop(GroupSubmitData(name: name));
+                      },
+                    );
+                    if (submitData == null || !context.mounted) return;
+
+                    await runAction(context, () async {
+                      await vm.rename(submitData);
+                      return true;
+                    }, success: 'Đã đổi tên nhóm thành ${submitData.name}');
+                  },
+                  icon: Icon(
+                    LucideIcons.squarePen,
+                    size: 24,
+                    color: AppThemeColors.success.resolve(context),
+                  ),
                 ),
-              ],
-            ),
+            ],
           ),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppThemeColors.surface.resolve(context),
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
-            child: Column(
-              children: [
-                InfoRow(
-                  label: 'Trưởng nhóm',
-                  value: group.leader?.name ?? 'Chưa có',
+          Divider(height: 25, color: AppThemeColors.divider.resolve(context)),
+          InfoRow(label: 'Trưởng nhóm', value: group.leader?.name ?? 'Chưa có'),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Mã nhóm',
+                style: TextStyle(
+                  color: AppThemeColors.mutedText.resolve(context),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Mã nhóm',
-                      style: TextStyle(
-                        color: AppThemeColors.muted.resolve(context),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    CustomTextButton(
-                      icon: LucideIcons.copy,
-                      iconColor: AppThemeColors.muted.resolve(context),
-                      label: group.groupCode,
-                      onPressed: () => _copyCode(context, group),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              CustomTextButton(
+                icon: LucideIcons.copy,
+                iconColor: AppThemeColors.mutedText.resolve(context),
+                label: group.groupCode,
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: group.groupCode));
+                  if (!context.mounted) return;
+                  showToastMessage(
+                    context,
+                    'Đã sao chép mã nhóm: ${group.groupCode}',
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            saving: false,
+            onPressed: () async {
+              final alone = group.members.length <= 1;
+              final confirmed = await confirmDialog(
+                context: context,
+                icon: LucideIcons.logOut,
+                title: 'Rời nhóm',
+                message: alone
+                    ? 'Bạn là thành viên cuối cùng. Rời nhóm sẽ giải tán nhóm và xóa toàn bộ dữ liệu của nhóm.'
+                    : 'Bạn sẽ không còn xem được dữ liệu của nhóm.',
+                confirmText: 'Rời nhóm',
+              );
+              if (!confirmed || !context.mounted) return;
+
+              await runAction(context, () async {
+                await vm.leave();
+                return true;
+              }, success: 'Đã rời nhóm');
+            },
+            buttonColor: AppThemeColors.danger.resolve(context),
+            label: 'Rời nhóm',
+            borderRadius: 4,
           ),
         ],
       ),
@@ -493,38 +354,74 @@ class _GroupView extends StatelessWidget {
         children: [
           SectionTitle(
             'Danh sách thành viên',
-            onPress: () => _addMember(context, vm, group),
+            onPressed: () async {
+              final memberUsernames = group.members
+                  .map((m) => m.username)
+                  .toList();
+              final submitData =
+                  await showBaseModalDialog<InviteMemberSubmitData>(
+                    context: context,
+                    title: 'Thêm thành viên mới',
+                    subtitle:
+                        'Nhập tên người dùng của người bạn muốn thêm vào nhóm.',
+                    label: 'Tên người dùng',
+                    onConfirm: (username) {
+                      if (username == null || !context.mounted) return;
+                      if (memberUsernames.any((u) => u == username.trim())) {
+                        showToastMessage(
+                          context,
+                          error: true,
+                          'Người dùng này đã ở trong nhóm',
+                        );
+                        return;
+                      }
+                      Navigator.pop(
+                        context,
+                        InviteMemberSubmitData(username: username),
+                      );
+                    },
+                  );
+              if (submitData == null || !context.mounted) return;
+
+              await runAction(context, () async {
+                await vm.addMember(submitData);
+                return true;
+              }, success: 'Đã thêm ${submitData.username} vào nhóm');
+            },
             subtitle: 'Thêm thành viên',
           ),
           const SizedBox(height: 8),
-          if (group.members.isEmpty)
-            const EmptyStateWidget(
-              message: 'Chưa có thành viên nào trong nhóm.',
-            )
-          else
-            ListView.separated(
+          AsyncSection(
+            loading: vm.loading,
+            error: vm.loadError,
+            isEmpty: group.members.isEmpty,
+            emptyText: 'Chưa có thành viên nào trong nhóm.',
+            onRetry: vm.load,
+            child: ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
-              itemCount: group.members.length,
               separatorBuilder: (context, index) => const SizedBox(height: 16),
-              itemBuilder: (context, index) =>
-                  _buildMemberItemCard(context, vm, group.members[index]),
+              itemCount: group.members.length,
+              itemBuilder: (context, index) {
+                final member = group.members[index];
+                return _buildMemberCard(context, vm, member);
+              },
             ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildMemberItemCard(
+  Widget _buildMemberCard(
     BuildContext context,
     GroupViewModel vm,
     Member member,
   ) {
     final isMe = member.id == vm.myId;
-    final diet = vm.dietOf(member.id);
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -534,17 +431,17 @@ class _GroupView extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundColor: AppThemeColors.slateCard.resolve(context),
+            backgroundColor: AppThemeColors.mutedBackground.resolve(context),
             child: Text(
               member.name.isNotEmpty ? member.name[0] : '',
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.text.resolve(context),
                 fontSize: 24,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -560,52 +457,17 @@ class _GroupView extends StatelessWidget {
                 Text(
                   '@${member.username}',
                   style: TextStyle(
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedText.resolve(context),
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
-                if (diet != null) ...[
-                  const SizedBox(height: 6),
-                  diet.dietTypes.isEmpty
-                      ? Text(
-                          'Ăn bình thường',
-                          style: TextStyle(
-                            color: AppThemeColors.muted.resolve(context),
-                            fontSize: 12,
-                          ),
-                        )
-                      : Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: diet.dietTypes
-                              .map(
-                                (p) => BadgeWidget(
-                                  label: p.name,
-                                  badgeColor: AppColor.sky100,
-                                  labelColor: AppColor.sky700,
-                                ),
-                              )
-                              .toList(),
-                        ),
-                  if (diet.note != null && diet.note!.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        'Ghi chú: ${diet.note}',
-                        style: TextStyle(
-                          color: AppThemeColors.muted.resolve(context),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                ],
               ],
             ),
           ),
           if (member.isLeader)
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: AppThemeColors.amberCard.resolve(context),
                 shape: BoxShape.circle,
@@ -617,7 +479,7 @@ class _GroupView extends StatelessWidget {
               ),
             ),
           if (vm.isLeader && !isMe) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             IconButton(
               onPressed: () async {
                 final confirmed = await confirmDialog(
@@ -645,7 +507,7 @@ class _GroupView extends StatelessWidget {
                 color: AppColor.green500,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             IconButton(
               onPressed: () async {
                 final confirmed = await confirmDialog(
@@ -665,10 +527,10 @@ class _GroupView extends StatelessWidget {
                   vm.load();
                 }
               },
-              icon: const Icon(
+              icon: Icon(
                 LucideIcons.trash2,
                 size: 24,
-                color: AppColor.red500,
+                color: AppThemeColors.danger.resolve(context),
               ),
             ),
           ],
@@ -677,18 +539,114 @@ class _GroupView extends StatelessWidget {
     );
   }
 
-  Widget _buildLeaveButton(
+  Widget _buildMemberDietSection(
     BuildContext context,
     GroupViewModel vm,
     Group group,
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: PrimaryButton(
-        saving: false,
-        onPressed: () => _leaveGroup(context, vm, group),
-        buttonColor: AppThemeColors.danger.resolve(context),
-        label: 'Rời nhóm',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle('Chế độ ăn thành viên'),
+          const SizedBox(height: 8),
+          AsyncSection(
+            loading: vm.loading,
+            error: vm.loadError,
+            isEmpty: group.members.isEmpty,
+            onRetry: vm.load,
+            emptyText: 'Chưa có thành viên nào trong nhóm.',
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              itemCount: group.members.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
+              itemBuilder: (context, index) {
+                final member = group.members[index];
+                return _buildMemberDietCard(context, vm, member);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMemberDietCard(
+    BuildContext context,
+    GroupViewModel vm,
+    Member member,
+  ) {
+    final diet = vm.dietOf(member.id);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                LucideIcons.user,
+                size: 16,
+                color: AppThemeColors.mutedText.resolve(context),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  member.name,
+                  style: TextStyle(
+                    color: AppThemeColors.text.resolve(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (diet == null || diet.dietTypes.isEmpty)
+                BadgeWidget(
+                  label: 'Ăn bình thường',
+                  badgeColor: AppThemeColors.emeraldBadge.resolve(context),
+                  labelColor: AppThemeColors.emeraldBadgeLabel.resolve(context),
+                ),
+            ],
+          ),
+          if (diet != null && diet.dietTypes.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: diet.dietTypes
+                  .map(
+                    (dietType) => 
+                    BadgeWidget(
+                      label: dietType.name,
+                      badgeColor: AppThemeColors.amberBadge.resolve(context),
+                      labelColor: AppThemeColors.amberBadgeLabel.resolve(context),
+                    ),
+                  )
+                  .toList(),
+            ),
+            if (diet.note != null && diet.note!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Ghi chú: ${diet.note}',
+                style: TextStyle(
+                  color: AppThemeColors.mutedText.resolve(context),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+          ],
+        ],
       ),
     );
   }

@@ -12,15 +12,17 @@ const RECIPE_SELECT = `
     FROM recipes r
     LEFT JOIN users cu ON cu.id = r.created_by`;
 
-function toRecipeDto(r, ingredients = [], steps = []) {
+function mapRecipeToDto(recipe, ingredients = [], steps = []) {
   return {
-    id: Number(r.id),
-    name: r.name,
-    description: r.description,
-    cookingTimeMinutes: r.cooking_time_minutes,
-    servings: r.servings,
-    createdById: r.created_by ? Number(r.created_by) : 0,
-    createdByName: r.created_by_name ?? '',
+    id: Number(recipe.id),
+    name: recipe.name,
+    description: recipe.description,
+    cookingTimeMinutes: recipe.cooking_time_minutes,
+    servings: recipe.servings,
+    createdById: recipe.created_by ? Number(recipe.created_by) : 0,
+    createdByName: recipe.created_by_name ?? '',
+    createdAt: recipe.created_at ? new Date(recipe.created_at) : new Date(),
+    updatedAt: recipe.updated_at ? new Date(recipe.updated_at) : new Date(),
     ingredients: ingredients ?? [],
     steps: steps ?? [],
   };
@@ -63,7 +65,7 @@ async function loadRecipe(db, groupId, id) {
   const r = (await db.query(`${RECIPE_SELECT} WHERE r.id = $1 AND r.group_id = $2`, [id, groupId])).rows[0];
   if (!r) return null;
   const [ings, steps] = await Promise.all([loadIngredients(db, [id]), loadSteps(db, [id])]);
-  return toRecipeDto(r, ings.get(id), steps.get(id));
+  return mapRecipeToDto(r, ings.get(id), steps.get(id));
 }
 
 /** ingredients: [{foodId, quantity?}] -> [{foodId, quantity|null}] (thực phẩm phải thuộc nhóm) */
@@ -254,7 +256,7 @@ export async function listRecipes(ctx, q = {}) {
   const recipeIds = rows.map((r) => r.id);
   const [ings, steps] = await Promise.all([loadIngredients({ query }, recipeIds), loadSteps({ query }, recipeIds)]);
   return result('00378', {
-    recipes: rows.map((r) => toRecipeDto(r, ings.get(r.id), steps.get(r.id))),
+    recipes: rows.map((r) => mapRecipeToDto(r, ings.get(r.id), steps.get(r.id))),
     ...pageMeta(p, total),
   });
 }
@@ -286,7 +288,7 @@ export async function suggestRecipes(ctx, q = {}) {
     const available = ingredients.filter((i) => i.enough).length;
     const expiring = ingredients.filter((i) => i.enough && i.expiringSoon).map((i) => i.food.name);
     return {
-      recipe: toRecipeDto(r, [], []),
+      recipe: mapRecipeToDto(r, [], []),
       totalIngredients: ingredients.length,
       availableIngredients: available,
       canCook: ingredients.length > 0 && available === ingredients.length,

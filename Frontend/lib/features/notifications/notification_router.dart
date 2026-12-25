@@ -16,7 +16,10 @@ import '../../core/widgets/widgets_common.dart';
 /// Thêm loại mới chỉ cần thêm case vào switch này, không chạm vào UI item.
 class NotificationRouter {
   /// Tải dữ liệu đích; lỗi API (vd. bản ghi đã bị xóa) được báo cho người dùng thay vì mở trang trống.
-  static Future<T?> _load<T>(BuildContext context, Future<T> Function() fetch) async {
+  static Future<T?> _load<T>(
+    BuildContext context,
+    Future<T> Function() fetch,
+  ) async {
     try {
       return await fetch();
     } on ApiException catch (e) {
@@ -35,8 +38,8 @@ class NotificationRouter {
     if (notification.type.routeName == null || !context.mounted) return;
 
     switch (notification.type) {
-      case NotificationType.fridgeItemExpiring:
-      case NotificationType.fridgeItemExpired:
+      case NotificationType.foodExpiring:
+      case NotificationType.foodExpired:
         final id = notification.fridgeItemId;
         if (id != null && context.mounted) {
           await Navigator.push(
@@ -48,7 +51,8 @@ class NotificationRouter {
         }
         break;
 
-      case NotificationType.shoppingSessionReminder:
+      case NotificationType.shoppingSessionComplete:
+      case NotificationType.shoppingSessionCreated:
         final sessionId = notification.shoppingSessionId;
         if (sessionId != null && context.mounted) {
           await Navigator.push(
@@ -72,9 +76,7 @@ class NotificationRouter {
         if (context.mounted) {
           await Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const GroupPage(),
-            ),
+            MaterialPageRoute(builder: (_) => const GroupPage()),
           );
         }
         break;
@@ -82,16 +84,12 @@ class NotificationRouter {
       case NotificationType.recipe:
         final recipeId = notification.recipeId;
         if (recipeId != null && context.mounted) {
-          final recipeService = context.read<RecipeService>();
-          final recipe = await _load(context, () => recipeService.getRecipe(recipeId));
-          if (recipe != null && context.mounted) {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => RecipeDetailPage(recipe: recipe),
-              ),
-            );
-          }
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => RecipeDetailPage(recipeId: recipeId),
+            ),
+          );
         }
         break;
 
@@ -99,7 +97,10 @@ class NotificationRouter {
         final mealPlanId = notification.mealPlanId;
         if (mealPlanId != null && context.mounted) {
           final mealService = context.read<MealPlanService>();
-          final mealPlan = await _load(context, () => mealService.mealPlan(mealPlanId));
+          final mealPlan = await _load(
+            context,
+            () => mealService.mealPlan(mealPlanId),
+          );
           if (mealPlan != null && context.mounted) {
             await Navigator.push(
               context,
@@ -111,9 +112,7 @@ class NotificationRouter {
         } else if (context.mounted) {
           await Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const MealPlanListPage(),
-            ),
+            MaterialPageRoute(builder: (_) => const MealPlanListPage()),
           );
         }
         break;
@@ -124,4 +123,3 @@ class NotificationRouter {
     }
   }
 }
-

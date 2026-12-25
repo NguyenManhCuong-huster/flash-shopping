@@ -19,8 +19,6 @@ class FoodPickerModal extends StatefulWidget {
 class _FoodPickerModalState extends State<FoodPickerModal> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _searchController;
-  NamedItem? _selectedCategory;
-  NamedItem? _selectedUnit;
   Timer? _debounce;
 
   @override
@@ -125,7 +123,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
             Icon(
               LucideIcons.search,
               size: 48,
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
             ),
             const SizedBox(height: 16),
             Text(
@@ -133,7 +131,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                   ? 'Nhập tên thực phẩm để tìm kiếm'
                   : 'Không tìm thấy thực phẩm nào',
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
@@ -154,7 +152,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
           return GestureDetector(
             onTap: () => vm.setShowCreateForm(true),
             child: Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: AppColor.amber50,
                 border: Border.all(color: AppColor.amber500),
@@ -178,7 +176,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                         Text(
                           'Thực phẩm "${vm.pickerQuery}" chưa có trong danh mục',
                           style: TextStyle(
-                            color: AppThemeColors.muted.resolve(context),
+                            color: AppThemeColors.mutedText.resolve(context),
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
                           ),
@@ -207,7 +205,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
     return GestureDetector(
       onTap: () => Navigator.pop(context, food),
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: AppThemeColors.surface.resolve(context),
           border: Border.all(
@@ -248,7 +246,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
             Text(
               food.unit.name,
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
@@ -265,7 +263,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppThemeColors.amberCard.resolve(context),
               borderRadius: BorderRadius.circular(16),
@@ -285,7 +283,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                   child: RichText(
                     text: TextSpan(
                       style: TextStyle(
-                        color: AppThemeColors.muted.resolve(context),
+                        color: AppThemeColors.mutedText.resolve(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
                       ),
@@ -313,7 +311,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
           Text(
             'Danh mục thực phẩm',
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
@@ -327,7 +325,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
               return GestureDetector(
                 onTap: () => vm.selectCategory(category),
                 child: Container(
-                  padding: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: selected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
                     borderRadius: BorderRadius.circular(16),
@@ -351,7 +349,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                         style: TextStyle(
                           color: selected
                               ? AppThemeColors.primary.resolve(context)
-                              : AppThemeColors.muted.resolve(context),
+                              : AppThemeColors.mutedText.resolve(context),
                           fontSize: 12,
                           fontWeight: selected
                               ? FontWeight.w600
@@ -368,7 +366,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
           Text(
             'Đơn vị tính',
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
@@ -382,7 +380,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
               return GestureDetector(
                 onTap: () => vm.selectUnit(unit),
                 child: Container(
-                  padding: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: selected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
                     borderRadius: BorderRadius.circular(16),
@@ -395,7 +393,7 @@ class _FoodPickerModalState extends State<FoodPickerModal> {
                     style: TextStyle(
                       color: selected
                           ? AppThemeColors.primary.resolve(context)
-                          : AppThemeColors.muted.resolve(context),
+                          : AppThemeColors.mutedText.resolve(context),
                       fontSize: 12,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     ),

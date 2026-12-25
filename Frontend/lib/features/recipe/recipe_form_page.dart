@@ -206,9 +206,12 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      body: SafeArea(
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,      body: SafeArea(
         child: Column(
           children: [
             _buildHeader(context),
@@ -237,6 +240,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -293,13 +297,13 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
               Icon(
                 LucideIcons.image,
                 size: 48,
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
               ),
               const SizedBox(height: 8),
               Text(
                 'Chọn ảnh cho công thức',
                 style: TextStyle(
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.mutedText.resolve(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                 ),
@@ -425,7 +429,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
 
   Widget _buildIngredientCard(_Ingredient ingredient) {
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -484,7 +488,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                     : LucideIcons.square,
                 iconColor: ingredient.isMainIngredient
                     ? AppThemeColors.primary.resolve(context)
-                    : AppThemeColors.muted.resolve(context),
+                    : AppThemeColors.mutedText.resolve(context),
               ),
               IconButton(
                 onPressed: () {
@@ -544,7 +548,7 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
     return Container(
       key: ObjectKey(step),
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -579,11 +583,11 @@ class _RecipeFormPageState extends State<RecipeFormPage> {
                   ReorderableDelayedDragStartListener(
                     index: index,
                     child: Padding(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(8),
                       child: Icon(
                         LucideIcons.gripVertical,
                         size: 24,
-                        color: AppThemeColors.muted.resolve(context),
+                        color: AppThemeColors.mutedText.resolve(context),
                       ),
                     ),
                   ),

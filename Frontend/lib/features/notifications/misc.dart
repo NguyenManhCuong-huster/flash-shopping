@@ -1,65 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/model_common.dart';
-import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
 
 enum NotificationType {
   group(
     'group',
     'group_detail',
     LucideIcons.users,
-    AppColor.purple50,
-    AppColor.purple500,
+    AppThemeColors.purpleBadge,
+    AppThemeColors.purpleBorder,
+    AppThemeColors.purpleBadgeLabel,
   ),
-  shoppingSessionReminder(
-    'shoppingListReminder',
+  shoppingSessionComplete(
+    'shopping_session_complete',
     'shopping_session',
     LucideIcons.shoppingCart,
-    AppColor.blue50,
-    AppColor.blue500,
+    AppThemeColors.blueBadge,
+    AppThemeColors.blueBorder,
+    AppThemeColors.blueBadgeLabel,
   ),
-  fridgeItemExpiring(
-    'fridgeItemExpiring',
-    'fridge_item',
-    LucideIcons.alertTriangle,
-    AppColor.amber50,
-    AppColor.amber500,
+  shoppingSessionCreated(
+    'shopping_session_assigned',
+    'shopping_session',
+    LucideIcons.shoppingCart,
+    AppThemeColors.blueBadge,
+    AppThemeColors.blueBorder,
+    AppThemeColors.blueBadgeLabel,
   ),
-  fridgeItemExpired(
-    'fridgeItemExpired',
+  foodExpiring(
+    'food_expiring',
     'fridge_item',
-    LucideIcons.alertCircle,
-    AppColor.red50,
-    AppColor.red500,
+    LucideIcons.groceries,
+    AppThemeColors.amberBadge,
+    AppThemeColors.amberBorder,
+    AppThemeColors.amberBadgeLabel,
+  ),
+  foodExpired(
+    'food_expired',
+    'fridge_item',
+    LucideIcons.groceries,
+    AppThemeColors.redBadge,
+    AppThemeColors.redBorder,
+    AppThemeColors.redBadgeLabel,
   ),
   recipe(
     'recipe',
     'recipe_detail',
     LucideIcons.chefHat,
-    AppColor.emerald50,
-    AppColor.emerald500,
+    AppThemeColors.emeraldBadge,
+    AppThemeColors.emeraldBorder,
+    AppThemeColors.emeraldBadgeLabel,
   ),
   mealPlan(
     'mealPlan',
     'meal_plan',
     LucideIcons.calendarCheck,
-    AppColor.blue50,
-    AppColor.blue500,
+    AppThemeColors.blueBadge,
+    AppThemeColors.blueBorder,
+    AppThemeColors.blueBadgeLabel,
   ),
-  other('other', null, LucideIcons.bell, AppColor.slate50, AppColor.slate500);
+  other('other', null, LucideIcons.bell, AppThemeColors.slateBadge, AppThemeColors.slateBorder, AppThemeColors.slateBadgeLabel);
 
   final String type;
-  final String?
-  routeName; // null = không có trang chuyên biệt để mở (chỉ đánh dấu đã đọc)
+  final String? routeName;
   final IconData icon;
-  final Color badgeColor;
-  final Color color;
+  final AppThemeColor badgeColor;
+  final AppThemeColor borderColor;
+  final AppThemeColor color;
 
   const NotificationType(
     this.type,
     this.routeName,
     this.icon,
     this.badgeColor,
+    this.borderColor,
     this.color,
   );
   static NotificationType getTypeFromString(String type) {

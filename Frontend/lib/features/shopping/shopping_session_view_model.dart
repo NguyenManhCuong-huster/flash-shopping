@@ -2,7 +2,7 @@ import 'dart:async';
 import '../group/group_service.dart';
 import '../../core/base_view_model.dart';
 import '../../core/utils/validators.dart';
-import '../food/food.dart';
+import '../fridge/fridge_item.dart';
 import './shopping_service.dart';
 import './shopping.dart';
 import '../user/user.dart';
@@ -19,20 +19,22 @@ class ShoppingSessionViewModel extends BaseViewModel {
   int _page = 1;
   bool hasMore = false;
 
-  Future<void> load() => runLoad(() async {
+  Future<void> _fetchData() async {
     _page = 1;
-    final r = await _shoppingService.sessions(done: isCompleted, assignedToMe: isAssignedToMe, query: query);
+    final r = await _shoppingService.sessions(
+      done: isCompleted,
+      assignedToMe: isAssignedToMe,
+      query: query,
+    );
     shoppingSessions = r.items;
     hasMore = r.hasMore;
-  });
+  }
 
-  /// Làm mới danh sách âm thầm (không chớp màn hình loading) khi quay lại từ chi tiết hoặc kéo làm mới.
+  Future<void> load() => runLoad(_fetchData);
+
   Future<void> refresh() async {
     try {
-      _page = 1;
-      final r = await _shoppingService.sessions(done: isCompleted, assignedToMe: isAssignedToMe, query: query);
-      shoppingSessions = r.items;
-      hasMore = r.hasMore;
+      await _fetchData();
       notifyListeners();
     } catch (_) {}
   }
@@ -62,7 +64,8 @@ class ShoppingSessionViewModel extends BaseViewModel {
     load();
   }
 
-  Future<List<Member>> groupMembers() async => (await _groupService.group()).members;
+  Future<List<Member>> groupMembers() async =>
+      (await _groupService.group()).members;
 
   Future<ShoppingSession> createSession(ShoppingSessionSubmitData data) =>
       runSave(() async {
@@ -83,31 +86,37 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
   ShoppingSessionDetailViewModel(
     this._shoppingService,
     this._groupService,
-    this.shoppingSessionId);
+    this.shoppingSessionId,
+  );
   final ShoppingService _shoppingService;
   final GroupService _groupService;
   final int shoppingSessionId;
 
-  ShoppingSession? _session;
-  ShoppingSession? get shoppingSession => _session;
+  ShoppingSession? _shoppingSession;
+  ShoppingSession? get shoppingSession => _shoppingSession;
 
-  Future<void> load() => runLoad(() async => _session = await _shoppingService.getSession(shoppingSessionId));
+  Future<void> _fetchData() async {
+    _shoppingSession = await _shoppingService.getSession(shoppingSessionId);
+  }
+  Future<void> load() => runLoad(_fetchData);
 
-  Future<List<Member>> groupMembers() async => (await _groupService.group()).members;
+  Future<List<Member>> groupMembers() async =>
+      (await _groupService.group()).members;
 
-  Future<void> updateSession(ShoppingSessionSubmitData data) => runSave(() async {
-    _session = await _shoppingService.updateSession(
-      _session!,
-      name: data.name,
-      assignToUsername: data.assignToUsername,
-      note: data.note,
-    );
-  });
+  Future<void> updateSession(ShoppingSessionSubmitData data) =>
+      runSave(() async {
+        _shoppingSession = await _shoppingService.updateSession(
+          _shoppingSession!,
+          name: data.name,
+          assignToUsername: data.assignToUsername,
+          note: data.note,
+        );
+      });
 
   Future<ShoppingSession> duplicateSession(ShoppingSessionSubmitData data) =>
       runSave(
         () => _shoppingService.duplicateSession(
-          _session!,
+          _shoppingSession!,
           name: data.name,
           assignToUsername: data.assignToUsername,
           note: data.note,
@@ -124,7 +133,7 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
       quantity: data.quantity,
       note: data.note,
     );
-    _session = await _shoppingService.getSession(shoppingSessionId);
+    _shoppingSession = await _shoppingService.getSession(shoppingSessionId);
   });
 
   Future<void> updateItem(int itemId, UpdateShoppingItemSubmitData data) =>
@@ -135,31 +144,29 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
           quantity: data.quantity,
           note: data.note,
         );
-        _session = await _shoppingService.getSession(shoppingSessionId);
+        _shoppingSession = await _shoppingService.getSession(shoppingSessionId);
       });
 
   Future<void> deleteItem(int itemId) => runSave(() async {
     await _shoppingService.deleteItem(shoppingSessionId, itemId);
-    _session = await _shoppingService.getSession(shoppingSessionId);
+    _shoppingSession = await _shoppingService.getSession(shoppingSessionId);
   });
 
-  Future<void> purchaseItem(ShoppingItem item, ConfirmPurchasePendingItemSubmitData data) =>
-      
-      runSave(() async {
-        _session = await _shoppingService.purchase(_session!, [
-          PurchaseItem(
-            itemId: item.id,
-            purchasedQuantity: data.quantity,
-          ),
-        ], newIdempotencyKey());
-      });
+  Future<void> purchaseItem(
+    ShoppingItem item,
+    ConfirmPurchasePendingItemSubmitData data,
+  ) => runSave(() async {
+    _shoppingSession = await _shoppingService.purchase(_shoppingSession!, [
+      PurchaseItem(itemId: item.id, purchasedQuantity: data.quantity),
+    ], newIdempotencyKey());
+  });
 
   Future<void> addItemToFridge(
     ShoppingItem item,
     AddPurchasedItemSubmitData data,
   ) => runSave(() async {
-    _session = await _shoppingService.addPurchasedToFridge(
-      _session!,
+    _shoppingSession = await _shoppingService.addPurchasedItemToFridge(
+      sessionId: _shoppingSession!.id,
       itemId: item.id,
       useWithin: isoDate(data.useWithin),
       location: data.location.code,
@@ -169,5 +176,5 @@ class ShoppingSessionDetailViewModel extends BaseViewModel {
   });
 
   Future<void> deleteSession() =>
-      runSave(() => _shoppingService.deleteSession(_session!));
+      runSave(() => _shoppingService.deleteSession(_shoppingSession!.id));
 }

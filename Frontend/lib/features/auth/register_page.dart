@@ -118,7 +118,7 @@ class _RegisterPageState extends State<RegisterPage> {
               children: [
                 Text(
                   'Đã có tài khoản?',
-                  style: TextStyle(color: AppThemeColors.muted.resolve(context), fontSize: 16),
+                  style: TextStyle(color: AppThemeColors.mutedText.resolve(context), fontSize: 16),
                 ),
                 const SizedBox(width: 8),
                 CustomTextButton(

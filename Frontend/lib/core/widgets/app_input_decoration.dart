@@ -17,7 +17,7 @@ class AppInputDecoration {
     String? prefixText,
     String? suffixText,
     bool? hasError,
-    String? errorText,
+    bool hasValidator = false,
     String? counterText,
     int? maxLines = 1,
     int? maxLength,
@@ -25,7 +25,7 @@ class AppInputDecoration {
     final bool isSingleLine = maxLines == null || maxLines == 1;
     // Có hiển thị phần phụ bên dưới khung viền (báo lỗi hoặc bộ đếm ký tự) hay không
     final bool hasBottomHelper =
-        errorText != null || (maxLength != null && counterText != '');
+        hasValidator || (maxLength != null && counterText != '');
 
     final borderColor = hasError == true
         ? AppColor.red500
@@ -47,7 +47,7 @@ class AppInputDecoration {
 
       labelText: labelText,
       labelStyle: TextStyle(
-        color: AppThemeColors.muted.resolve(context),
+        color: AppThemeColors.mutedText.resolve(context),
         fontSize: 16,
         fontWeight: FontWeight.w400,
       ),
@@ -59,7 +59,7 @@ class AppInputDecoration {
 
       hintText: hintText,
       hintStyle: TextStyle(
-        color: AppThemeColors.muted.resolve(context),
+        color: AppThemeColors.mutedText.resolve(context),
         fontSize: 16,
         fontWeight: FontWeight.w400,
         height: 1.5,
@@ -67,7 +67,7 @@ class AppInputDecoration {
 
       counterText: counterText,
       counterStyle: TextStyle(
-        color: AppThemeColors.muted.resolve(context),
+        color: AppThemeColors.mutedText.resolve(context),
         fontSize: 12,
         fontWeight: FontWeight.w400,
       ),
@@ -80,7 +80,7 @@ class AppInputDecoration {
                 child: Icon(
                   prefixIcon,
                   size: iconSize,
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.mutedText.resolve(context),
                 ),
               ),
             )
@@ -99,7 +99,7 @@ class AppInputDecoration {
               child: Icon(
                 suffixIcon,
                 size: iconSize,
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
               ),
             )
           : null,
@@ -115,14 +115,11 @@ class AppInputDecoration {
 
       focusedBorder: buildBorder(
         hasError == true
-            ? AppColor.red500
+            ? AppThemeColors.danger.resolve(context)
             : AppThemeColors.primary.resolve(context),
       ),
-      errorBorder: buildBorder(AppColor.red500),
-      focusedErrorBorder: buildBorder(AppColor.red500),
-
-      errorText: errorText,
-
+      errorBorder: buildBorder(AppThemeColors.danger.resolve(context)),
+      focusedErrorBorder: buildBorder(AppThemeColors.danger.resolve(context)),
       filled: true,
       fillColor: AppThemeColors.surface.resolve(context),
     );

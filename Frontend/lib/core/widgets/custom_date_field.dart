@@ -37,7 +37,7 @@ class DateField extends StatelessWidget {
           isDense: true,
           labelText: label,
           labelStyle: TextStyle(
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
@@ -49,7 +49,7 @@ class DateField extends StatelessWidget {
           suffixIcon: Icon(
             LucideIcons.calendar,
             size: 16,
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),

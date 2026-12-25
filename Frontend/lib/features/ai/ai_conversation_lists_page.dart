@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import './admin_ai_service.dart';
+import 'ai_service.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
@@ -38,58 +38,64 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
     final vm = context.watch<AiConversationsViewModel>();
     final s = vm.settings;
     final conversations = vm.conversations;
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final conversation = await vm.createConversation(
-            'Cuộc hội thoại mới',
-          );
-          if (!context.mounted) return;
-          if (conversation != null) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () async {
+            final conversation = await vm.createConversation(
+              'Cuộc hội thoại mới',
+            );
+            if (!context.mounted) return;
             await pushPage(
               context,
               AiConversationDetailPage(conversationId: conversation.id),
             );
-          }
-        },
-        backgroundColor: AppColor.emerald500,
-        icon: const Icon(
-          LucideIcons.messageSquare,
-          size: 24,
-          color: AppColor.white,
-        ),
-        label: const Text(
-          'Hỏi Pani',
-          style: TextStyle(
+          },
+          backgroundColor: AppColor.emerald500,
+          icon: const Icon(
+            LucideIcons.messageSquare,
+            size: 24,
             color: AppColor.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+          ),
+          label: const Text(
+            'Hỏi Pani',
+            style: TextStyle(
+              color: AppColor.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-      ),
 
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, vm),
-            const SizedBox(height: 16),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    if (s != null && !s.available)
-                      InfoBox(
-                        text:
-                            'Máy chủ chưa cấu hình khóa API cho trợ lý AI (AI_API_KEY). Gợi ý chủ động và xác nhận hành động vẫn dùng được.',
-                      ),
-                    const SizedBox(height: 16),
-                    _buildAIConversationsSection(vm, conversations),
-                  ],
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context, vm),
+              const SizedBox(height: 16),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: vm.refresh,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        if (s != null && !s.available)
+                          InfoBox(
+                            text:
+                                'Máy chủ chưa cấu hình khóa API cho trợ lý AI (AI_API_KEY). Gợi ý chủ động và xác nhận hành động vẫn dùng được.',
+                          ),
+                        const SizedBox(height: 16),
+                        _buildAIConversationsSection(vm, conversations),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -183,7 +189,7 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
         vm.load();
       },
       child: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppThemeColors.surface.resolve(context),
           border: Border.all(
@@ -194,7 +200,7 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
             BoxShadow(
               color: AppThemeColors.shadow.resolve(context),
               blurRadius: 2,
-              offset: Offset(0, 2),
+              offset: const Offset(2, 2),
             ),
           ],
         ),
@@ -204,15 +210,15 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: AppThemeColors.emeraldCard.resolve(context),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(4),
               ),
               child: Icon(
                 LucideIcons.messageSquare,
-                size: 24,
+                size: 16,
                 color: AppThemeColors.primary.resolve(context),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,7 +234,7 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
                   Text(
                     FormatUtils.relativeTime(conversation.updatedAt),
                     style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
+                      color: AppThemeColors.mutedText.resolve(context),
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                     ),
@@ -236,11 +242,11 @@ class _AIConversationsViewState extends State<_AIConversationsView> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             Icon(
               LucideIcons.chevronRight,
               size: 24,
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedBackground.resolve(context),
             ),
           ],
         ),

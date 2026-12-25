@@ -9,10 +9,10 @@ class InsightRepository {
   InsightRepository(this._api);
   final ApiClient _api;
 
-  Future<({List<AppNotification> items, int unread, bool hasMore})> notifications({int page = 1, bool unreadOnly = false}) async {
+  Future<({List<AppNotification> notifications, int unread, bool hasMore})> notifications({int page = 1, bool unreadOnly = false}) async {
     final r = await _api.get('/notification', query: {'page': page, 'limit': 30, 'unreadOnly': unreadOnly ? 'true' : null});
     final p = Paged.fromJson(r.map, 'notifications', AppNotification.fromJson);
-    return (items: p.items, unread: toInt(r.map['unreadCount']), hasMore: p.hasMore);
+    return (notifications: p.items, unread: toInt(r.map['unreadCount']), hasMore: p.hasMore);
   }
 
   Future<void> markRead({List<int>? ids}) => _api.put('/notification/read', data: ids == null ? {'all': true} : {'ids': ids});

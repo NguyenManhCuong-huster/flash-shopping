@@ -51,7 +51,6 @@ export const authCodes = {
     // ---------- [BỔ SUNG] Quên mật khẩu ----------
     '00580': [400, 'Vui lòng cung cấp đầy đủ email, mã xác minh và mật khẩu mới.'],
     '00581': [400, 'Email không hợp lệ.'],
-    // '00582': [404, 'Không tìm thấy tài khoản với địa chỉ email này.'],
     '00585': [400, 'Mã xác minh không đúng.'],
     '00599': [404, 'Không tìm thấy API'],
 };

@@ -7,12 +7,8 @@ import '../notifications/misc.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
-import '../../core/widgets/custom_date_field.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
-import '../../core/widgets/filter_item.dart';
-import '../../core/widgets/stat_card.dart';
 import '../../core/widgets/widgets_common.dart';
 
 class StockEventsPage extends StatelessWidget {
@@ -43,75 +39,36 @@ class _StockEventsViewState extends State<_StockEventsView> {
   Widget build(BuildContext context) {
     final vm = context.watch<StockEventsViewModel>();
     final stockEvents = vm.events;
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(vm),
-            const SizedBox(height: 16),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildFilterBar(vm, StockEventType.values),
-                    const SizedBox(height: 16),
-                    _buildStockEventsSection(vm, stockEvents, widget.from, widget.to),
-                    // Expanded(
-                    //   child: _error != null && _events.isEmpty
-                    //       ? ErrorStateWidget(message: _error!, onRetry: _reload)
-                    //       : NotificationListener<ScrollNotification>(
-                    //           onNotification: (n) {
-                    //             if (n.metrics.pixels >
-                    //                 n.metrics.maxScrollExtent - 200)
-                    //               _more();
-                    //             return false;
-                    //           },
-                    //           child: ListView.builder(
-                    //             itemCount: _events.length + (_loading ? 1 : 0),
-                    //             itemBuilder: (_, i) {
-                    //               if (i >= _events.length)
-                    //                 return const Padding(
-                    //                   padding: EdgeInsets.all(12),
-                    //                   child: Center(
-                    //                     child: CircularProgressIndicator(),
-                    //                   ),
-                    //                 );
-                    //               final e = _events[i];
-                    //               final sign = switch (e.type) {
-                    //                 'purchase' || 'add' => '+',
-                    //                 'adjust' => e.quantity >= 0 ? '+' : '',
-                    //                 _ => '-',
-                    //               };
-                    //               return ListTile(
-                    //                 title: Text(
-                    //                   '${eventLabels[e.type] ?? e.type}: ${e.foodName}',
-                    //                 ),
-                    //                 subtitle: Text(
-                    //                   '${FormatUtils.formatDateTime(e.occurredAt)}${e.actorName != null ? ' · ${e.actorName}' : ''}${e.note != null ? ' · ${e.note}' : ''}',
-                    //                 ),
-                    //                 trailing: NumText(
-                    //                   '$sign${FormatUtils.formatQuantityUnit(e.quantity.abs(), e.unit)}',
-                    //                   style: TextStyle(
-                    //                     fontWeight: FontWeight.bold,
-                    //                     color: sign == '+'
-                    //                         ? AppThemeColors.primary.resolve(
-                    //                             context,
-                    //                           )
-                    //                         : AppColor.danger,
-                    //                   ),
-                    //                 ),
-                    //               );
-                    //             },
-                    //           ),
-                    //         ),
-                    // ),
-                  ],
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(vm),
+              const SizedBox(height: 16),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildFilterBar(vm, StockEventType.values),
+                      const SizedBox(height: 16),
+                      _buildStockEventsSection(
+                        vm,
+                        stockEvents,
+                        widget.from,
+                        widget.to,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -183,7 +140,7 @@ class _StockEventsViewState extends State<_StockEventsView> {
           style: TextStyle(
             color: isSelected
                 ? AppColor.white
-                : AppThemeColors.muted.resolve(context),
+                : AppThemeColors.mutedText.resolve(context),
             fontSize: 16,
             fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
           ),
@@ -231,17 +188,14 @@ class _StockEventsViewState extends State<_StockEventsView> {
     );
   }
 
-  Widget _buildStockEventCard(
-    StockEventsViewModel vm,
-    StockEvent event,
-  ) {
+  Widget _buildStockEventCard(StockEventsViewModel vm, StockEvent event) {
     final sign = switch (event.type) {
       StockEventType.purchase || StockEventType.add => '+',
       StockEventType.adjust => event.quantity >= 0 ? '+' : '',
       _ => '-',
     };
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -250,36 +204,42 @@ class _StockEventsViewState extends State<_StockEventsView> {
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
             blurRadius: 2,
-            offset: Offset(0, 2),
+            offset: const Offset(2, 2),
           ),
         ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                event.foodName,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  event.foodName,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                event.type.label,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
+                Text(
+                  event.type.label,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           Text(
             '$sign${FormatUtils.formatQuantityUnit(event.quantity.abs(), event.unit)}',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: AppThemeColors.text.resolve(context),
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

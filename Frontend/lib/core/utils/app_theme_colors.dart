@@ -16,6 +16,7 @@ class AppThemeColor {
   Color resolve(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
+
 class AppThemeGradient {
   const AppThemeGradient({required this.light, required this.dark});
 
@@ -44,10 +45,6 @@ class AppThemeColors {
     light: AppColor.amber500,
     dark: AppColor.amber500,
   );
-  static const AppThemeColor danger = AppThemeColor(
-    light: AppColor.red500,
-    dark: AppColor.red500,
-  );
   static const AppThemeColor accent = AppThemeColor(
     light: AppColor.blue500,
     dark: AppColor.blue500,
@@ -62,9 +59,13 @@ class AppThemeColors {
     light: AppColor.slate50,
     dark: AppColor.slate900,
   );
+  static const AppThemeColor mutedBackground = AppThemeColor(
+    light: AppColor.slate400,
+    dark: AppColor.slate600,
+  );
   static const AppThemeColor slateCard = AppThemeColor(
     light: AppColor.slate50,
-    dark: AppColor.slate900,
+    dark: AppColor.slate950,
   );
   static const AppThemeColor amberCard = AppThemeColor(
     light: AppColor.amber50,
@@ -86,7 +87,7 @@ class AppThemeColors {
     light: AppColor.slate800,
     dark: AppColor.slate200,
   );
-  static const AppThemeColor muted = AppThemeColor(
+  static const AppThemeColor mutedText = AppThemeColor(
     light: AppColor.slate600,
     dark: AppColor.slate400,
   );
@@ -118,6 +119,10 @@ class AppThemeColors {
     light: AppColor.blue200,
     dark: AppColor.blue800,
   );
+  static const AppThemeColor purpleBorder = AppThemeColor(
+    light: AppColor.purple200,
+    dark: AppColor.purple800,
+  );
   static const AppThemeColor shadow = AppThemeColor(
     light: AppColor.slate200,
     dark: AppColor.slate800,
@@ -129,10 +134,6 @@ class AppThemeColors {
   static const AppThemeColor divider = AppThemeColor(
     light: AppColor.slate200,
     dark: AppColor.slate800,
-  );
-  static const AppThemeColor iconButton = AppThemeColor(
-    light: AppColor.white,
-    dark: AppColor.slate900,
   );
   static const AppThemeColor navigationBar = AppThemeColor(
     light: AppColor.emerald100,
@@ -151,6 +152,14 @@ class AppThemeColors {
   static const AppThemeColor info = AppThemeColor(
     light: Color(0xFF3B82F6),
     dark: Color(0xFF60A5FA),
+  );
+  static const AppThemeColor danger = AppThemeColor(
+    light: AppColor.red500,
+    dark: AppColor.red500,
+  );
+  static const AppThemeColor error = AppThemeColor(
+    light: AppColor.red500,
+    dark: AppColor.red500,
   );
 
   // ===== Trạng thái hạn dùng =====
@@ -183,7 +192,8 @@ class AppThemeColors {
   static const AppThemeColor redBadgeLabel = AppThemeColor(
     light: AppColor.red600,
     dark: AppColor.red400,
-  );  static const AppThemeColor emeraldBadge = AppThemeColor(
+  );
+  static const AppThemeColor emeraldBadge = AppThemeColor(
     light: AppColor.emerald50,
     dark: AppColor.emerald950,
   );
@@ -225,6 +235,18 @@ class AppThemeColors {
   );
 
   // ===== Gradient colors =====
+  static const AppThemeGradient backGroundGradient = AppThemeGradient(
+    light: LinearGradient(
+      colors: [AppColor.emerald100, AppColor.slate100, AppColor.slate100],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    ),
+    dark: LinearGradient(
+      colors: [AppColor.emerald950, AppColor.slate950, AppColor.slate950],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    ),
+  );
   static const AppThemeGradient amberGradient = AppThemeGradient(
     light: LinearGradient(
       colors: [AppColor.amber100, AppColor.amber50],
@@ -249,6 +271,4 @@ class AppThemeColors {
       end: Alignment.bottomRight,
     ),
   );
-
-
 }

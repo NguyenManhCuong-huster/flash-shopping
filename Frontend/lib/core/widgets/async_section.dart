@@ -1,7 +1,6 @@
 import 'package:di_cho_tien_loi/core/widgets/buttons/outline_button.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 
 class AsyncSection extends StatelessWidget {
@@ -65,21 +64,21 @@ class ErrorStateWidget extends StatelessWidget {
                 BoxShadow(
                   color: AppThemeColors.shadow.resolve(context),
                   blurRadius: 2,
-                  offset: const Offset(0, 4),
+                  offset: const Offset(2, 2),
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               LucideIcons.cloudOff,
               size: 32,
-              color: AppColor.red400,
+              color: AppThemeColors.danger.resolve(context),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             message,
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
               fontStyle: FontStyle.italic,
@@ -89,9 +88,10 @@ class ErrorStateWidget extends StatelessWidget {
           const SizedBox(height: 16),
           OutlineButton(
             onPressed: onRetry,
-            backgroundColor: AppColor.red50,
+            backgroundColor: AppThemeColors.redCard.resolve(context),
+            borderColor: AppThemeColors.danger.resolve(context),
             label: 'Thử lại',
-            labelColor: AppColor.red500,
+            labelColor: AppThemeColors.danger.resolve(context),
           ),
         ],
       ),
@@ -119,21 +119,21 @@ class EmptyStateWidget extends StatelessWidget {
                 BoxShadow(
                   color: AppThemeColors.shadow.resolve(context),
                   blurRadius: 2,
-                  offset: const Offset(0, 4),
+                  offset: const Offset(2, 2),
                 ),
               ],
             ),
             child: Icon(
               LucideIcons.textSearch,
               size: 32,
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             message,
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
               fontStyle: FontStyle.italic,

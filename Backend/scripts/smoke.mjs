@@ -210,7 +210,7 @@ async function main() {
   expect('Song song cùng khóa (yêu cầu 1)', p1, '00510');
   expect('Song song cùng khóa (yêu cầu 2)', p2, '00510', () => [p1, p2].filter((x) => x.data?.replayed).length === 1);
   expect('Phiên hoàn tất khi mua hết', await call('GET', S(sessionId), { token: A.token }), '00570', (d) => !!d.session.completedAt && d.session.progress.done);
-  expect('Thành viên nhận thông báo đơn mua hoàn tất', await call('GET', '/notification', { token: B.token }), '00550', (d) => d.notifications.some((n) => n.type === 'purchase_complete'));
+  expect('Thành viên nhận thông báo đơn mua hoàn tất', await call('GET', '/notification', { token: B.token }), '00550', (d) => d.notifications.some((n) => n.type === 'shopping_session_complete'));
   expect('Nhập cà chua (hạn 1 ngày)', await toFridge(A.token, { sessionId, itemId: tomatoItem, useWithin: '1' }, `${fkey}-2`), '00202');
   expect('Tồn cà chua = 0.5 (không nhân đôi)', await call('GET', `/fridge/${encodeURIComponent('Cà chua')}`, { token: A.token }), '00237', (d) => d.items.length === 1 && d.item.quantity === 0.5);
 

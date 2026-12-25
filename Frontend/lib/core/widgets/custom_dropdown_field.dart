@@ -42,7 +42,7 @@ class CustomDropdownField<T> extends StatelessWidget {
           Row(
             children: [
               if (labelIcon != null) ...[
-                Icon(labelIcon, size: 16, color: AppThemeColors.muted.resolve(context)),
+                Icon(labelIcon, size: 16, color: AppThemeColors.mutedText.resolve(context)),
                 const SizedBox(width: 8),
               ],
               Text(
@@ -55,14 +55,11 @@ class CustomDropdownField<T> extends StatelessWidget {
               ),
               if (required == true) ...[
                 const SizedBox(width: 8),
-                const Text(
-                  '*',
-                  style: TextStyle(
-                    color: AppColor.red500,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
+                Icon(
+              LucideIcons.asterisk,
+              size: 12,
+              color: AppThemeColors.danger.resolve(context),
+            ),
               ],
             ],
           ),
@@ -76,19 +73,19 @@ class CustomDropdownField<T> extends StatelessWidget {
           icon: Icon(
             LucideIcons.chevronDown,
             size: 16,
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
           ),
           hint: Text(
             hintText ?? 'Chọn $labelText',
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
           ),
           decoration: InputDecoration(
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 16, color: AppThemeColors.muted.resolve(context))
+                ? Icon(prefixIcon, size: 16, color: AppThemeColors.mutedText.resolve(context))
                 : null,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),

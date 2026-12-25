@@ -10,7 +10,7 @@ import { audit } from '../../common/audit.js';
 import { findFoodByName } from '../food/food.repo.js';
 import { recordStockEvent } from '../stock/stock.repo.js';
 import { parseUseWithin } from '../fridge/fridge.service.js';
-import { triggerExpiryScan } from '../notification/expiry.job.js';
+import { triggerExpiryScan, deliverPending } from '../notification/expiry.job.js';
 
 const SESSION_SELECT = `
   SELECT ss.*, au.name AS assigned_name, au.username AS assigned_username, au.image_url AS assigned_image
@@ -55,13 +55,47 @@ function mapShoppingSessionToDto(ss, items = []) {
     createdAt: ss.created_at,
     updatedAt: ss.updated_at,
     completedAt: ss.completed_at,
-    assignedTo: { id: ss.assigned_user_id, name: ss.assigned_name, username: ss.assigned_username, imageUrl: ss.assigned_image },
+    assignedTo: ss.assigned_user_id == null
+      ? null
+      : { id: ss.assigned_user_id, name: ss.assigned_name, username: ss.assigned_username, imageUrl: ss.assigned_image },
     items: items.map(mapShoppingItemToDto),
     progress: { total: items.length, purchased, done: items.length > 0 && purchased === items.length },
   };
 }
 
-async function getSessionsWithItems(sessions) {
+/** Tạo thông báo gán mua sắm cho người được giao và đánh dấu push_status='pending' để deliverPending() gửi đẩy. */
+async function notifyShoppingAssignee(db, groupId, userId, sessionId, sessionName, action) {
+  const dedupeKey = `shopping:${action}:${sessionId}:${userId}`;
+  const titles = {
+    create: 'Bạn được giao phiên mua sắm mới',
+    update: 'Phiên mua sắm đã được cập nhật',
+  };
+  const bodies = {
+    create: `Bạn có phiên mua sắm mới: "${sessionName}". Hãy kiểm tra và xác nhận mua.`,
+    update: `Phiên mua sắm "${sessionName}" đã được thay đổi. Hãy kiểm tra lại phiên mua sắm.`,
+  };
+
+  const params = [userId, groupId, 'shopping_session_assigned', dedupeKey, titles[action], bodies[action],
+    JSON.stringify({ sessionId, screen: 'shopping_session', action })];
+
+  if (action === 'update') {
+    // Mọi lần cập nhật đều thông báo (không dùng ON CONFLICT để tránh bị bỏ qua khi trùng khóa)
+    await db.query(
+      `INSERT INTO notifications (user_id, group_id, type, dedupe_key, title, body, data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      params,
+    );
+  } else {
+    await db.query(
+      `INSERT INTO notifications (user_id, group_id, type, dedupe_key, title, body, data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (user_id, type, dedupe_key) DO NOTHING`,
+      params,
+    );
+  }
+}
+
+export async function getSessionsWithItems(sessions) {
   if (!sessions.length) return [];
   const { rows } = await query(`${ITEM_SELECT} WHERE si.session_id = ANY($1::bigint[]) ORDER BY si.status DESC, si.id`, [
     sessions.map((s) => s.id),
@@ -103,15 +137,21 @@ export async function createShoppingSession(ctx, body = {}) {
     // UC03: giao người mua "nếu có" -> không truyền username thì danh sách chưa giao cho ai
     const assignee = isPresent(body.assignToUsername)
       ? await resolveShoppingAssignee(db, groupId, body.assignToUsername, '00007', '00104')
-      : null;
+      : ctx.userId;
     const { rows } = await db.query(
       `INSERT INTO shopping_sessions (group_id, assigned_user_id, name, note, created_by)
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
       [groupId, assignee, name, note.value, ctx.userId],
     );
     await audit(db, ctx, 'shopping.create_session', 'shopping_session', rows[0].id, { name, assignee });
+    await notifyShoppingAssignee(db, groupId, assignee, rows[0].id, name, 'create');
     return rows[0].id;
   });
+  try {
+    await deliverPending();
+  } catch {
+    // Lỗi push không làm thất bại việc tạo session
+  }
   return result('00249', { sessionId: id, session: await getShoppingSession(groupId, id) });
 }
 
@@ -155,9 +195,15 @@ export async function duplicateShoppingSession(ctx, rawSessionId, body = {}) {
       name,
       assignee,
     });
+    await notifyShoppingAssignee(db, groupId, assignee, createdId, name, 'duplicate');
     return createdId;
   });
 
+  try {
+    await deliverPending();
+  } catch {
+    // Lỗi push không làm thất bại việc nhân bản session
+  }
   return result('00249', { sessionId: newSessionId, session: await getShoppingSession(groupId, newSessionId) });
 }
 
@@ -178,7 +224,7 @@ export async function updateShoppingSession(ctx, rawSessionId, body = {}) {
   const groupId = requireLeader(ctx, '00096', '00104');
 
   await withTx(async (db) => {
-    const cur = (await db.query('SELECT id FROM shopping_sessions WHERE id = $1 AND group_id = $2 FOR UPDATE', [sessionId, groupId]))
+    const cur = (await db.query('SELECT id, assigned_user_id, name FROM shopping_sessions WHERE id = $1 AND group_id = $2 FOR UPDATE', [sessionId, groupId]))
       .rows[0];
     ensure(cur, '00260');
     const sets = ['updated_at = now()'];
@@ -189,15 +235,29 @@ export async function updateShoppingSession(ctx, rawSessionId, body = {}) {
     };
     if (newName !== null) push('name', newName);
     if (newNote !== null) push('note', newNote.value);
+    let newAssigneeId = null;
     if (body.newAssignToUsername !== undefined) {
-      const assignee = await resolveShoppingAssignee(db, groupId, body.newAssignToUsername, '00007', '00104');
-      push('assigned_user_id', assignee);
+      newAssigneeId = await resolveShoppingAssignee(db, groupId, body.newAssignToUsername, '00007', '00104');
+      push('assigned_user_id', newAssigneeId);
     }
     await db.query(`UPDATE shopping_sessions SET ${sets.join(', ')} WHERE id = $1`, params);
     await audit(db, ctx, 'shopping.update_session', 'shopping_session', sessionId, {
       newName, newAssignToUsername: body.newAssignToUsername, newNote: newNote?.value,
     });
+
+    const sessionDisplayName = newName !== null ? newName : cur.name;
+    if (body.newAssignToUsername !== undefined) {
+      await notifyShoppingAssignee(db, groupId, newAssigneeId, sessionId, sessionDisplayName, 'update');
+    } else if (cur.assigned_user_id) {
+      await notifyShoppingAssignee(db, groupId, cur.assigned_user_id, sessionId, sessionDisplayName, 'update');
+    }
   });
+
+  try {
+    await deliverPending();
+  } catch {
+    // Lỗi push không làm thất bại việc cập nhật session
+  }
   return result('00266', { session: await getShoppingSession(groupId, sessionId) });
 }
 
@@ -505,10 +565,10 @@ export async function confirmShoppingPurchase(ctx, rawSessionId, body = {}, idem
       for (const member of members.rows) {
         await db.query(
           `INSERT INTO notifications (user_id, group_id, type, dedupe_key, title, body, data)
-           VALUES ($1, $2, 'purchase_complete', $3, $4, $5, $6)
+           VALUES ($1, $2, 'shopping_session_complete', $3, $4, $5, $6)
            ON CONFLICT (user_id, type, dedupe_key) DO NOTHING`,
           [member.user_id, groupId, `shopping-session:${sessionId}`,
-            '🛒 Đơn mua sắm mới đã hoàn tất!',
+            'Đơn mua sắm mới đã hoàn tất!',
             'Bạn vừa hoàn thành một phiên mua sắm mới. Hãy kiểm tra và thêm các sản phẩm vừa mua vào tủ lạnh ngay nhé!',
           JSON.stringify({ sessionId, screen: 'shopping_session' })],
         );
@@ -543,19 +603,15 @@ export async function addPurchasedItemsToFridge(ctx, body = {}, idempotencyKey) 
   ensure(itemId && useWithin && LOCATIONS.includes(location) && note.ok, '00513', { itemId });
 
   const groupId = requireMember(ctx, '00096');
-  const items = rawItems.map((it) => {
-    const itemId = toId(it?.itemId);
-    const useWithin = parseUseWithin(it?.useWithin, ctx.timezone);
-    const location = it?.location ?? 'cool';
-    const note = optionalNote(it?.note, 500);
-    ensure(itemId && useWithin && LOCATIONS.includes(location) && note.ok, '00513', { itemId });
-    return { itemId, useWithin, location, note: note.value };
-  });
+  const reqItem = { itemId, useWithin, location, note: note.value };
   // Băm theo dữ liệu GỐC: useWithin dạng "7" (số ngày) được quy đổi theo thời điểm gọi, băm bản đã quy đổi sẽ làm
   // lần gửi lại hợp lệ bị coi là yêu cầu khác (00512).
   const requestHash = crypto.createHash('sha256').update(JSON.stringify({
     sessionId,
-    items: rawItems.map((it) => ({ itemId: toId(it?.itemId), useWithin: String(it?.useWithin ?? ''), location: it?.location ?? 'cool', note: it?.note ?? null })),
+    itemId,
+    useWithin: String(body.useWithin ?? ''),
+    location,
+    note: body.note ?? null,
   })).digest('hex');
   const out = await withTx(async (db) => {
     const claim = await db.query(

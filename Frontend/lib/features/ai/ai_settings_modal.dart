@@ -1,7 +1,6 @@
 import 'package:di_cho_tien_loi/core/widgets/info_row.dart';
 import 'package:flutter/material.dart';
 import 'ai.dart';
-import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/buttons/custom_switch.dart';
 import '../../core/widgets/buttons/primary_button.dart';

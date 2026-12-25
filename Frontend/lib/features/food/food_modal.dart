@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/validators.dart';
@@ -89,19 +90,16 @@ class _FoodModalState extends State<FoodModal> {
             Text(
               'Danh mục',
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
-                fontSize: 16,
+                color: AppThemeColors.mutedText.resolve(context),
+                fontSize: 12,
                 fontWeight: FontWeight.w400,
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
-              '*',
-              style: TextStyle(
-                color: AppColor.red500,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-              ),
+            Icon(
+              LucideIcons.asterisk,
+              size: 12,
+              color: AppThemeColors.danger.resolve(context),
             ),
           ],
         ),
@@ -114,7 +112,7 @@ class _FoodModalState extends State<FoodModal> {
             return GestureDetector(
               onTap: () => setState(() => _selectedCategory = category),
               child: Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: selected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
                   borderRadius: BorderRadius.circular(16),
@@ -136,7 +134,7 @@ class _FoodModalState extends State<FoodModal> {
                     Text(
                       category.name,
                       style: TextStyle(
-                        color: selected ? AppThemeColors.primary.resolve(context) : AppThemeColors.muted.resolve(context),
+                        color: selected ? AppThemeColors.primary.resolve(context) : AppThemeColors.mutedText.resolve(context),
                         fontSize: 12,
                         fontWeight: selected
                             ? FontWeight.w600
@@ -165,20 +163,17 @@ class _FoodModalState extends State<FoodModal> {
           Text(
             'Đơn vị',
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
-              fontSize: 16,
+              color: AppThemeColors.mutedText.resolve(context),
+              fontSize: 12,
               fontWeight: FontWeight.w400,
             ),
           ),
           const SizedBox(width: 8),
-          const Text(
-            '*',
-            style: TextStyle(
-              color: AppColor.red500,
-              fontSize: 16,
-              fontWeight: FontWeight.w400,
+          Icon(
+              LucideIcons.asterisk,
+              size: 12,
+              color: AppThemeColors.danger.resolve(context),
             ),
-          ),
         ],),
         const SizedBox(height: 8),
         Wrap(
@@ -189,7 +184,7 @@ class _FoodModalState extends State<FoodModal> {
             return GestureDetector(
               onTap: () => setState(() => _selectedUnit = unit),
               child: Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: selected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
                   borderRadius: BorderRadius.circular(16),
@@ -200,7 +195,7 @@ class _FoodModalState extends State<FoodModal> {
                 child: Text(
                   unit.name,
                   style: TextStyle(
-                    color: selected ? AppThemeColors.primary.resolve(context) : AppThemeColors.muted.resolve(context),
+                    color: selected ? AppThemeColors.primary.resolve(context) : AppThemeColors.mutedText.resolve(context),
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),

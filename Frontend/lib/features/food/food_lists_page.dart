@@ -1,23 +1,18 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'food_service.dart';
 import '../auth/session_service.dart';
-import '../../core/utils/validators.dart';
 import 'food.dart';
 import 'food_modal.dart';
 import 'food_view_model.dart';
 import '../../core/widgets/async_section.dart';
-import '../../core/base_view_model.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
-import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/confirm_dialog.dart';
 
 class FoodsPage extends StatelessWidget {
@@ -50,27 +45,36 @@ class _FoodsViewState extends State<_FoodsView> {
     final vm = context.watch<FoodsViewModel>();
     final foods = vm.foods;
     final isLeader = context.watch<SessionService>().isLeader;
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, vm),
-            const SizedBox(height: 16),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildSearchField(vm),
-                    const SizedBox(height: 16),
-                    _buildFilterBar(vm, vm.categories),
-                    const SizedBox(height: 16),
-                    _buildFoodsSection(vm, isLeader, foods),
-                  ],
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context, vm),
+              const SizedBox(height: 16),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: vm.refresh,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildSearchField(vm),
+                        const SizedBox(height: 16),
+                        _buildFilterBar(vm, vm.categories),
+                        const SizedBox(height: 16),
+                        _buildFoodsSection(vm, isLeader, foods),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -96,7 +100,6 @@ class _FoodsViewState extends State<_FoodsView> {
               fontWeight: FontWeight.w600,
             ),
           ),
-
           IconButtonWidget(
             icon: LucideIcons.plus,
             onTap: () async {
@@ -112,7 +115,7 @@ class _FoodsViewState extends State<_FoodsView> {
               );
               if (submitData == null || !context.mounted) return;
               final ok = await runAction(context, () async {
-                await vm.createFood(submitData);
+                await vm.saveFood(submitData);
                 return true;
               }, success: 'Đã thêm thực phẩm mới');
 
@@ -131,25 +134,29 @@ class _FoodsViewState extends State<_FoodsView> {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: TextField(
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.all(6),
+          contentPadding: const EdgeInsets.all(12),
           hintText: 'Tìm kiếm thực phẩm...',
           hintStyle: TextStyle(
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
           prefixIcon: Icon(
             LucideIcons.search,
-            color: AppThemeColors.muted.resolve(context),
+            color: AppThemeColors.mutedText.resolve(context),
             size: 16,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppThemeColors.slateBorder.resolve(context)),
+            borderRadius: BorderRadius.circular(999),
+            borderSide: BorderSide(
+              color: AppThemeColors.slateBorder.resolve(context),
+            ),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppThemeColors.primary.resolve(context)),
+            borderRadius: BorderRadius.circular(999),
+            borderSide: BorderSide(
+              color: AppThemeColors.primary.resolve(context),
+            ),
           ),
           filled: true,
           fillColor: AppThemeColors.surface.resolve(context),
@@ -161,7 +168,7 @@ class _FoodsViewState extends State<_FoodsView> {
         ),
         onChanged: (value) {
           _debounceSearch?.cancel();
-          _debounceSearch = Timer(const Duration(milliseconds: 400), () {
+          _debounceSearch = Timer(const Duration(milliseconds: 300), () {
             vm.query = value;
             vm.load();
           });
@@ -194,16 +201,22 @@ class _FoodsViewState extends State<_FoodsView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? AppThemeColors.primary.resolve(context) : AppThemeColors.surface.resolve(context),
+          color: isSelected
+              ? AppThemeColors.primary.resolve(context)
+              : AppThemeColors.surface.resolve(context),
           border: Border.all(
-            color: isSelected ? AppThemeColors.primary.resolve(context) : AppThemeColors.slateBorder.resolve(context),
+            color: isSelected
+                ? AppThemeColors.primary.resolve(context)
+                : AppThemeColors.slateBorder.resolve(context),
           ),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
           category?.name ?? 'Tất cả',
           style: TextStyle(
-            color: isSelected ? AppColor.white : AppThemeColors.muted.resolve(context),
+            color: isSelected
+                ? AppColor.white
+                : AppThemeColors.mutedText.resolve(context),
             fontSize: 16,
             fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
           ),
@@ -252,7 +265,7 @@ class _FoodsViewState extends State<_FoodsView> {
 
   Widget _buildFoodCard(FoodsViewModel vm, bool isLeader, Food food) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -261,7 +274,7 @@ class _FoodsViewState extends State<_FoodsView> {
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
             blurRadius: 2,
-            offset: Offset(0, 2),
+            offset: const Offset(2, 2),
           ),
         ],
       ),
@@ -277,11 +290,13 @@ class _FoodsViewState extends State<_FoodsView> {
             ),
             child: Icon(
               CategoryType.getCategoryTypeFromId(food.category.id).icon,
-              size: 24,
-              color: CategoryType.getCategoryTypeFromId(food.category.id).color.resolve(context),
+              size: 16,
+              color: CategoryType.getCategoryTypeFromId(
+                food.category.id,
+              ).color.resolve(context),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,11 +309,10 @@ class _FoodsViewState extends State<_FoodsView> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: 8),
                 Text(
                   'Đơn vị: ${food.unit.name}',
                   style: TextStyle(
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedText.resolve(context),
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                   ),
@@ -307,7 +321,7 @@ class _FoodsViewState extends State<_FoodsView> {
             ),
           ),
           if (isLeader) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             IconButton(
               onPressed: () async {
                 final submitData =
@@ -323,7 +337,7 @@ class _FoodsViewState extends State<_FoodsView> {
                     );
                 if (submitData == null || !context.mounted) return;
                 final ok = await runAction(context, () async {
-                  await vm.updateFood(submitData);
+                  await vm.saveFood(submitData);
                   return true;
                 }, success: 'Đã cập nhật công thức');
 
@@ -331,13 +345,13 @@ class _FoodsViewState extends State<_FoodsView> {
                   vm.load();
                 }
               },
-              icon: const Icon(
+              icon: Icon(
                 LucideIcons.squarePen,
                 size: 24,
-                color: AppColor.green500,
+                color: AppThemeColors.success.resolve(context),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             IconButton(
               onPressed: () async {
                 if (await confirmDialog(
@@ -355,10 +369,10 @@ class _FoodsViewState extends State<_FoodsView> {
                   );
                 }
               },
-              icon: const Icon(
+              icon: Icon(
                 LucideIcons.trash2,
                 size: 24,
-                color: AppColor.red500,
+                color: AppThemeColors.danger.resolve(context),
               ),
             ),
           ],

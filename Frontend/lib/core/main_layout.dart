@@ -10,6 +10,7 @@ import '../core/widgets/widgets_common.dart';
 import '../features/home/home_page.dart';
 import '../features/setting/setting_page.dart';
 import 'utils/app_theme_colors.dart';
+import 'utils/app_colors.dart';
 import './widgets/nav_bar.dart';
 
 class MainScreenLayout extends StatefulWidget {
@@ -18,9 +19,11 @@ class MainScreenLayout extends StatefulWidget {
   State<MainScreenLayout> createState() => _MainScreenLayoutState();
 }
 
-class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBindingObserver {
+class _MainScreenLayoutState extends State<MainScreenLayout>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
   late final InsightService _insight;
+
   /// Hàm reload của HomeViewModel, được HomePage đăng ký qua onRegisterReload.
   Future<void> Function()? _reloadHome;
   SharedPreferences? _prefs;
@@ -69,10 +72,7 @@ class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBinding
 
     // Chỉ hiện toast khi có thông báo mới thực sự chưa từng được báo.
     if (currentUnread > _lastNotifiedUnread) {
-      showToastMessage(
-        context,
-        'Bạn có $n thông báo nhắc hạn sử dụng mới',
-      );
+      showToastMessage(context, 'Bạn có $n thông báo nhắc hạn sử dụng mới');
       _lastNotifiedUnread = currentUnread;
       _prefs?.setInt(_lastNotifiedKey, currentUnread);
     }
@@ -81,8 +81,6 @@ class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBinding
   }
 
   void onItemTapped(int index) {
-    // Khi quay về tab Trang chủ (index 0): reload toàn bộ dữ liệu của HomeViewModel
-    // để thực đơn mới tạo ở tab Thực đơn được hiển thị ngay lập tức.
     if (index == 0) {
       _reloadHome?.call();
     }
@@ -93,35 +91,37 @@ class _MainScreenLayoutState extends State<MainScreenLayout> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      body: Stack(
-        children: [
-          // Nội dung các trang con lấp đầy màn hình
-          IndexedStack(
-            index: _selectedIndex,
-            children: [
-              HomePage(
-                onNavigate: onItemTapped,
-                onRegisterReload: (fn) => _reloadHome = fn,
-              ),
-              const ShoppingSessionListPage(),
-              const FridgePage(),
-              const MealPlanListPage(),
-              const SettingPage(),
-            ],
-          ),
-          // NavBar đè lên phần dưới của nội dung (overlay)
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 12,
-            child: NavBar(
-              currentIndex: _selectedIndex,
-              onTap: onItemTapped,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: Stack(
+          children: [
+            // Nội dung các trang con lấp đầy màn hình
+            IndexedStack(
+              index: _selectedIndex,
+              children: [
+                HomePage(
+                  onNavigate: onItemTapped,
+                  onRegisterReload: (fn) => _reloadHome = fn,
+                ),
+                const ShoppingSessionListPage(),
+                const FridgePage(),
+                const MealPlanListPage(),
+                const SettingPage(),
+              ],
             ),
-          ),
-        ],
+            // NavBar đè lên phần dưới của nội dung (overlay)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: NavBar(currentIndex: _selectedIndex, onTap: onItemTapped),
+            ),
+          ],
+        ),
       ),
     );
   }

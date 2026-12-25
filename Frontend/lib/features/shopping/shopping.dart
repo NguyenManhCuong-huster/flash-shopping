@@ -1,8 +1,6 @@
 import '../../core/model_common.dart';
 import '../food/food.dart';
 import '../user/user.dart';
-import 'package:flutter/material.dart';
-import '../../core/utils/app_colors.dart';
 
 enum ShoppingStatus {
   pending('pending', 'Chưa mua'),
@@ -24,6 +22,7 @@ enum ShoppingStatus {
 class ShoppingItem {
   const ShoppingItem({
     required this.id,
+    required this.sessionId,
     required this.food,
     required this.quantity,
     this.note,
@@ -34,6 +33,7 @@ class ShoppingItem {
   });
 
   final int id;
+  final int sessionId;
   final Food food;
   final double quantity;
   final String? note;
@@ -44,6 +44,7 @@ class ShoppingItem {
 
   factory ShoppingItem.fromJson(Json j) => ShoppingItem(
     id: toInt(j['id']),
+    sessionId: toInt(j['sessionId']),
     food: Food.fromJson(asJson(j['food'])),
     quantity: toDouble(j['quantity']),
     status: ShoppingStatus.of(j['status']?.toString()),
@@ -71,7 +72,7 @@ class ShoppingSession {
   final String name;
   final String? note;
   final DateTime createdAt;
-  final Member assignedTo;
+  final Member? assignedTo;
   final List<ShoppingItem> shoppingItems;
   final int totalItems;
   final DateTime? completedAt;
@@ -89,7 +90,7 @@ class ShoppingSession {
       name: j['name']?.toString() ?? '',
       note: j['note']?.toString(),
       createdAt: toDate(j['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-      assignedTo: Member.fromJson(asJson(j['assignedTo'])),
+      assignedTo: j['assignedTo'] != null ? Member.fromJson(asJson(j['assignedTo'])) : null,
       shoppingItems: asList(j['items']).map(ShoppingItem.fromJson).toList(),
       totalItems: toInt(progress['total']),
       completedAt: toDate(j['completedAt']),

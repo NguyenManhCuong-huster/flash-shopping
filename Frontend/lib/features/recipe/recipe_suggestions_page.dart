@@ -46,34 +46,36 @@ class _RecipeSuggestionsView extends StatefulWidget {
 }
 
 class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
-  int _tab = 0; // 0: Theo tủ lạnh | 1: Theo chế độ ăn
+  String _selectedTab = 'fridge';
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<RecipeSuggestionsViewModel>();
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 16),
-            _buildHeader(context, vm),
-            const SizedBox(height: 16),
-            _buildTabBar(context),
-            const SizedBox(height: 16),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: vm.load,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              const SizedBox(height: 16),
+              _buildHeader(context, vm),
+              const SizedBox(height: 16),
+              _buildTabBar(context),
+              const SizedBox(height: 16),
+              Expanded(
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 32),
-                  child: _tab == 0
-                      ? _buildFridgeTab(context, vm)
-                      : _buildDietTab(context, vm),
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _selectedTab == 'fridge'
+                      ? _buildFridgeTab(vm)
+                      : _buildDietTab(vm),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -97,10 +99,7 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          IconButtonWidget(
-            icon: LucideIcons.refreshCw,
-            onTap: vm.load,
-          ),
+          const SizedBox(width: 42),
         ],
       ),
     );
@@ -109,27 +108,27 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
   Widget _buildTabBar(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
           Expanded(
             child: FilterItem(
               label: 'Theo tủ lạnh',
-              isSelected: _tab == 0,
-              onSelected: () => setState(() => _tab = 0),
+              isSelected: _selectedTab == 'fridge',
+              onSelected: () => setState(() => _selectedTab = 'fridge'),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Expanded(
             child: FilterItem(
               label: 'Theo chế độ ăn',
-              isSelected: _tab == 1,
-              onSelected: () => setState(() => _tab = 1),
+              isSelected: _selectedTab == 'diet',
+              onSelected: () => setState(() => _selectedTab = 'diet'),
             ),
           ),
         ],
@@ -137,51 +136,28 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
     );
   }
 
-  // ==================== TAB 1: THEO TỦ LẠNH ====================
-
-  Widget _buildFridgeTab(
-    BuildContext context,
-    RecipeSuggestionsViewModel vm,
-  ) {
+  Widget _buildFridgeTab(RecipeSuggestionsViewModel vm) {
     final recipes = vm.recipes;
-    return Column(
-      children: [
-        _buildToggleSection(context, vm),
-        const SizedBox(height: 16),
-        _buildRecipeSuggestionsSection(context, vm, recipes),
-      ],
-    );
-  }
-
-  Widget _buildToggleSection(
-    BuildContext context,
-    RecipeSuggestionsViewModel vm,
-  ) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: AppThemeColors.surface.resolve(context),
-        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: CustomSwitch(
-        title: 'Chỉ hiển thị công thức có thể nấu',
-        value: vm.onlyCookable,
-        onChanged: (_) => vm.toggle(),
-      ),
-    );
-  }
-
-  Widget _buildRecipeSuggestionsSection(
-    BuildContext context,
-    RecipeSuggestionsViewModel vm,
-    List<RecipeSuggestion> recipes,
-  ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppThemeColors.surface.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.slateBorder.resolve(context),
+              ),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: CustomSwitch(
+              title: 'Hiển thị công thức đủ nguyên liệu',
+              value: vm.onlyCookable,
+              onChanged: (_) => vm.toggle(),
+            ),
+          ),
+          const SizedBox(height: 16),
           SectionTitle(
             'Danh sách công thức',
             subtitle: '${recipes.length} công thức',
@@ -199,10 +175,12 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
               itemCount: recipes.length,
-              itemBuilder: (context, index) =>
-                  _buildRecipeCard(context, recipes[index]),
+              itemBuilder: (context, index) {
+                final recipe = recipes[index];
+                return _buildRecipeCard(context, recipe);
+              },
             ),
           ),
         ],
@@ -214,18 +192,21 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
     final expiringIngredients = recipe.expiring;
     final missingIngredients = recipe.missing;
     return GestureDetector(
-      onTap: () => pushPage(context, RecipeDetailPage(recipe: recipe.recipe)),
+      onTap: () =>
+          pushPage(context, RecipeDetailPage(recipeId: recipe.recipe.id)),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppThemeColors.surface.resolve(context),
-          border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+          border: Border.all(
+            color: AppThemeColors.slateBorder.resolve(context),
+          ),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: Color.fromRGBO(0, 0, 0, 0.05),
+              color: AppThemeColors.shadow.resolve(context),
               blurRadius: 2,
-              offset: Offset(0, 2),
+              offset: const Offset(2, 2),
             ),
           ],
         ),
@@ -242,23 +223,28 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 recipe.canCook
-                    ? const BadgeWidget(
+                    ? BadgeWidget(
                         label: 'Nấu được ngay',
-                        badgeColor: AppColor.success,
-                        labelColor: AppColor.white,
+                        badgeColor: AppThemeColors.emeraldCard.resolve(context),
+                        labelColor: AppThemeColors.emeraldBadgeLabel.resolve(
+                          context,
+                        ),
                       )
                     : BadgeWidget(
                         label: 'Có ${recipe.available}/${recipe.total}',
-                        badgeColor: AppColor.warning,
-                        labelColor: AppColor.white,
+                        badgeColor: AppThemeColors.amberBadge.resolve(context),
+                        labelColor: AppThemeColors.amberBadgeLabel.resolve(
+                          context,
+                        ),
                       ),
               ],
             ),
             if (expiringIngredients.isNotEmpty) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: 12),
               Text(
                 'Dùng đồ sắp hết hạn: ${expiringIngredients.join(', ')}',
                 style: const TextStyle(
@@ -269,11 +255,11 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
               ),
             ],
             if (missingIngredients.isNotEmpty) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: 12),
               Text(
                 'Còn thiếu: ${missingIngredients.map((m) => m.foodName).join(', ')}',
                 style: TextStyle(
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.mutedText.resolve(context),
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                 ),
@@ -285,15 +271,24 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
     );
   }
 
-  // ==================== TAB 2: THEO CHẾ ĐỘ ĂN ====================
+  Widget _buildDietTab(RecipeSuggestionsViewModel vm) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildDietFilter(vm),
+        const SizedBox(height: 16),
+        _buildRecipeSuggestionsByDietSection(vm, vm.dietRecipes),
+      ],
+    );
+  }
 
-  Widget _buildDietTab(BuildContext context, RecipeSuggestionsViewModel vm) {
+  Widget _buildDietFilter(RecipeSuggestionsViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionTitle('Chọn chế độ ăn để lọc'),
+          const SectionTitle('Lọc theo chế độ ăn'),
           const SizedBox(height: 8),
           AsyncSection(
             loading: vm.loading,
@@ -306,46 +301,147 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
               children: [
                 Wrap(
                   spacing: 8,
-                  runSpacing: 4,
+                  runSpacing: 8,
                   children: vm.dietTypes
                       .map(
-                        (p) => FilterChip(
-                          label: Text(p.name),
-                          selected: vm.selectedDiets.contains(p.code),
-                          onSelected: (_) => vm.toggleDiet(p.code),
+                        (dietType) => GestureDetector(
+                          onTap: () => vm.toggleDiet(dietType.code),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: vm.selectedDiets.contains(dietType.code)
+                                  ? AppThemeColors.emeraldCard.resolve(context)
+                                  : AppThemeColors.slateCard.resolve(context),
+                              border: Border.all(
+                                color: vm.selectedDiets.contains(dietType.code)
+                                    ? AppThemeColors.emeraldBorder.resolve(
+                                        context,
+                                      )
+                                    : AppThemeColors.slateBorder.resolve(
+                                        context,
+                                      ),
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (vm.selectedDiets.contains(
+                                  dietType.code,
+                                )) ...[
+                                  Icon(
+                                    Icons.check,
+                                    size: 12,
+                                    color: AppThemeColors.primary.resolve(
+                                      context,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Text(
+                                  dietType.name,
+                                  style: TextStyle(
+                                    color:
+                                        vm.selectedDiets.contains(dietType.code)
+                                        ? AppThemeColors.primary.resolve(
+                                            context,
+                                          )
+                                        : AppThemeColors.mutedText.resolve(
+                                            context,
+                                          ),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       )
                       .toList(),
                 ),
-                if (vm.selectedDiets.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      'Nấu chung cho nhiều chế độ ăn: món được đánh giá theo luật chặt nhất.',
-                      style: TextStyle(
-                        color: AppThemeColors.muted.resolve(context),
-                        fontSize: 13,
-                      ),
+                if (vm.selectedDiets.length > 1) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Chú thích: món được đánh giá theo luật chặt nhất.',
+                    style: TextStyle(
+                      color: AppThemeColors.mutedText.resolve(context),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: AppThemeColors.surface.resolve(context),
-                    border: Border.all(
-                      color: AppThemeColors.slateBorder.resolve(context),
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: CustomSwitch(
-                    title: 'Ẩn món không phù hợp',
-                    value: vm.hideIncompatible,
-                    onChanged: (_) => vm.toggleHideIncompatible(),
-                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppThemeColors.surface.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.slateBorder.resolve(context),
+              ),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: CustomSwitch(
+              title: 'Hiển thị công thức phù hợp',
+              value: vm.hideIncompatible,
+              onChanged: (_) => vm.toggleHideIncompatible(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecipeSuggestionsByDietSection(
+    RecipeSuggestionsViewModel vm,
+    List<DietRecipeEvaluation> recipes,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          SectionTitle(
+            'Danh sách công thức',
+            subtitle: '${recipes.length} công thức',
+          ),
+          const SizedBox(height: 8),
+          AsyncSection(
+            loading: vm.evaluating,
+            error: vm.evaluateError,
+            isEmpty: recipes.isEmpty,
+            onRetry: vm.retryEvaluate,
+            emptyText:
+                'Chưa có công thức phù hợp. Hãy thêm công thức hoặc điều chỉnh bộ lọc.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: recipes.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 16),
+                  itemBuilder: (context, index) {
+                    final recipe = recipes[index];
+                    return _buildDietRecipeCard(context, recipe, vm.dietNameOf);
+                  },
                 ),
-                const SizedBox(height: 16),
-                _buildDietResults(context, vm),
+                if (vm.evaluation != null &&
+                    vm.evaluation!.note.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    vm.evaluation!.note,
+                    style: TextStyle(
+                      color: AppThemeColors.mutedText.resolve(context),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -354,93 +450,30 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
     );
   }
 
-  Widget _buildDietResults(
-    BuildContext context,
-    RecipeSuggestionsViewModel vm,
-  ) {
-    if (vm.selectedDiets.isEmpty) {
-      return Text(
-        'Chọn ít nhất một chế độ ăn để xem món phù hợp.',
-        style: TextStyle(color: AppThemeColors.muted.resolve(context)),
-      );
-    }
-
-    return AsyncSection(
-      loading: vm.evaluating,
-      error: vm.evaluateError,
-      isEmpty: vm.dietRecipes.isEmpty,
-      onRetry: vm.retryEvaluate,
-      emptyText:
-          'Chưa có công thức phù hợp. Hãy thêm công thức hoặc điều chỉnh bộ lọc.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle(
-            'Đánh giá công thức',
-            subtitle: '${vm.dietRecipes.length} công thức',
-          ),
-          const SizedBox(height: 8),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            itemCount: vm.dietRecipes.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => _buildDietRecipeCard(
-              context,
-              vm.dietRecipes[i],
-              vm.dietNameOf,
-            ),
-          ),
-          if (vm.evaluation != null && vm.evaluation!.note.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                vm.evaluation!.note,
-                style: TextStyle(
-                  color: AppThemeColors.muted.resolve(context),
-                  fontSize: 12,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildDietRecipeCard(
     BuildContext context,
-    DietRecipeEvaluation r,
+    DietRecipeEvaluation dietRecipe,
     String Function(String) nameOf,
   ) {
-    final problems =
-        r.byProfile.where((p) => p.verdict != DietVerdict.ok).toList();
+    final problems = dietRecipe.byProfile
+        .where((p) => p.verdict != DietVerdict.ok)
+        .toList();
     return GestureDetector(
-      onTap: () => pushPage(
-        context,
-        RecipeDetailPage(
-          recipe: Recipe(
-            id: r.recipeId,
-            name: r.recipeName,
-            description: r.recipeDescription,
-            createdById: 0,
-            createdByName: '',
-            ingredients: const [],
-            steps: const [],
-          ),
-        ),
-      ),
+      onTap: () =>
+          pushPage(context, RecipeDetailPage(recipeId: dietRecipe.recipeId)),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppThemeColors.surface.resolve(context),
-          border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+          border: Border.all(
+            color: AppThemeColors.slateBorder.resolve(context),
+          ),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: Color.fromRGBO(0, 0, 0, 0.05),
+              color: AppThemeColors.shadow.resolve(context),
               blurRadius: 2,
-              offset: Offset(0, 2),
+              offset: const Offset(2, 2),
             ),
           ],
         ),
@@ -451,79 +484,85 @@ class _RecipeSuggestionsViewState extends State<_RecipeSuggestionsView> {
               children: [
                 Expanded(
                   child: Text(
-                    r.recipeName,
+                    dietRecipe.recipeName,
                     style: TextStyle(
                       color: AppThemeColors.text.resolve(context),
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 BadgeWidget(
-                  label: r.verdict.label,
-                  badgeColor: _verdictColor(r.verdict),
-                  labelColor: AppColor.white,
+                  label: dietRecipe.verdict.label,
+                  badgeColor: dietRecipe.verdict.badgeColor.resolve(context),
+                  labelColor: dietRecipe.verdict.color.resolve(context),
                 ),
               ],
             ),
-            for (final p in problems)
+            for (final problem in problems)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text.rich(
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '${nameOf(p.code)}: ',
+                        text: '${nameOf(problem.code)}: ',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: _verdictColor(p.verdict),
+                          color: _verdictColor(problem.verdict),
                         ),
                       ),
-                      TextSpan(text: p.issues.map((i) => i.text).join('; ')),
+                      TextSpan(
+                        text: problem.issues.map((i) => i.text).join('; '),
+                      ),
                     ],
                   ),
                 ),
               ),
-            if (r.prefers.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      LucideIcons.thumbsUp,
-                      size: 16,
-                      color: AppColor.success,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        r.prefers.join(', '),
-                        style: const TextStyle(color: AppColor.success),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(
+            if (dietRecipe.prefers.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    LucideIcons.refrigerator,
+                    LucideIcons.thumbsUp,
                     size: 16,
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.success.resolve(context),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Có ${r.available}/${r.total} nguyên liệu${r.canCook ? ' · nấu được ngay' : ''}',
-                    style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
+                  Expanded(
+                    child: Text(
+                      dietRecipe.prefers.join(', '),
+                      style: TextStyle(
+                        color: AppThemeColors.success.resolve(context),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
+            ],
+            const SizedBox(height: 6),
+            Row(
+                children: [
+                  Icon(
+                    LucideIcons.refrigerator,
+                    size: 16,
+                    color: AppThemeColors.mutedText.resolve(context),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Có ${dietRecipe.available}/${dietRecipe.total} nguyên liệu${dietRecipe.canCook ? ' · nấu được ngay' : ''}',
+                    style: TextStyle(
+                      color: AppThemeColors.mutedText.resolve(context),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

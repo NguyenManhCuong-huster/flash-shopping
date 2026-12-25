@@ -6,7 +6,6 @@ import 'misc.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/mock_data.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/filter_item.dart';
@@ -45,31 +44,40 @@ class _NotificationsViewState extends State<_NotificationsView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<NotificationsViewModel>();
-    final notifications = vm.items;
+    final notifications = vm.notifications;
     final filteredNotifications = filterNotifications(notifications);
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, vm),
-            const SizedBox(height: 16),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildFilterBar(),
-                    const SizedBox(height: 16),
-                    _buildNotificationsSection(
-                      context,
-                      vm,
-                      filteredNotifications,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context, vm),
+              const SizedBox(height: 16),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: vm.refresh,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildFilterBar(),
+                        const SizedBox(height: 16),
+                        _buildNotificationsSection(
+                          context,
+                          vm,
+                          filteredNotifications,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -97,7 +105,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
           ),
           IconButtonWidget(
             icon: LucideIcons.checkCheck,
-            onTap: vm.items.any((n) => !n.isRead)
+            onTap: vm.notifications.any((n) => !n.isRead)
                 ? () => runAction(context, vm.markAllRead)
                 : null,
           ),
@@ -154,7 +162,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
         isEmpty: notifications.isEmpty,
         onRetry: vm.load,
         emptyText:
-            'Không có thông báo nào. Ứng dụng sẽ nhắc trước khi thực phẩm hết hạn 3 ngày.',
+            'Không có thông báo nào.',
         child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
             if (n.metrics.pixels > n.metrics.maxScrollExtent - 200)
@@ -192,7 +200,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
         await NotificationRouter.navigateTo(context, notification);
       },
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppThemeColors.surface.resolve(context),
           border: Border.all(
@@ -203,19 +211,19 @@ class _NotificationsViewState extends State<_NotificationsView> {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: notification.type.badgeColor,
-                border: Border.all(color: notification.type.color),
-                borderRadius: BorderRadius.circular(16),
+                color: notification.type.badgeColor.resolve(context),
+                border: Border.all(color: notification.type.borderColor.resolve(context)),
+                borderRadius: BorderRadius.circular(4),
               ),
               child: Icon(
                 notification.type.icon,
-                size: 24,
-                color: notification.type.color,
+                size: 16,
+                color: notification.type.color.resolve(context),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +231,9 @@ class _NotificationsViewState extends State<_NotificationsView> {
                   Text(
                     notification.title,
                     style: TextStyle(
-                      color: isRead ? AppThemeColors.muted.resolve(context) : AppThemeColors.text.resolve(context),
+                      color: isRead
+                          ? AppThemeColors.mutedText.resolve(context)
+                          : AppThemeColors.text.resolve(context),
                       fontSize: 16,
                       fontWeight: isRead ? FontWeight.w400 : FontWeight.w600,
                     ),
@@ -231,7 +241,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
                   Text(
                     notification.body,
                     style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
+                      color: AppThemeColors.mutedText.resolve(context),
                       fontSize: 12,
                       fontWeight: isRead ? FontWeight.w400 : FontWeight.w500,
                     ),
@@ -239,7 +249,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
                 ],
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -247,14 +257,14 @@ class _NotificationsViewState extends State<_NotificationsView> {
                   Icon(
                     LucideIcons.chevronRight,
                     size: 24,
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedBackground.resolve(context),
                   ),
                   const SizedBox(height: 4),
                 ],
                 Text(
                   FormatUtils.relativeTime(notification.createdAt),
                   style: TextStyle(
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedText.resolve(context),
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                   ),

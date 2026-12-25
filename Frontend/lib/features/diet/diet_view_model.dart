@@ -3,8 +3,8 @@ import 'diet.dart';
 import 'diet_service.dart';
 
 /// Hướng dẫn chi tiết của một chế độ ăn.
-class DietGuideViewModel extends BaseViewModel {
-  DietGuideViewModel(this._service, this.code);
+class DietDetailViewModel extends BaseViewModel {
+  DietDetailViewModel(this._service, this.code);
   final DietService _service;
   final String code;
   DietType? dietType;
@@ -22,12 +22,14 @@ class MyDietViewModel extends BaseViewModel {
   List<String> selected = [];
   String note = '';
 
-  Future<void> load() => runLoad(() async {
+  Future<void> _fetchData() async {
     dietTypes = await _service.dietTypes();
     final me = await _service.myDiet();
     selected = [...me.profiles];
     note = me.note ?? '';
-  });
+  }
+
+  Future<void> load() => runLoad(_fetchData);
 
   void toggle(String code) {
     selected = selected.contains(code)

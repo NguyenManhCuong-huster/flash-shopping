@@ -3,11 +3,13 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import '../features/group/group_service.dart';
 import '../features/user/user_service.dart';
-import '../features/ai/admin_ai_service.dart';
+import '../features/admin/admin_service.dart';
+import '../features/ai/ai_service.dart';
 import '../features/ai/ai_repository.dart';
 import '../features/auth/reset_password_view_model.dart';
 import '../features/stats/insight_service.dart';
 import '../features/meal/meal_service.dart';
+import '../features/fridge/fridge_item_service.dart';
 import '../features/recipe/recipe_service.dart';
 import '../features/notifications/media_resolver.dart';
 import '../features/food/food_service.dart';
@@ -19,6 +21,7 @@ import '../core/token_store.dart';
 import '../core/api_client.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/food/food_repository.dart';
+import '../features/fridge/fridge_item_repository.dart';
 import '../features/group/group_repository.dart';
 import '../features/meal/meal_plan_repository.dart';
 import '../features/recipe/recipe_repository.dart';
@@ -62,6 +65,7 @@ Future<List<SingleChildWidget>> createDependencies() async {
       value: ResetPasswordViewModel(UserService(authRepo, session)),
     ),
     Provider<FoodService>.value(value: FoodService(FoodRepository(api))),
+    Provider<FridgeItemService>.value(value: FridgeItemService(FridgeItemRepository(api))),
     Provider<ShoppingService>.value(value: ShoppingService(ShoppingRepository(api))),
     Provider<MealPlanService>.value(value: MealPlanService(MealPlanRepository(api))),
     Provider<RecipeService>.value(value: RecipeService(RecipeRepository(api))),

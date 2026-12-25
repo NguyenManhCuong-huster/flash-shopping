@@ -5,12 +5,14 @@ import '../../core/model_common.dart';
 
 /// Mức đánh giá món ăn theo chế độ ăn (skill "diet" ở backend).
 enum DietVerdict {
-  ok('Phù hợp'),
-  limit('Dùng hạn chế'),
-  avoid('Không phù hợp');
+  ok('Phù hợp', AppThemeColors.greenBadge, AppThemeColors.greenBadgeLabel),
+  limit('Dùng hạn chế', AppThemeColors.amberBadge, AppThemeColors.amberBadgeLabel),
+  avoid('Không phù hợp', AppThemeColors.redBadge, AppThemeColors.redBadgeLabel);
 
-  const DietVerdict(this.label);
+  const DietVerdict(this.label, this.badgeColor, this.color);
   final String label;
+  final AppThemeColor badgeColor;
+  final AppThemeColor color;
 
   static DietVerdict parse(dynamic v) => switch (v?.toString()) {
     'avoid' => DietVerdict.avoid,

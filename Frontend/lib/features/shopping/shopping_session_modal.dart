@@ -39,7 +39,7 @@ class _ShoppingSessionModalState extends State<ShoppingSessionModal> {
     text: widget.session?.note ?? '',
   );
   late String? _assignee =
-      widget.session?.assignedTo.username ?? widget.currentUsername;
+      widget.session?.assignedTo?.username ?? widget.currentUsername;
 
   void _submit() {
     if (!_form.currentState!.validate()) return;
@@ -81,8 +81,6 @@ class _ShoppingSessionModalState extends State<ShoppingSessionModal> {
                 Validators.maxLength(v, 150, 'Tên phiên mua sắm'),
           ),
           const SizedBox(height: 16),
-          _buildShoppingAssignmentSection(widget.members),
-          const SizedBox(height: 16),
           CustomTextFormField(
             labelText: 'Ghi chú (tùy chọn)',
             hintText: 'Nhập ghi chú cho phiên mua sắm (nếu cần)',
@@ -90,6 +88,8 @@ class _ShoppingSessionModalState extends State<ShoppingSessionModal> {
             maxLines: 3,
             maxLength: 1000,
           ),
+          const SizedBox(height: 16),
+          _buildShoppingAssignmentSection(widget.members),
           const SizedBox(height: 16),
           PrimaryButton(
             saving: false,
@@ -112,25 +112,22 @@ class _ShoppingSessionModalState extends State<ShoppingSessionModal> {
             Text(
               'Phân công người mua',
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
-              '*',
-              style: TextStyle(
-                color: AppColor.red500,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-              ),
+            Icon(
+              LucideIcons.asterisk,
+              size: 12,
+              color: AppThemeColors.danger.resolve(context),
             ),
           ],
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 48,
+          height: 42,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             separatorBuilder: (context, index) => const SizedBox(width: 16),
@@ -154,43 +151,44 @@ class _ShoppingSessionModalState extends State<ShoppingSessionModal> {
         });
       },
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: isSelected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
-          borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
           ),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             CircleAvatar(
               radius: 16,
-              backgroundColor: AppColor.slate200,
+              backgroundColor: AppThemeColors.mutedBackground.resolve(context),
               child: Text(
                 member.name.isNotEmpty ? member.name[0] : '',
-                style: const TextStyle(
-                  color: AppColor.slate500,
+                style: TextStyle(
+                  color: AppThemeColors.text.resolve(context),
+                  fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 4),
             Text(
               member.name,
               style: TextStyle(
-                color: isSelected ? AppThemeColors.primary.resolve(context) : AppThemeColors.muted.resolve(context),
+                color: isSelected ? AppThemeColors.primary.resolve(context) : AppThemeColors.mutedText.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
             ),
             if (isSelected) ...[
-              const SizedBox(width: 8),
-              const Icon(
+              const SizedBox(width: 4),
+              Icon(
                 LucideIcons.check,
-                size: 24,
-                color: AppColor.emerald500,
+                size: 16,
+                color: AppThemeColors.primary.resolve(context),
               ),
             ],
           ],

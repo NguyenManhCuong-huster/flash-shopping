@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/utils/validators.dart';
-import '../food/food.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/custom_text_form_field.dart';
+import 'fridge_item.dart';
 
 /// Form sửa thực phẩm trong tủ lạnh (hạn dùng, vị trí, ghi chú): chỉ thu thập dữ liệu
 /// và trả về [FridgeItemSubmitData]; trả về null nếu không có gì thay đổi.
 class FridgeItemModal extends StatefulWidget {
   const FridgeItemModal({super.key, required this.item});
-  final FridgeItem item;
+  final FridgeItem? item;
 
   @override
   State<FridgeItemModal> createState() => _FridgeItemModalState();
@@ -21,13 +21,13 @@ class FridgeItemModal extends StatefulWidget {
 class _FridgeItemModalState extends State<FridgeItemModal> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _dateController = TextEditingController(
-    text: FormatUtils.formatDate(widget.item.useWithin),
+    text: FormatUtils.formatDate(widget.item?.useWithin ?? DateTime.now()),
   );
   late final TextEditingController _noteController = TextEditingController(
-    text: widget.item.note ?? '',
+    text: widget.item?.note ?? '',
   );
-  late DateTime _useWithin = widget.item.useWithin;
-  late StorageLocation _selectedLocation = widget.item.location;
+  late DateTime _useWithin = widget.item?.useWithin ?? DateTime.now();
+  late StorageLocation _selectedLocation = widget.item?.location ?? StorageLocation.unknown;
 
   Future<void> _selectDate() async {
     DateTime? pickedDate = await showDatePicker(
@@ -60,10 +60,10 @@ class _FridgeItemModalState extends State<FridgeItemModal> {
     final note = _noteController.text.trim().isEmpty
         ? null
         : _noteController.text.trim();
-    final useWithinChanged = isoDate(_useWithin) != isoDate(item.useWithin);
+    final useWithinChanged = isoDate(_useWithin) != isoDate(item?.useWithin ?? DateTime.now());
     if (!useWithinChanged &&
-        _selectedLocation == item.location &&
-        note == item.note) {
+        _selectedLocation == item?.location &&
+        note == item?.note) {
       Navigator.pop(context);
       return;
     }
@@ -129,19 +129,16 @@ class _FridgeItemModalState extends State<FridgeItemModal> {
             Text(
               'Vị trí lưu trữ',
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
-              '*',
-              style: TextStyle(
-                color: AppColor.red500,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-              ),
+            Icon(
+              LucideIcons.asterisk,
+              size: 12,
+              color: AppThemeColors.danger.resolve(context),
             ),
           ],
         ),
@@ -166,7 +163,7 @@ class _FridgeItemModalState extends State<FridgeItemModal> {
         setState(() => _selectedLocation = location);
       },
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: isSelected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
           borderRadius: BorderRadius.circular(16),
@@ -188,7 +185,7 @@ class _FridgeItemModalState extends State<FridgeItemModal> {
             Text(
               location.label,
               style: TextStyle(
-                color: isSelected ? AppColor.emerald500 : AppThemeColors.muted.resolve(context),
+                color: isSelected ? AppColor.emerald500 : AppThemeColors.mutedText.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),

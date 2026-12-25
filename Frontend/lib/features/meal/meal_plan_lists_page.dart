@@ -3,15 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import './meal_service.dart';
-import '../auth/session_service.dart';
 import 'meal_plan.dart';
 import 'meal_plan_detail_page.dart';
+import 'meal_plan_ingredients_page.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
+import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
 import 'create_meal_plan_modal.dart';
 import 'meal_plan_view_model.dart';
@@ -41,7 +42,6 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<MealPlanViewModel>();
-    final session = context.watch<SessionService>();
     final mealPlans = vm.plansOf(vm.selectedDate);
     return Scaffold(
       backgroundColor: AppColor.transparent,
@@ -50,18 +50,21 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(context, vm, mealPlans),
+            _buildHeader(vm),
             const SizedBox(height: 16),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 80),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildWeeklyDateSelector(vm),
-                    const SizedBox(height: 16),
-                    _buildMealPlansSection(context, vm, mealPlans),
-                  ],
+              child: RefreshIndicator(
+                onRefresh: vm.refresh,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: 96),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildWeeklyDateSelector(vm),
+                      const SizedBox(height: 16),
+                      _buildMealPlansSection(context, vm, mealPlans),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -72,9 +75,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
   }
 
   Widget _buildHeader(
-    BuildContext context,
     MealPlanViewModel vm,
-    List<MealPlan> mealPlans,
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -109,10 +110,11 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                   );
               if (submitData == null || !context.mounted) return;
 
-              await runAction(context, () async {
+              final ok = await runAction(context, () async {
                 await vm.createMealPlan(submitData);
                 return true;
               }, success: 'Tạo thực đơn mới thành công.');
+              if (ok == true) vm.refresh();
             },
             icon: LucideIcons.plus,
           ),
@@ -149,7 +151,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -195,7 +197,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                             style: TextStyle(
                               color: isSelected
                                   ? AppColor.white
-                                  : AppThemeColors.muted.resolve(context),
+                                  : AppThemeColors.mutedText.resolve(context),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
@@ -231,6 +233,15 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
               );
             },
           ),
+          const SizedBox(height: 8),
+          OutlineButton(
+            onPressed: () =>
+                pushPage(context, MealPlanIngredientsPage(day: vm.selectedDate)),
+            backgroundColor: AppThemeColors.amberCard.resolve(context),
+            borderColor: AppThemeColors.amberBorder.resolve(context),
+            label: 'Kiểm tra nguyên liệu',
+            labelColor: AppThemeColors.secondary.resolve(context),
+          ),
         ],
       ),
     );
@@ -259,20 +270,22 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
                   .where((meal) => meal.mealPeriod == period)
                   .isEmpty,
               onRetry: vm.load,
-              emptyText:
-                  'Bạn chưa lập kế hoạch cho bữa này. Hãy thêm một thực đơn mới.',
-              child: Column(
-                children: mealPlans
+              emptyText: 'Bạn chưa lập kế hoạch cho bữa này',
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 16),
+                itemCount: mealPlans
                     .where((meal) => meal.mealPeriod == period)
-                    .map(
-                      (meal) => _buildMealPlanCard(
-                        meal,
-                        context.read<SessionService>().isLeader,
-                        context,
-                        vm,
-                      ),
-                    )
-                    .toList(),
+                    .length,
+                itemBuilder: (context, index) {
+                  final meal = mealPlans
+                      .where((meal) => meal.mealPeriod == period)
+                      .toList()[index];
+                  return _buildMealPlanCard(meal, vm);
+                },
               ),
             ),
             const SizedBox(height: 16),
@@ -282,14 +295,9 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
     );
   }
 
-  Widget _buildMealPlanCard(
-    MealPlan meal,
-    bool isLeader,
-    BuildContext context,
-    MealPlanViewModel vm,
-  ) {
+  Widget _buildMealPlanCard(MealPlan meal, MealPlanViewModel vm) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -298,7 +306,7 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
             blurRadius: 2,
-            offset: const Offset(0, 2),
+            offset: const Offset(2, 2),
           ),
         ],
       ),
@@ -306,54 +314,55 @@ class _MealPlanListViewState extends State<_MealPlanListView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    meal.name,
-                    style: TextStyle(
-                      color: AppThemeColors.text.resolve(context),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      overflow: TextOverflow.ellipsis,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      meal.name,
+                      style: TextStyle(
+                        color: AppThemeColors.text.resolve(context),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Ngày tạo: ${FormatUtils.formatDate(meal.plannedAt)}',
-                    style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Ngày tạo: ${FormatUtils.formatDate(meal.plannedAt)}',
+                      style: TextStyle(
+                        color: AppThemeColors.mutedText.resolve(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 12),
               IconButton(
                 onPressed: () async {
                   await pushPage(context, MealPlanDetailPage(mealPlan: meal));
                   if (context.mounted) vm.load();
                 },
                 icon: Icon(
-                  LucideIcons.ellipsisVertical,
+                  LucideIcons.chevronRight,
                   size: 24,
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.mutedBackground.resolve(context),
                 ),
               ),
             ],
           ),
           Divider(
-            height: 17,
-            thickness: 1,
+            height: 25,
             color: AppThemeColors.divider.resolve(context),
           ),
           InfoRow(
             label: 'Thời gian nấu',
             value: '${meal.cookingTimeMinutes} phút',
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           InfoRow(label: 'Khẩu phần', value: '${meal.servings} người'),
         ],
       ),

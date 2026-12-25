@@ -131,7 +131,7 @@ class ShoppingRepository {
     return _session(r);
   }
 
-  Future<ShoppingSession> addPurchasedToFridge(
+  Future<ShoppingSession> addPurchasedItemToFridge(
     int sessionId, {
     required int itemId,
     required String useWithin,

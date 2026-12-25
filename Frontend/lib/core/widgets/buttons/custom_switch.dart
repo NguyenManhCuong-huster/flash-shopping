@@ -34,7 +34,7 @@ class CustomSwitch extends StatelessWidget {
             width: 60,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: value ? AppThemeColors.primary.resolve(context) : AppColor.slate500,
+              color: value ? AppThemeColors.primary.resolve(context) : AppThemeColors.mutedBackground.resolve(context),
               borderRadius: BorderRadius.circular(999),
             ),
             child: AnimatedAlign(

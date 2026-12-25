@@ -6,7 +6,6 @@ class StatCard extends StatelessWidget {
   final IconData icon;
   final String value;
   final String title;
-  final String subtitle;
   final Color color;
   final VoidCallback? onTap;
   const StatCard({
@@ -14,7 +13,6 @@ class StatCard extends StatelessWidget {
     required this.icon,
     required this.value,
     required this.title,
-    required this.subtitle,
     required this.color,
     this.onTap,
   });
@@ -22,7 +20,7 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -34,7 +32,7 @@ class StatCard extends StatelessWidget {
           Row(
             children: [
               Icon(icon, size: 16, color: color),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Text(
                 title,
                 style: TextStyle(
@@ -45,26 +43,17 @@ class StatCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             value,
             style: TextStyle(
               color: color,
-              fontSize: 20,
+              fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
           if (onTap != null) ...[
-            Divider(height: 17, color: AppThemeColors.divider.resolve(context)),
+            Divider(height: 25, color: AppThemeColors.divider.resolve(context)),
             TextButton(
               onPressed: onTap,
               style: TextButton.styleFrom(

@@ -134,7 +134,24 @@ export async function getById(ctx, rawId) {
   const groupId = requireMember(ctx, '00219');
   const item = await getItem({ query }, groupId, itemId);
   ensure(item, '00221');
-  return result('00237', { item: toFridgeDto(item) });
+  const { rows } = await query(
+    `SELECT quantity, remaining_quantity, unit_name, occurred_at
+       FROM stock_events
+      WHERE group_id = $1 AND fridge_item_id = $2 AND type = 'consume'
+      ORDER BY occurred_at DESC, id DESC`,
+    [groupId, itemId],
+  );
+  return result('00237', {
+    item: {
+      ...toFridgeDto(item),
+      usageHistory: rows.map((r) => ({
+        quantity: r.quantity,
+        remainingQuantity: r.remaining_quantity,
+        unitName: r.unit_name,
+        occurredAt: r.occurred_at,
+      })),
+    },
+  });
 }
 
 /** POST fridge/ - Ghi nhận thực phẩm vào tủ lạnh. */
@@ -294,7 +311,10 @@ export async function consumeItem(ctx, body = {}) {
         remaining,
       ]);
     }
-    await recordStockEvent(db, { groupId, food: item, type, quantity, actorUserId: ctx.userId, note: note.value });
+    await recordStockEvent(db, {
+      groupId, food: item, type, quantity, actorUserId: ctx.userId, note: note.value,
+      fridgeItemId: itemId, remainingQuantity: Math.max(0, remaining),
+    });
     await audit(db, ctx, `fridge.${type}`, 'fridge_item', itemId, { food: item.food_name, quantity });
     return { remaining: Math.max(0, remaining), depleted: remaining <= 0 };
   });

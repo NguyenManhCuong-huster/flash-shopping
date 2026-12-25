@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../meal_plan.dart';
-import '../../shopping/shopping.dart';
-import '../../user/user.dart';
-import '../../../core/utils/app_colors.dart';
-import '../../../core/utils/app_theme_colors.dart';
-import '../../../core/utils/format.dart';
-import '../../../core/utils/validators.dart';
-import '../../../core/widgets/buttons/primary_button.dart';
-import '../../../core/widgets/custom_text_form_field.dart';
-import '../../../core/widgets/tab_bar.dart';
+import 'meal_plan.dart';
+import '../shopping/shopping.dart';
+import '../user/user.dart';
+import '../../core/utils/app_colors.dart';
+import '../../core/utils/app_theme_colors.dart';
+import '../../core/utils/format.dart';
+import '../../core/utils/validators.dart';
+import '../../core/widgets/buttons/primary_button.dart';
+import '../../core/widgets/custom_text_form_field.dart';
+import '../../core/widgets/tab_bar.dart';
 
 class AddMissingSubmitData {
   final int? sessionId;
@@ -26,13 +26,13 @@ class AddMissingSubmitData {
 class AddMissingIngredientModal extends StatefulWidget {
   const AddMissingIngredientModal({
     super.key,
-    required this.mealPlan,
+    this.mealPlan,
     required this.incompleteShoppingSessions,
     required this.groupMembers,
     required this.date,
     required this.isLeader,
   });
-  final MealPlan mealPlan;
+  final MealPlan? mealPlan;
   final List<ShoppingSession> incompleteShoppingSessions;
   final List<Member> groupMembers;
   final DateTime date;
@@ -52,7 +52,8 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
   Member? _assignedMember;
 
   String get _defaultShoppingSessionName {
-    return 'Nguyên liệu bữa ăn ${FormatUtils.formatDate(widget.date)}';
+    final scope = widget.mealPlan == null ? 'ngày' : 'bữa ăn';
+    return 'Nguyên liệu $scope ${FormatUtils.formatDate(widget.date)}';
   }
 
   bool get _canSubmit {
@@ -85,6 +86,7 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
               required: true,
               hintText: 'Nhập tên phiên mua sắm',
               controller: _shoppingSessionNameController,
+              onChanged: (_) => setState(() {}),
               validator: (v) =>
                   Validators.required(v, 'Tên phiên mua sắm') ??
                   Validators.maxLength(v, 150, 'Tên phiên mua sắm'),
@@ -140,11 +142,11 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
 
   Widget _buildTabBar() {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
@@ -155,7 +157,7 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
               onSelected: () => setState(() => _createNewSession = true),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Expanded(
             child: TabBarWidget(
               label: 'Chọn phiên hiện có',
@@ -176,19 +178,16 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
             Text(
               'Phân công người mua',
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
-                fontSize: 16,
+                color: AppThemeColors.mutedText.resolve(context),
+                fontSize: 12,
                 fontWeight: FontWeight.w400,
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
-              '*',
-              style: TextStyle(
-                color: AppColor.red500,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-              ),
+            Icon(
+              LucideIcons.asterisk,
+              size: 12,
+              color: AppThemeColors.danger.resolve(context),
             ),
           ],
         ),
@@ -220,10 +219,14 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: isSelected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
+          color: isSelected
+              ? AppThemeColors.emeraldCard.resolve(context)
+              : AppThemeColors.slateCard.resolve(context),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
+            color: isSelected
+                ? AppThemeColors.emeraldBorder.resolve(context)
+                : AppThemeColors.slateBorder.resolve(context),
           ),
         ),
         child: Row(
@@ -231,30 +234,33 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
           children: [
             CircleAvatar(
               radius: 16,
-              backgroundColor: AppThemeColors.slateCard.resolve(context),
+              backgroundColor: AppThemeColors.mutedBackground.resolve(context),
               child: Text(
                 member.name.isNotEmpty ? member.name[0] : '',
                 style: TextStyle(
-                  color: AppThemeColors.muted.resolve(context),
+                  color: AppThemeColors.text.resolve(context),
+                  fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 6),
             Text(
               member.name,
               style: TextStyle(
-                color: isSelected ? AppColor.emerald500 : AppThemeColors.muted.resolve(context),
+                color: isSelected
+                    ? AppThemeColors.primary.resolve(context)
+                    : AppThemeColors.mutedText.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
             ),
             if (isSelected) ...[
-              const SizedBox(width: 8),
-              const Icon(
+              const SizedBox(width: 6),
+              Icon(
                 LucideIcons.check,
                 size: 24,
-                color: AppColor.emerald500,
+                color: AppThemeColors.primary.resolve(context),
               ),
             ],
           ],
@@ -270,10 +276,14 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: isSelected ? AppThemeColors.emeraldCard.resolve(context) : AppThemeColors.slateCard.resolve(context),
+          color: isSelected
+              ? AppThemeColors.emeraldCard.resolve(context)
+              : AppThemeColors.slateCard.resolve(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
+            color: isSelected
+                ? AppThemeColors.emeraldBorder.resolve(context)
+                : AppThemeColors.slateBorder.resolve(context),
           ),
         ),
         child: Row(
@@ -294,7 +304,7 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
                   Text(
                     'Ngày tạo: ${FormatUtils.formatDate(session.createdAt)}',
                     style: TextStyle(
-                      color: AppThemeColors.muted.resolve(context),
+                      color: AppThemeColors.mutedText.resolve(context),
                       fontSize: 12,
                     ),
                   ),
@@ -305,7 +315,9 @@ class _AddMissingIngredientModalState extends State<AddMissingIngredientModal> {
             Icon(
               isSelected ? LucideIcons.checkCircle : LucideIcons.circle,
               size: 24,
-              color: isSelected ? AppThemeColors.emeraldBorder.resolve(context) : AppThemeColors.slateBorder.resolve(context),
+              color: isSelected
+                  ? AppThemeColors.emeraldBorder.resolve(context)
+                  : AppThemeColors.slateBorder.resolve(context),
             ),
           ],
         ),

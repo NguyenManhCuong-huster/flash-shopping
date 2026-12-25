@@ -166,6 +166,7 @@ export async function removeMember(ctx, body = {}) {
     ensure(target.id !== ctx.userId, '00503');
     const del = await db.query('DELETE FROM group_members WHERE group_id = $1 AND user_id = $2', [groupId, target.id]);
     ensure(del.rowCount, '00103');
+    await db.query('DELETE FROM notifications WHERE user_id = $1 AND group_id = $2', [target.id, groupId]);
     await audit(db, ctx, 'group.remove_member', 'user', target.id, { groupId, username });
   });
   return result('00106', { group: await groupDetail(groupId) });
@@ -185,6 +186,7 @@ export async function leaveGroup(ctx) {
       await audit(db, ctx, 'group.dissolve', 'group', groupId);
     } else {
       await db.query('DELETE FROM group_members WHERE group_id = $1 AND user_id = $2', [groupId, ctx.userId]);
+      await db.query('DELETE FROM notifications WHERE user_id = $1 AND group_id = $2', [ctx.userId, groupId]);
       await audit(db, ctx, 'group.leave', 'group', groupId);
     }
     // Tự tạo lại nhóm cá nhân ngầm để user không bị groupId = null mà mất quyền dùng app

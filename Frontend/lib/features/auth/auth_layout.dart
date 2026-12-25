@@ -43,7 +43,7 @@ class AuthScaffoldLayout extends StatelessWidget {
                         BoxShadow(
                           color: AppThemeColors.shadow.resolve(context),
                           blurRadius: 2,
-                          offset: const Offset(0, 4),
+                          offset: const Offset(2, 2),
                         ),
                       ],
                     ),
@@ -82,7 +82,7 @@ class AuthScaffoldLayout extends StatelessWidget {
                             subtitle!,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: AppThemeColors.muted.resolve(context),
+                              color: AppThemeColors.mutedText.resolve(context),
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
                             ),

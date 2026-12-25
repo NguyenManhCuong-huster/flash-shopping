@@ -65,45 +65,63 @@ class CustomTextFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      readOnly: readOnly,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      onTap: onTap,
-      onChanged: onChanged,
-      onFieldSubmitted: onFieldSubmitted != null
-          ? (_) => onFieldSubmitted!()
-          : null,
-      maxLines: maxLines,
-      maxLength: maxLength,
-      focusNode: focusNode,
-      obscureText: obscureText,
-      validator: validator,
-      autovalidateMode: autovalidateMode,
-      decoration: AppInputDecoration.build(
-        context,
-        labelText: labelText,
-        hintText: hintText,
-        prefixIcon: prefixIcon,
-        prefixText: prefixText,
-        suffixIcon: suffixIcon,
-        suffixIconOnTap: suffixIconOnTap,
-        suffixText: suffixText,
-        hasError: hasError,
-        errorText: errorText,
-        counterText: counterText,
-        maxLines: maxLines,
-        maxLength: maxLength,
-      ),
-      textAlign: textAlign ?? TextAlign.start,
-      style:
-          style ??
-          TextStyle(
-            color: AppThemeColors.text.resolve(context),
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: controller,
+          readOnly: readOnly,
+          keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
+          onTap: onTap,
+          onChanged: onChanged,
+          onFieldSubmitted: onFieldSubmitted != null
+              ? (_) => onFieldSubmitted!()
+              : null,
+          maxLines: maxLines,
+          maxLength: maxLength,
+          focusNode: focusNode,
+          obscureText: obscureText,
+          validator: validator,
+          autovalidateMode: autovalidateMode,
+          decoration: AppInputDecoration.build(
+            context,
+            labelText: labelText,
+            hintText: hintText,
+            prefixIcon: prefixIcon,
+            prefixText: prefixText,
+            suffixIcon: suffixIcon,
+            suffixIconOnTap: suffixIconOnTap,
+            suffixText: suffixText,
+            hasError: hasError,
+            hasValidator: validator != null,
+            counterText: counterText,
+            maxLines: maxLines,
+            maxLength: maxLength,
           ),
+          textAlign: textAlign ?? TextAlign.start,
+          style:
+              style ??
+              TextStyle(
+                color: AppThemeColors.text.resolve(context),
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+        ),
+        if (hasError == true && errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              errorText!,
+              style: TextStyle(
+                color: AppThemeColors.danger.resolve(context),
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

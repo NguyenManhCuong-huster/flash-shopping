@@ -45,11 +45,11 @@ class InsightService extends ChangeNotifier {
     }
   }
 
-  Future<({List<AppNotification> items, bool hasMore})> notifications({int page = 1}) async {
+  Future<({List<AppNotification> notifications, bool hasMore})> notifications({int page = 1}) async {
     final r = await _repo.notifications(page: page);
     _unread = r.unread;
     notifyListeners();
-    return (items: r.items, hasMore: r.hasMore);
+    return (notifications: r.notifications, hasMore: r.hasMore);
   }
 
   Future<void> markRead(AppNotification n) async {

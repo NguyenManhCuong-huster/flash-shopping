@@ -30,6 +30,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   int _cooldown = 0;
   Timer? _timer;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   ResetPasswordViewModel get _vm => context.read<ResetPasswordViewModel>();
 
@@ -109,8 +111,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   Widget _buildStepIndicator() {
     const steps = [
       {'label': 'Nhập email', 'index': 0},
-      {'label': 'Xác nhận OTP', 'index': 1},
-      {'label': 'Đặt mật khẩu mới', 'index': 2},
+      {'label': 'Xác minh OTP', 'index': 1},
+      {'label': 'Mật khẩu mới', 'index': 2},
     ];
     final current = ResetStep.values.indexOf(_vm.step);
 
@@ -127,7 +129,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: active || done
+                  color: active
+                      ? AppThemeColors.secondary.resolve(context)
+                      : done
                       ? AppThemeColors.primary.resolve(context)
                       : AppThemeColors.slateCard.resolve(context),
                   shape: BoxShape.circle,
@@ -144,7 +148,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                           style: TextStyle(
                             color: active || done
                                 ? AppColor.white
-                                : AppThemeColors.muted.resolve(context),
+                                : AppThemeColors.mutedText.resolve(context),
                             fontSize: 16,
                             fontWeight: active
                                 ? FontWeight.w600
@@ -157,10 +161,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               Text(
                 steps[i]['label'] as String,
                 style: TextStyle(
-                  color: active || done
+                  color: active
+                      ? AppThemeColors.secondary.resolve(context)
+                      : done
                       ? AppThemeColors.primary.resolve(context)
-                      : AppThemeColors.muted.resolve(context),
-                  fontSize: 16,
+                      : AppThemeColors.mutedText.resolve(context),
+                  fontSize: 12,
                   fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                 ),
                 textAlign: TextAlign.center,
@@ -177,8 +183,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     final vm = context.watch<ResetPasswordViewModel>();
     return AuthScaffoldLayout(
       icon: _stepSubtitle(vm.step).icon,
-      title: 'Quên mật khẩu',
-      subtitle: _stepSubtitle(vm.step).label,
+      title: _stepSubtitle(vm.step).title,
+      subtitle: _stepSubtitle(vm.step).subtitle,
       child: Form(
         key: _form,
         child: Column(
@@ -194,27 +200,31 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     );
   }
 
-  ({IconData icon, String label}) _stepSubtitle(ResetStep step) {
+  ({IconData icon, String title, String subtitle}) _stepSubtitle(ResetStep step) {
     switch (step) {
       case ResetStep.email:
         return (
           icon: LucideIcons.mailSearch,
-          label: 'Vui lòng nhập email để nhận mã xác thực.',
+          title: 'Nhập email',
+          subtitle: 'Vui lòng nhập email để nhận mã xác thực.',
         );
       case ResetStep.otp:
         return (
           icon: LucideIcons.shieldCheck,
-          label: 'Vui lòng nhập mã 6 số đã gửi tới ${_vm.email ?? ''}.',
+          title: 'Nhập mã OTP',
+          subtitle: 'Vui lòng nhập mã 6 số đã gửi tới ${_vm.email ?? ''}.',
         );
       case ResetStep.newPassword:
         return (
           icon: LucideIcons.keyRound,
-          label: 'Vui lòng nhập mật khẩu mới cho tài khoản.',
+          title: 'Đặt lại mật khẩu',
+          subtitle: 'Vui lòng đặt lại mật khẩu mới cho tài khoản.',
         );
       case ResetStep.success:
         return (
           icon: LucideIcons.circleCheckBig,
-          label: 'Mật khẩu của bạn đã được đặt lại thành công.',
+          title: 'Thành công',
+          subtitle: 'Mật khẩu của bạn đã được đặt lại thành công. Vui lòng đăng nhập lại.',
         );
     }
   }
@@ -228,7 +238,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       case ResetStep.newPassword:
         return _buildNewPasswordStep();
       case ResetStep.success:
-        return _buildSuccessStep();
+        return PrimaryButton(
+          saving: false,
+          onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
+          label: 'Đăng nhập',
+        );
     }
   }
 
@@ -272,7 +286,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           keyboardType: TextInputType.number,
           maxLength: 6,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 26, letterSpacing: 10),
+          style: TextStyle(color: AppThemeColors.text.resolve(context), fontSize: 24, letterSpacing: 10),
           counterText: '',
           validator: Validators.otp,
         ),
@@ -312,7 +326,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           controller: _passwordController,
           labelText: 'Mật khẩu mới',
           hintText: 'Nhập mật khẩu mới',
-          obscureText: true,
+          obscureText: _obscurePassword,
+          suffixIcon: _obscurePassword ? LucideIcons.eye : LucideIcons.eyeOff,
+          suffixIconOnTap: () => setState(() => _obscurePassword = !_obscurePassword),
+
           prefixIcon: LucideIcons.lock,
           validator: Validators.password,
         ),
@@ -321,7 +338,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           controller: _confirmPasswordController,
           labelText: 'Nhập lại mật khẩu mới',
           hintText: 'Xác nhận lại mật khẩu',
-          obscureText: true,
+          obscureText: _obscureConfirmPassword,
+          suffixIcon: _obscureConfirmPassword ? LucideIcons.eye : LucideIcons.eyeOff,
+          suffixIconOnTap: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
           prefixIcon: LucideIcons.lock,
           validator: Validators.password,
         ),
@@ -335,42 +354,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         CustomTextButton(
           onPressed: () => Navigator.pop(context),
           label: 'Quay về trang đăng nhập',
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSuccessStep() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(LucideIcons.checkCircle2, size: 72, color: AppThemeColors.primary.resolve(context)),
-        const SizedBox(height: 24),
-        Text(
-          'Đặt lại mật khẩu thành công',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppThemeColors.text.resolve(context),
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Bạn có thể đăng nhập bằng mật khẩu mới.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppThemeColors.muted.resolve(context),
-            fontSize: 16,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        const SizedBox(height: 24),
-        PrimaryButton(
-          saving: false,
-          onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
-          label: 'Đăng nhập',
         ),
       ],
     );

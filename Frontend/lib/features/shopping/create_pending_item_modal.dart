@@ -114,19 +114,16 @@ class _CreatePendingItemModalState extends State<CreatePendingItemModal> {
             Text(
               'Thực phẩm',
               style: TextStyle(
-                color: AppThemeColors.muted.resolve(context),
+                color: AppThemeColors.mutedText.resolve(context),
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
-              '*',
-              style: TextStyle(
-                color: AppColor.red500,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-              ),
+            Icon(
+              LucideIcons.asterisk,
+              size: 12,
+              color: AppThemeColors.danger.resolve(context),
             ),
           ],
         ),
@@ -176,7 +173,7 @@ class _CreatePendingItemModalState extends State<CreatePendingItemModal> {
               }
             },
             child: Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: AppThemeColors.slateCard.resolve(context),
                 border: Border.all(
@@ -187,7 +184,7 @@ class _CreatePendingItemModalState extends State<CreatePendingItemModal> {
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(6),
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: CategoryType.getCategoryTypeFromId(
                         _selectedFood!.category.id,
@@ -220,7 +217,7 @@ class _CreatePendingItemModalState extends State<CreatePendingItemModal> {
                         Text(
                           'Đơn vị: ${_selectedFood!.unit.name}',
                           style: TextStyle(
-                            color: AppThemeColors.muted.resolve(context),
+                            color: AppThemeColors.mutedText.resolve(context),
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
                           ),
@@ -231,7 +228,7 @@ class _CreatePendingItemModalState extends State<CreatePendingItemModal> {
                   Icon(
                     LucideIcons.chevronRight,
                     size: 24,
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedBackground.resolve(context),
                   ),
                 ],
               ),

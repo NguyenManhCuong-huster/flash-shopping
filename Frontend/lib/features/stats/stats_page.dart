@@ -43,37 +43,50 @@ class _StatsView extends StatefulWidget {
 }
 
 class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
-  
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<StatsViewModel>();
     final report = vm.report;
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, vm),
-            const SizedBox(height: 16),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildDateRange(context, vm),
-                    const SizedBox(height: 16),
-                    _buildFilterBar(vm),
-                    const SizedBox(height: 16),
-                    _buildStatsCardSection(report),
-                    const SizedBox(height: 16),
-                    _buildCategoryStatsSection(vm, report),
-                    const SizedBox(height: 16),
-                    _buildFoodStatsSection(context, vm, report),
-                    const SizedBox(height: 16),
-                  ],
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context, vm),
+              const SizedBox(height: 16),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildFilterBar(vm),
+                      const SizedBox(height: 8),
+                      Text(
+                        '-- hoặc --',
+                        style: TextStyle(
+                          color: AppThemeColors.mutedText.resolve(context),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _buildDateRange(context, vm),
+                      const SizedBox(height: 16),
+                      _buildStatsCardSection(report),
+                      const SizedBox(height: 16),
+                      _buildCategoryStatsSection(vm, report),
+                      const SizedBox(height: 16),
+                      _buildFoodStatsSection(context, vm, report),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -99,7 +112,6 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
               fontWeight: FontWeight.w600,
             ),
           ),
-
           IconButtonWidget(
             icon: LucideIcons.rotateCcwClock,
             onTap: () =>
@@ -138,7 +150,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
   Widget _buildFilterBar(StatsViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -153,7 +165,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
               onSelected: () => vm.setSelectedRange(7),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Expanded(
             child: FilterItem(
               label: '30 ngày',
@@ -161,7 +173,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
               onSelected: () => vm.setSelectedRange(30),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Expanded(
             child: FilterItem(
               label: '90 ngày',
@@ -192,7 +204,6 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
                   icon: LucideIcons.shoppingCart,
                   value: '${totalShoppingItemsCount ?? 0} món',
                   title: 'Cần mua',
-                  subtitle: 'Vui lòng mua ngay',
                   color: AppColor.blue500,
                 ),
               ),
@@ -202,7 +213,6 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
                   icon: LucideIcons.cookingPot,
                   value: '${totalAdd ?? 0} món',
                   title: 'Đã thêm',
-                  subtitle: 'Xem chi tiết các món đã thêm',
                   color: AppColor.amber500,
                 ),
               ),
@@ -216,7 +226,6 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
                   icon: LucideIcons.shoppingCart,
                   value: '${totalConsumed ?? 0} món',
                   title: 'Đã sử dụng',
-                  subtitle: 'Xem chi tiết các món đã sử dụng',
                   color: AppColor.blue500,
                 ),
               ),
@@ -226,7 +235,6 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
                   icon: LucideIcons.cookingPot,
                   value: '${totalDiscarded ?? 0} món',
                   title: 'Đã bỏ',
-                  subtitle: 'Xem chi tiết các món đã bỏ',
                   color: AppColor.amber500,
                 ),
               ),
@@ -264,7 +272,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
     AppThemeColor valueColor,
   ) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -278,9 +286,9 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
               color: color.resolve(context),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: valueColor.resolve(context)),
+            child: Icon(icon, size: 16, color: valueColor.resolve(context)),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -296,7 +304,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: AppThemeColors.muted.resolve(context),
+                    color: AppThemeColors.mutedText.resolve(context),
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                   ),
@@ -304,7 +312,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Text(
             value,
             style: TextStyle(
@@ -332,7 +340,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
             isEmpty: categories.isEmpty,
             onRetry: () => vm.load(),
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppThemeColors.surface.resolve(context),
                 border: Border.all(
@@ -345,11 +353,11 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
                 physics: const NeverScrollableScrollPhysics(),
                 padding: EdgeInsets.zero,
                 separatorBuilder: (context, index) =>
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                 itemCount: categories.length,
                 itemBuilder: (context, index) {
                   final category = categories[index];
-                  return _categoryBar(
+                  return buildCategoryBar(
                     context,
                     category,
                     categories
@@ -367,7 +375,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
     );
   }
 
-  Widget _categoryBar(
+  Widget buildCategoryBar(
     BuildContext context,
     CategoryStat categoryStat,
     int max,
@@ -396,7 +404,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 12),
         Expanded(
           child: Row(
             children: [
@@ -410,8 +418,14 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
                         categoryStat.inEvents,
                         AppThemeColors.primary.resolve(context),
                       ),
-                      seg(categoryStat.consumeEvents, Colors.blue),
-                      seg(categoryStat.discardEvents, AppColor.danger),
+                      seg(
+                        categoryStat.consumeEvents,
+                        AppThemeColors.accent.resolve(context),
+                      ),
+                      seg(
+                        categoryStat.discardEvents,
+                        AppThemeColors.danger.resolve(context),
+                      ),
                     ],
                   ),
                 ),
@@ -422,7 +436,7 @@ class _StatsViewState extends State<_StatsView> with WidgetsBindingObserver {
             ],
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 12),
         Text(
           '$total',
           style: TextStyle(
@@ -462,7 +476,7 @@ Widget _buildFoodStatsSection(
               ),
               borderRadius: BorderRadius.circular(16),
             ),
-            columnSpacing: 8,
+            columnSpacing: 12,
             columns: [
               DataColumn(
                 label: Text(
@@ -516,6 +530,16 @@ Widget _buildFoodStatsSection(
                       Text(
                         '${f.foodName} (${f.unit})',
                         style: TextStyle(
+                          color: AppThemeColors.mutedText.resolve(context),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      Text(
+                        FormatUtils.formatQuantity(f.purchased + f.added),
+                        style: TextStyle(
                           color: AppThemeColors.text.resolve(context),
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
@@ -523,14 +547,22 @@ Widget _buildFoodStatsSection(
                       ),
                     ),
                     DataCell(
-                      Text(FormatUtils.formatQuantity(f.purchased + f.added)),
+                      Text(
+                        FormatUtils.formatQuantity(f.consumed),
+                        style: TextStyle(
+                          color: AppThemeColors.text.resolve(context),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
-                    DataCell(Text(FormatUtils.formatQuantity(f.consumed))),
                     DataCell(
                       Text(
                         FormatUtils.formatQuantity(f.discarded),
                         style: TextStyle(
-                          color: f.discarded > 0 ? AppColor.danger : null,
+                          color: f.discarded > 0 ? AppThemeColors.danger.resolve(context) : null,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),

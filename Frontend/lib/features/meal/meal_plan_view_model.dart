@@ -29,8 +29,18 @@ class MealPlanViewModel extends BaseViewModel {
       )
       .toList();
 
-  Future<void> load() =>
-      runLoad(() async => plans = await _mealService.week(weekStart));
+  Future<void> _fetchData() async {
+    plans = await _mealService.week(weekStart);
+  }
+
+  Future<void> load() => runLoad(_fetchData);
+
+  Future<void> refresh() async {
+    try {
+      await _fetchData();
+      notifyListeners();
+    } catch (_) {}
+  }
 
   void select(DateTime d) {
     selectedDate = d;
@@ -73,7 +83,13 @@ class MealPlanViewModel extends BaseViewModel {
 }
 
 class MealPlanDetailViewModel extends BaseViewModel {
-  MealPlanDetailViewModel(this._groupService, this._mealService, this._recipeService, this._shoppingService, this.mealPlan);
+  MealPlanDetailViewModel(
+    this._groupService,
+    this._mealService,
+    this._recipeService,
+    this._shoppingService,
+    this.mealPlan,
+  );
   final GroupService _groupService;
   final MealPlanService _mealService;
   final RecipeService _recipeService;
@@ -83,13 +99,13 @@ class MealPlanDetailViewModel extends BaseViewModel {
 
   List<MealIngredient> get ingredients => mealPlan.ingredients;
 
-  Future<void> _fetch() async {
+  Future<void> _fetchData() async {
     mealPlan = await _mealService.mealPlan(mealPlan.id);
     final recipeId = mealPlan.recipeId;
     recipe = recipeId == null ? null : await _recipeService.getRecipe(recipeId);
   }
 
-  Future<void> load() => runLoad(_fetch);
+  Future<void> load() => runLoad(_fetchData);
 
   Future<void> delete(int mealPlanId) => runSave(() async {
     await _mealService.deleteMealPlan(mealPlanId);
@@ -105,7 +121,7 @@ class MealPlanDetailViewModel extends BaseViewModel {
       ingredients: data.ingredients,
       steps: data.steps,
     );
-    await _fetch();
+    await _fetchData();
     notifyListeners();
   });
 
@@ -113,10 +129,12 @@ class MealPlanDetailViewModel extends BaseViewModel {
     final sessions = await _shoppingService.sessions();
     return sessions.items.where((s) => !s.done).toList();
   }
+
   Future<List<Member>> groupMembers() async {
     final group = await _groupService.group();
     return group.members;
   }
+
   Future<ShoppingSession?> addMissingItemsToShoppingSession({
     int? sessionId,
     String? newShoppingSessionName,
@@ -130,3 +148,46 @@ class MealPlanDetailViewModel extends BaseViewModel {
     ),
   );
 }
+
+class IngredientsViewModel extends BaseViewModel {
+  IngredientsViewModel(
+    this._groupService,
+    this._mealService,
+    this._shopping, {
+    required this.day,
+  });
+  final GroupService _groupService;
+  final MealPlanService _mealService;
+  final ShoppingService _shopping;
+  final DateTime day;
+
+  List<MealIngredient> ingredients = [];
+  List<MealIngredient> get missing => ingredients.where((i) => !i.enough).toList();
+
+  Future<void> load() =>
+      runLoad(() async => ingredients = await _mealService.ingredientsForDay(day));
+
+  Future<List<ShoppingSession>> incompleteShoppingSessions() async {
+    final sessions = await _shopping.sessions();
+    return sessions.items.where((session) => !session.done).toList();
+  }
+
+  Future<List<Member>> groupMembers() async {
+    final group = await _groupService.group();
+    return group.members;
+  }
+
+  Future<ShoppingSession?> addMissingItemsToShoppingSession({
+    int? sessionId,
+    String? newShoppingSessionName,
+    String? assignToMember,
+  }) => runSave(
+    () => _mealService.addMissingToShopping(
+      day: day,
+      sessionId: sessionId,
+      newShoppingSessionName: newShoppingSessionName,
+      assignToMember: assignToMember,
+    ),
+  );
+}
+

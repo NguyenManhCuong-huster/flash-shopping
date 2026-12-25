@@ -5,77 +5,83 @@ import '../../core/base_view_model.dart';
 
 class FoodsViewModel extends BaseViewModel {
   FoodsViewModel(this._foodService);
-
   final FoodService _foodService;
-
-  // =========================================================
-  // 1. DỮ LIỆU DÙNG CHUNG
-  // =========================================================
-
   List<NamedItem> categories = [];
   List<NamedItem> units = [];
 
-  bool _metadataLoaded = false;
+  Future<void> _ensureMetadata() async {
+    final results = await Future.wait([
+      _foodService.categories(),
+      _foodService.units(),
+    ]);
+    categories = results[0];
+    units = results[1];
+  }
 
-  Future<void> loadMetadata() async {
-    if (_metadataLoaded) return;
-
-    await runLoad(() async {
+  Future<void> loadMetadata({bool refresh = false}) => runLoad(() async {
+    if (refresh) {
       final results = await Future.wait([
-        _foodService.categories(),
-        _foodService.units(),
+        _foodService.categories(refresh: true),
+        _foodService.units(refresh: true),
       ]);
-
       categories = results[0];
       units = results[1];
-
-      _metadataLoaded = true;
-    });
-  }
+    } else {
+      await _ensureMetadata();
+    }
+  });
 
   // =========================================================
   // 2. TRANG DANH SÁCH THỰC PHẨM
   // =========================================================
 
   List<Food> foods = [];
-
   String query = '';
   NamedItem? category;
-
   int _page = 1;
   bool hasMore = false;
 
-  Future<void> load() async {
-    await loadMetadata();
-    await search(query);
+  Future<void> _fetchData() async {
+    _page = 1;
+    final result = await _foodService.listFoods(
+      q: query,
+      categoryId: category?.id,
+    );
+    foods = result.items;
+    hasMore = result.hasMore;
+  }
+
+  Future<void> load() => runLoad(() async {
+    await _ensureMetadata();
+    await _fetchData();
+  });
+
+  /// Làm mới danh sách âm thầm (dùng cho RefreshIndicator, không chớp loading)
+  Future<void> refresh() async {
+    try {
+      await _fetchData();
+      notifyListeners();
+    } catch (_) {}
   }
 
   /// Tìm kiếm theo tên và danh mục
   Future<void> search(String q) => runLoad(() async {
     query = q.trim();
-    _page = 1;
-
-    final result = await _foodService.listFoods(
-      q: query,
-      categoryId: category?.id,
-    );
-
-    foods = result.items;
-    hasMore = result.hasMore;
+    await _fetchData();
   });
 
   /// Lọc theo danh mục
   void setCategory(NamedItem? value) {
     category = value;
+    notifyListeners();
     search(query);
   }
 
-  /// Tải thêm dữ liệu
+  /// Tải thêm dữ liệu phân trang
   Future<void> loadMore() async {
     if (!hasMore || loading) return;
 
     final nextPage = _page + 1;
-
     final result = await _foodService.listFoods(
       q: query,
       categoryId: category?.id,
@@ -85,7 +91,6 @@ class FoodsViewModel extends BaseViewModel {
     _page = nextPage;
     foods = [...foods, ...result.items];
     hasMore = result.hasMore;
-
     notifyListeners();
   }
 
@@ -101,32 +106,27 @@ class FoodsViewModel extends BaseViewModel {
     await loadMetadata();
 
     if (food == null) {
-      // Mặc định khi tạo mới
-      selectedCategory = _defaultCategory();
-      selectedUnit = _defaultUnit();
+      selectedCategory = _findDefault(categories, 'khác');
+      selectedUnit = _findDefault(units, 'g');
     } else {
-      // TODO: Gán danh mục và đơn vị từ food hiện tại
-      // Cần dựa trên cấu trúc model Food của bạn.
+      selectedCategory = categories.firstWhere(
+        (item) => item.id == food.category.id,
+        orElse: () => food.category,
+      );
+      selectedUnit = units.firstWhere(
+        (item) => item.id == food.unit.id,
+        orElse: () => food.unit,
+      );
     }
 
     notifyListeners();
   }
 
-  NamedItem? _defaultCategory() {
-    if (categories.isEmpty) return null;
-
-    return categories.firstWhere(
-      (item) => item.name.toLowerCase() == 'khác',
-      orElse: () => categories.first,
-    );
-  }
-
-  NamedItem? _defaultUnit() {
-    if (units.isEmpty) return null;
-
-    return units.firstWhere(
-      (item) => item.name.toLowerCase() == 'g',
-      orElse: () => units.first,
+  NamedItem? _findDefault(List<NamedItem> items, String targetName) {
+    if (items.isEmpty) return null;
+    return items.firstWhere(
+      (item) => item.name.toLowerCase() == targetName,
+      orElse: () => items.first,
     );
   }
 
@@ -140,37 +140,25 @@ class FoodsViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// Tạo mới thực phẩm
-  Future<Food?> createFood(FoodSubmitData data) {
-    return runSave(() async {
-      final created = await _foodService.saveFood(
-        name: data.name,
-        category: data.category.name,
-        unit: data.unit.name,
-      );
+  /// Tạo mới hoặc cập nhật thực phẩm (dùng chung 1 hàm saveFood của FoodService)
+  Future<Food?> saveFood(FoodSubmitData data) => runSave(() async {
+    final saved = await _foodService.saveFood(
+      food: data.existingFood,
+      name: data.name,
+      category: data.category.name,
+      unit: data.unit.name,
+    );
 
-      return created;
-    });
-  }
+    // Đồng bộ nhanh danh sách hiện tại
+    if (data.existingFood == null) {
+      foods = [saved, ...foods.where((f) => f.id != saved.id)];
+    } else {
+      foods = foods.map((f) => f.id == saved.id ? saved : f).toList();
+    }
 
-  /// Cập nhật thực phẩm
-  Future<Food?> updateFood(FoodSubmitData data) {
-    return runSave(() async {
-      final updated = await _foodService.saveFood(
-        food: data.existingFood,
-        name: data.name,
-        category: data.category.name,
-        unit: data.unit.name,
-      );
-
-      return updated;
-    });
-  }
-
-  /// Tự xác định tạo mới hay cập nhật
-  Future<Food?> saveFood(FoodSubmitData data) {
-    return data.existingFood == null ? createFood(data) : updateFood(data);
-  }
+    notifyListeners();
+    return saved;
+  });
 
   // =========================================================
   // 4. FOOD PICKER
@@ -185,12 +173,9 @@ class FoodsViewModel extends BaseViewModel {
     await searchPicker('');
   }
 
-  /// Tìm kiếm thực phẩm trong picker
   Future<void> searchPicker(String q) => runLoad(() async {
     pickerQuery = q.trim();
-
     final result = await _foodService.listFoods(q: pickerQuery);
-
     pickerFoods = result.items;
   });
 
@@ -200,26 +185,25 @@ class FoodsViewModel extends BaseViewModel {
   }
 
   /// Tạo nhanh thực phẩm từ picker
-  /// Trả về Food để màn hình cha nhận kết quả.
-  Future<Food?> quickCreateFood(FoodSubmitData data) {
-    return runSave(() async {
-      final created = await _foodService.saveFood(
-        name: data.name,
-        category: data.category.name,
-        unit: data.unit.name,
-      );
+  Future<Food?> quickCreateFood(FoodSubmitData data) => runSave(() async {
+    final created = await _foodService.saveFood(
+      name: data.name,
+      category: data.category.name,
+      unit: data.unit.name,
+    );
 
-      if (created != null) {
-        pickerFoods = [
-          created,
-          ...pickerFoods.where((food) => food.id != created.id),
-        ];
-      }
+    pickerFoods = [
+      created,
+      ...pickerFoods.where((food) => food.id != created.id),
+    ];
+    foods = [
+      created,
+      ...foods.where((food) => food.id != created.id),
+    ];
 
-      notifyListeners();
-      return created;
-    });
-  }
+    notifyListeners();
+    return created;
+  });
 
   // =========================================================
   // 5. XÓA THỰC PHẨM
@@ -227,10 +211,8 @@ class FoodsViewModel extends BaseViewModel {
 
   Future<void> deleteFood(Food food) => runSave(() async {
     await _foodService.deleteFood(food);
-
     foods.removeWhere((item) => item.id == food.id);
     pickerFoods.removeWhere((item) => item.id == food.id);
-
     notifyListeners();
   });
 }

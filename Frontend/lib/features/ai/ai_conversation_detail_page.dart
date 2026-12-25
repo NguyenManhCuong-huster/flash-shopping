@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'admin_ai_service.dart';
+import 'ai_service.dart';
 import 'ai.dart';
 import 'ai_view_model.dart';
 import '../../core/api_client.dart';
@@ -13,9 +13,11 @@ import '../../core/utils/app_theme_colors.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/base_modal_bottom_sheet.dart';
+import '../../core/widgets/base_modal_dialog.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
 import '../../core/widgets/buttons/outline_button.dart';
 import '../../core/widgets/app_input_decoration.dart';
+import '../../core/widgets/custom_text_form_field.dart';
 import '../../core/widgets/widgets_common.dart';
 
 /// Cuộc hội thoại với trợ lý AI. Thao tác ghi do AI đề xuất hiện dạng thẻ chờ xác nhận.
@@ -83,17 +85,22 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
     final vm = context.watch<AiConversationDetailViewModel>();
     final conversationId = vm.conversationId;
     final messages = vm.messages;
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, vm, conversationId),
-            const SizedBox(height: 16),
-            Expanded(child: _buildChatMessageSection(vm, messages)),
-            _buildChatActionSection(vm),
-            const SizedBox(height: 16),
-          ],
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context, vm, conversationId),
+              const SizedBox(height: 16),
+              Expanded(child: _buildChatMessageSection(vm, messages)),
+              _buildChatActionSection(vm),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -118,9 +125,10 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
           Flexible(
             child: TextButton(
               onPressed: () async {
-                final newTitle = await showInputDialog(
-                  context,
+                final newTitle = await showBaseModalDialog(
+                  context: context,
                   title: 'Đổi tên cuộc hội thoại',
+                  subtitle: 'Nhập tên mới cho cuộc hội thoại',
                   label: 'Tên cuộc hội thoại',
                   initial: vm.title,
                 );
@@ -178,7 +186,12 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: Image.file(_image!, width: 48, height: 48, fit: BoxFit.cover),
+                  child: Image.file(
+                    _image!,
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -200,111 +213,153 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
             ),
             Divider(height: 17, color: AppThemeColors.divider.resolve(context)),
           ],
-          Row(
-            children: [
-              IconButtonWidget(
-                onTap: vm.thinking
-                    ? null
-                    : () async {
-                        final src = await showBaseModalBottomSheet<ImageSource>(
-                          context: context,
-                          title: 'Chọn nguồn ảnh',
-                          icon: LucideIcons.upload,
-                          subtitle: 'Chọn một nguồn để tải ảnh lên',
-                          isScrollable: false,
-                          child: SafeArea(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => Navigator.pop(
-                                    context,
-                                    ImageSource.camera,
-                                  ),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          LucideIcons.camera,
-                                          size: 24,
-                                          color: AppThemeColors.primary.resolve(context),
-                                        ),
-                                        const SizedBox(width: 16),
-                                        Text(
-                                          'Chụp ảnh',
-                                          style: TextStyle(
-                                            color: AppThemeColors.text.resolve(context),
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => Navigator.pop(
-                                    context,
-                                    ImageSource.gallery,
-                                  ),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          LucideIcons.image,
-                                          size: 24,
-                                          color: AppThemeColors.primary.resolve(context),
-                                        ),
-                                        const SizedBox(width: 16),
-                                        Text(
-                                          'Chọn từ thư viện',
-                                          style: TextStyle(
-                                            color: AppThemeColors.text.resolve(context),
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                        if (src == null) return;
-                        final x = await ImagePicker().pickImage(
-                          source: src,
-                          maxWidth: 1600,
-                          imageQuality: 80,
-                        );
-                        if (x != null) setState(() => _image = File(x.path));
-                      },
-                icon: LucideIcons.camera,
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppThemeColors.surface.resolve(context),
+              border: Border.all(
+                color: AppThemeColors.slateBorder.resolve(context),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  decoration: AppInputDecoration.build(
-                    context,
-                    hintText: 'Hỏi Pani...',
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: vm.thinking
+                      ? null
+                      : () async {
+                          final src =
+                              await showBaseModalBottomSheet<ImageSource>(
+                                context: context,
+                                title: 'Chọn nguồn ảnh',
+                                icon: LucideIcons.upload,
+                                subtitle: 'Chọn một nguồn để tải ảnh lên',
+                                isScrollable: false,
+                                child: SafeArea(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => Navigator.pop(
+                                          context,
+                                          ImageSource.camera,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(16),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                LucideIcons.camera,
+                                                size: 24,
+                                                color: AppThemeColors.primary
+                                                    .resolve(context),
+                                              ),
+                                              const SizedBox(width: 16),
+                                              Text(
+                                                'Chụp ảnh',
+                                                style: TextStyle(
+                                                  color: AppThemeColors.text
+                                                      .resolve(context),
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => Navigator.pop(
+                                          context,
+                                          ImageSource.gallery,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(16),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                LucideIcons.image,
+                                                size: 24,
+                                                color: AppThemeColors.primary
+                                                    .resolve(context),
+                                              ),
+                                              const SizedBox(width: 16),
+                                              Text(
+                                                'Chọn từ thư viện',
+                                                style: TextStyle(
+                                                  color: AppThemeColors.text
+                                                      .resolve(context),
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                          if (src == null) return;
+                          final x = await ImagePicker().pickImage(
+                            source: src,
+                            maxWidth: 1600,
+                            imageQuality: 80,
+                          );
+                          if (x != null) setState(() => _image = File(x.path));
+                        },
+                  icon: Icon(
+                    LucideIcons.camera,
+                    size: 24,
+                    color: AppThemeColors.primary.resolve(context),
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              IconButtonWidget(
-                onTap: vm.thinking ? null : _send,
-                buttonColor: vm.thinking ? AppThemeColors.slateCard.resolve(context) : AppThemeColors.primary.resolve(context),
-                iconColor: vm.thinking ? AppThemeColors.muted.resolve(context) : AppColor.white,
-                icon: LucideIcons.sendHorizontal,
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    maxLines: null,
+                    decoration: InputDecoration(
+                      hintText: 'Hỏi gì đó...',
+                      hintStyle: TextStyle(
+                        color: AppThemeColors.mutedText.resolve(context),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      filled: false,
+                    ),
+                    style: TextStyle(
+                      color: AppThemeColors.text.resolve(context),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                IconButton(
+                  onPressed: vm.thinking ? null : _send,
+                  style: IconButton.styleFrom(
+                    backgroundColor: vm.thinking
+                        ? AppThemeColors.slateCard.resolve(context)
+                        : AppThemeColors.primary.resolve(context),
+                    foregroundColor: vm.thinking
+                        ? AppThemeColors.mutedText.resolve(context)
+                        : AppColor.white,
+                  ),
+                  icon: Icon(LucideIcons.sendHorizontal),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -331,7 +386,7 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
               messages.length +
               (vm.thinking ? 1 : 0) +
               (vm.pending.isNotEmpty ? 1 : 0),
-          separatorBuilder: (context, index) => const SizedBox(height: 8),
+          separatorBuilder: (context, index) => const SizedBox(height: 16),
           controller: _scroll,
           itemBuilder: (context, index) {
             if (index < messages.length)
@@ -372,15 +427,17 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.8,
         ),
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: user ? AppThemeColors.primary.resolve(context) : AppColor.white,
+          color: user
+              ? AppThemeColors.primary.resolve(context)
+              : AppColor.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
               color: AppThemeColors.shadow.resolve(context),
               blurRadius: 2,
-              offset: const Offset(0, 4),
+              offset: const Offset(2, 2),
             ),
           ],
         ),
@@ -391,7 +448,9 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
               Text(
                 '[${message.attachmentCount} ảnh]',
                 style: TextStyle(
-                  color: user ? AppColor.white : AppThemeColors.muted.resolve(context),
+                  color: user
+                      ? AppColor.white
+                      : AppThemeColors.mutedText.resolve(context),
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                 ),
@@ -399,7 +458,9 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
             Text(
               message.text,
               style: TextStyle(
-                color: user ? AppColor.white : AppThemeColors.text.resolve(context),
+                color: user
+                    ? AppColor.white
+                    : AppThemeColors.text.resolve(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
@@ -417,7 +478,7 @@ class _AIConversationDetailViewState extends State<_AIConversationDetailView> {
   ) {
     final pending = vm.pending;
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppThemeColors.amberCard.resolve(context),
         border: Border.all(color: AppThemeColors.amberBorder.resolve(context)),

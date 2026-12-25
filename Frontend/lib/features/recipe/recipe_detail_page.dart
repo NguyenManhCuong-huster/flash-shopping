@@ -8,7 +8,6 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/async_section.dart';
 import '../../core/widgets/buttons/icon_button_widget.dart';
-import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/info_row.dart';
 import '../../core/widgets/widgets_common.dart';
 import 'recipe.dart';
@@ -17,12 +16,13 @@ import 'recipe_view_model.dart';
 import 'recipe_service.dart';
 
 class RecipeDetailPage extends StatelessWidget {
-  const RecipeDetailPage({super.key, required this.recipe});
-  final Recipe recipe;
+  const RecipeDetailPage({super.key, required this.recipeId});
+  final int recipeId;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (c) => RecipeDetailViewModel(c.read<RecipeService>(), recipe)..load(),
+    create: (c) =>
+        RecipeDetailViewModel(c.read<RecipeService>(), recipeId)..load(),
     child: const _RecipeDetailView(),
   );
 }
@@ -40,42 +40,44 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
     final vm = context.watch<RecipeDetailViewModel>();
     final session = context.watch<SessionService>();
     final recipe = vm.recipe;
-    // Người tạo hoặc trưởng nhóm được sửa/xóa (backend kiểm tra lại)
-    final canEdit = recipe.createdById == session.user?.id || session.isLeader;
-    return Scaffold(
-      backgroundColor: AppThemeColors.background.resolve(context),
-
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(context, vm, recipe),
-            const SizedBox(height: 16),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildRecipeInfo(vm, recipe, canEdit),
-                    const SizedBox(height: 16),
-                    _buildIngredientsSection(vm, recipe.ingredients),
-                    const SizedBox(height: 16),
-                    _buildStepsSection(vm, recipe.steps),
-                  ],
+    final canEdit =
+        recipe != null && recipe.createdById == session.user?.id ||
+        session.isLeader;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppThemeColors.backGroundGradient.resolve(context),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColor.transparent,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(context, vm),
+              const SizedBox(height: 16),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildRecipeInfo(vm, recipe, canEdit),
+                      const SizedBox(height: 16),
+                      _buildIngredientsSection(vm, recipe?.ingredients),
+                      const SizedBox(height: 16),
+                      _buildStepsSection(vm, recipe?.steps),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildHeader(
-    BuildContext context,
-    RecipeDetailViewModel vm,
-    Recipe recipe,
-  ) {
+  Widget _buildHeader(BuildContext context, RecipeDetailViewModel vm) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -95,24 +97,7 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          IconButtonWidget(
-            icon: LucideIcons.trash2,
-            onTap: () async {
-              if (await confirmDialog(
-                    context: context,
-                    icon: LucideIcons.trash2,
-                    title: 'Xóa công thức',
-                    message: 'Xóa công thức "${recipe.name}"?',
-                  ) &&
-                  context.mounted) {
-                final ok = await runAction(context, () async {
-                  await vm.deleteRecipe();
-                  return true;
-                }, success: 'Đã xóa công thức');
-                if (ok == true && context.mounted) Navigator.pop(context);
-              }
-            },
-          ),
+          const SizedBox(width: 42),
         ],
       ),
     );
@@ -125,103 +110,104 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
+        color: AppThemeColors.surface.resolve(context),
+        border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppThemeColors.shadow.resolve(context),
-            blurRadius: 2,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              gradient: AppThemeColors.amberGradient.resolve(context),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(18),
-                topRight: Radius.circular(18),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      recipe?.name ?? 'Tên công thức chưa có',
+                      style: TextStyle(
+                        color: AppThemeColors.text.resolve(context),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (recipe != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Cập nhật: ${FormatUtils.formatDateTime(recipe.updatedAt)}',
+                        style: TextStyle(
+                          color: AppThemeColors.mutedText.resolve(context),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  recipe?.name ?? 'Tên công thức chưa có',
-                  style: const TextStyle(
-                    color: AppColor.amber500,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
+              if (recipe != null && canEdit) ...[
+                IconButton(
+                  onPressed: () async {
+                    final submitData = await pushPage<RecipeSubmitData>(
+                      context,
+                      RecipeFormPage(recipe: recipe),
+                    );
+                    if (submitData == null || !context.mounted) return;
+                    final ok = await runAction(context, () async {
+                      await vm.updateRecipe(submitData);
+                      return true;
+                    }, success: 'Đã cập nhật công thức');
+                    if (ok == true) {
+                      vm.load();
+                    }
+                  },
+                  icon: Icon(
+                    LucideIcons.squarePen,
+                    size: 24,
+                    color: AppThemeColors.success.resolve(context),
                   ),
                 ),
-                Text(
-                  recipe?.description ?? 'Mô tả công thức chưa có',
-                  style: TextStyle(
-                    color: AppThemeColors.muted.resolve(context),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppThemeColors.surface.resolve(context),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(18),
-                bottomRight: Radius.circular(18),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                InfoRow(
-                  label: 'Người tạo',
-                  value: recipe?.createdByName ?? 'Chưa có thông tin',
-                ),
-                const SizedBox(height: 8),
-                InfoRow(label: 'Thời gian nấu', value: '${recipe?.cookingTimeMinutes ?? 0} phút'),
-                const SizedBox(height: 8),
-                InfoRow(label: 'Khẩu phần', value: '${recipe?.servings ?? 0} người'),
-                if (canEdit) ...[
-                  Divider(
-                    height: 17,
-                    thickness: 1,
-                    color: AppThemeColors.divider.resolve(context),
-                  ),
-                  PrimaryButton(
-                    saving: vm.saving,
-                    onPressed: () async {
-                      final submitData =
-                          await pushPage<RecipeSubmitData>(
-                            context,
-                            RecipeFormPage(recipe: recipe),
-                          );
-
-                      if (submitData == null || !context.mounted) return;
-
+                const SizedBox(width: 12),
+                IconButton(
+                  onPressed: () async {
+                    if (await confirmDialog(
+                          context: context,
+                          icon: LucideIcons.trash2,
+                          title: 'Xóa công thức',
+                          message: 'Xóa công thức "${recipe.name}"?',
+                        ) &&
+                        context.mounted) {
                       final ok = await runAction(context, () async {
-                        await vm.updateRecipe(submitData);
+                        await vm.deleteRecipe();
                         return true;
-                      }, success: 'Đã cập nhật công thức');
-
-                      if (ok == true) {
-                        vm.load();
-                      }
-                    },
-                    label: 'Chỉnh sửa công thức',
+                      }, success: 'Đã xóa công thức');
+                      if (ok == true && context.mounted) Navigator.pop(context);
+                    }
+                  },
+                  icon: Icon(
+                    LucideIcons.trash2,
+                    size: 24,
+                    color: AppThemeColors.danger.resolve(context),
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
+          Divider(height: 25, color: AppThemeColors.divider.resolve(context)),
+          InfoRow(
+            label: 'Người tạo',
+            value: recipe?.createdByName ?? 'Chưa có thông tin',
+          ),
+          const SizedBox(height: 12),
+          InfoRow(
+            label: 'Thời gian nấu',
+            value: '${recipe?.cookingTimeMinutes ?? 0} phút',
+          ),
+          const SizedBox(height: 12),
+          InfoRow(label: 'Khẩu phần', value: '${recipe?.servings ?? 0} người'),
         ],
       ),
     );
@@ -229,68 +215,74 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
 
   Widget _buildIngredientsSection(
     RecipeDetailViewModel vm,
-    List<RecipeIngredient> ingredients,
+    List<RecipeIngredient>? ingredients,
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle('Nguyên liệu', subtitle: '${ingredients.length} món'),
+          SectionTitle(
+            'Nguyên liệu',
+            subtitle: '${ingredients?.length ?? 0} món',
+          ),
           const SizedBox(height: 8),
           AsyncSection(
             loading: vm.loading,
             error: vm.loadError,
-            isEmpty: ingredients.isEmpty,
+            isEmpty: ingredients?.isEmpty ?? true,
             onRetry: vm.load,
             emptyText: 'Không có nguyên liệu nào.',
             child: Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppThemeColors.surface.resolve(context),
-                border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
+                border: Border.all(
+                  color: AppThemeColors.slateBorder.resolve(context),
+                ),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
                     color: AppThemeColors.shadow.resolve(context),
                     blurRadius: 2,
-                    offset: const Offset(0, 4),
+                    offset: const Offset(2, 2),
                   ),
                 ],
               ),
-              child: ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                separatorBuilder: (context, index) => Divider(height: 17,  color: AppThemeColors.divider.resolve(context)),
-                itemCount: ingredients.length,
-                itemBuilder: (context, index) {
-                  final ingredient = ingredients[index];
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        ingredient.foodName ?? '',
-                        style: TextStyle(
-                          color: AppThemeColors.text.resolve(context),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+              child: Column(
+                children: [
+                  for (int i = 0; i < (ingredients?.length ?? 0); i++) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          ingredients![i].foodName ?? '',
+                          style: TextStyle(
+                            color: AppThemeColors.text.resolve(context),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                          ),
                         ),
+                        Text(
+                          FormatUtils.formatQuantityUnit(
+                            ingredients[i].quantity,
+                            ingredients[i].unit ?? '',
+                          ),
+                          style: TextStyle(
+                            color: AppThemeColors.secondary.resolve(context),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (i < (ingredients.length) - 1)
+                      Divider(
+                        height: 25,
+                        color: AppThemeColors.divider.resolve(context),
                       ),
-                      Text(
-                        FormatUtils.formatQuantityUnit(
-                          ingredient.quantity,
-                          ingredient.unit ?? '',
-                        ),
-                        style: TextStyle(
-                          color: AppColor.emerald500,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                  ],
+                ],
               ),
             ),
           ),
@@ -298,40 +290,34 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
       ),
     );
   }
-  
 
-  Widget _buildStepsSection(RecipeDetailViewModel vm, List<RecipeStep> steps) {
+  Widget _buildStepsSection(RecipeDetailViewModel vm, List<RecipeStep>? steps) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionTitle('Các bước thực hiện', subtitle: '${steps.length} bước'),
+          SectionTitle(
+            'Các bước thực hiện',
+            subtitle: '${steps?.length ?? 0} bước',
+          ),
           const SizedBox(height: 8),
           AsyncSection(
             loading: vm.loading,
             error: vm.loadError,
-            isEmpty: steps.isEmpty,
+            isEmpty: steps?.isEmpty ?? true,
             onRetry: vm.load,
             emptyText: 'Không có công thức nào.',
-            child: AsyncSection(
-              loading: vm.loading,
-              error: vm.loadError,
-              isEmpty: steps.isEmpty,
-              onRetry: vm.load,
-              emptyText: 'Không có bước nào để hiển thị.',
-              child: ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: 16),
-                itemCount: steps.length,
-                itemBuilder: (context, index) {
-                  final step = steps[index];
-                  return _buildRecipeStepCard(step);
-                },
-              ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
+              itemCount: steps?.length ?? 0,
+              itemBuilder: (context, index) {
+                final step = steps?[index];
+                return _buildRecipeStepCard(step);
+              },
             ),
           ),
         ],
@@ -339,9 +325,9 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
     );
   }
 
-  Widget _buildRecipeStepCard(RecipeStep step) {
+  Widget _buildRecipeStepCard(RecipeStep? step) {
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppThemeColors.surface.resolve(context),
         border: Border.all(color: AppThemeColors.slateBorder.resolve(context)),
@@ -350,7 +336,7 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
           BoxShadow(
             color: AppThemeColors.shadow.resolve(context),
             blurRadius: 2,
-            offset: const Offset(0, 4),
+            offset: const Offset(2, 2),
           ),
         ],
       ),
@@ -363,23 +349,23 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: AppColor.secondary,
+                  color: AppThemeColors.amberBadge.resolve(context),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: Text(
-                    '${step.stepNumber}',
-                    style: const TextStyle(
-                      color: AppColor.white,
+                    '${step?.stepNumber ?? '0'}',
+                    style: TextStyle(
+                      color: AppThemeColors.amberBadgeLabel.resolve(context),
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Text(
-                step.title,
+                step?.title ?? '',
                 style: TextStyle(
                   color: AppThemeColors.text.resolve(context),
                   fontSize: 16,
@@ -388,11 +374,11 @@ class _RecipeDetailViewState extends State<_RecipeDetailView> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Text(
-            step.description,
+            step?.description ?? '',
             style: TextStyle(
-              color: AppThemeColors.muted.resolve(context),
+              color: AppThemeColors.mutedText.resolve(context),
               fontSize: 12,
               fontWeight: FontWeight.w400,
             ),
