@@ -3,3 +3,5 @@ uploads/
 .env
 *.log
 uploads-test/
+docker-compose.override.yml
+secrets/

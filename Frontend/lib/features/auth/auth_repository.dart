@@ -85,4 +85,10 @@ class AuthRepository {
     await _api.delete('/user');
     await _tokens.clear();
   }
+
+  Future<void> registerDevice(String token, {String platform = 'android'}) =>
+      _api.post('/user/device', data: {'token': token, 'platform': platform});
+
+  Future<void> unregisterDevice(String token) =>
+      _api.delete('/user/device', data: {'token': token});
 }

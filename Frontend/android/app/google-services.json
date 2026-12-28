@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "353671845568",
+    "project_id": "pantrio-edfd5",
+    "storage_bucket": "pantrio-edfd5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:353671845568:android:7e2e498abfa9661090ff25",
+        "android_client_info": {
+          "package_name": "vn.edu.hust.di_cho_tien_loi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCE7hJHiq70HmGPMjWJ4G26S_Q30RLGXVM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

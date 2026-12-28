@@ -143,8 +143,8 @@ class _FoodsViewState extends State<_FoodsView> {
           ),
           prefixIcon: Icon(
             LucideIcons.search,
-            color: AppThemeColors.mutedText.resolve(context),
             size: 16,
+            color: AppThemeColors.mutedText.resolve(context),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(999),
@@ -209,7 +209,7 @@ class _FoodsViewState extends State<_FoodsView> {
                 ? AppThemeColors.primary.resolve(context)
                 : AppThemeColors.slateBorder.resolve(context),
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           category?.name ?? 'Tất cả',
@@ -244,8 +244,7 @@ class _FoodsViewState extends State<_FoodsView> {
             error: vm.loadError,
             isEmpty: foods.isEmpty,
             onRetry: vm.load,
-            emptyText:
-                'Không có thực phẩm nào được tìm thấy. Vui lòng thử lại.',
+            emptyText: 'Không có thực phẩm nào được tìm thấy. Vui lòng thử lại',
             child: ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -341,9 +340,7 @@ class _FoodsViewState extends State<_FoodsView> {
                   return true;
                 }, success: 'Đã cập nhật công thức');
 
-                if (ok == true) {
-                  vm.load();
-                }
+                if (ok == true) vm.load();
               },
               icon: Icon(
                 LucideIcons.squarePen,

@@ -11,6 +11,7 @@ import '../features/home/home_page.dart';
 import '../features/setting/setting_page.dart';
 import 'utils/app_theme_colors.dart';
 import 'utils/app_colors.dart';
+import 'push_notification_service.dart';
 import './widgets/nav_bar.dart';
 
 class MainScreenLayout extends StatefulWidget {
@@ -37,6 +38,7 @@ class _MainScreenLayoutState extends State<MainScreenLayout>
     _insight = context.read<InsightService>();
     _insight.newArrivals.addListener(_onNewNotifications);
     _loadLastNotified().then((_) => _insight.startPolling());
+    PushNotificationService.instance.onForegroundMessage = _insight.checkNow;
   }
 
   Future<void> _loadLastNotified() async {
@@ -46,6 +48,7 @@ class _MainScreenLayoutState extends State<MainScreenLayout>
 
   @override
   void dispose() {
+    PushNotificationService.instance.onForegroundMessage = null;
     WidgetsBinding.instance.removeObserver(this);
     _insight.newArrivals.removeListener(_onNewNotifications);
     _insight.stopPolling();

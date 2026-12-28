@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 
+import '../../core/push_notification_service.dart';
 import '../../core/settings_store.dart';
 import '../user/user.dart';
 import '../../core/api_client.dart';
@@ -66,6 +68,7 @@ class SessionService extends ChangeNotifier {
       _user = await _authRepository.me();
       _status = SessionStatus.loggedIn;
       notifyListeners();
+      unawaited(PushNotificationService.instance.syncToken(_authRepository));
     } on ApiException catch (e) {
       // Lỗi mạng giữa chừng: về đăng nhập; phiên hết hạn / tài khoản bị khóa: cũng về đăng nhập
       expiredMessage = e.network ? 'Không kết nối được máy chủ. ${e.message}' : e.message;
@@ -83,6 +86,7 @@ class SessionService extends ChangeNotifier {
     _status = SessionStatus.loggedIn;
     expiredMessage = null;
     await refreshProfile();
+    unawaited(PushNotificationService.instance.syncToken(_authRepository));
   }
 
   /// Tải lại hồ sơ + nhóm + vai trò (sau khi tạo/rời nhóm, đổi trưởng nhóm...).
@@ -97,6 +101,7 @@ class SessionService extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await PushNotificationService.instance.clearToken(_authRepository);
     await _authRepository.logout();
     _setLoggedOut();
   }

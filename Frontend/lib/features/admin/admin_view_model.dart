@@ -1,12 +1,11 @@
-import 'package:flutter/foundation.dart';
-
 import '../../core/api_client.dart';
+import '../../core/base_view_model.dart';
 import 'admin_service.dart';
 import '../food/food.dart';
 import '../notifications/misc.dart';
 import '../user/user.dart';
 
-class AdminViewModel extends ChangeNotifier {
+class AdminViewModel extends BaseViewModel {
   AdminViewModel(this._adminService);
 
   final AdminService _adminService;
@@ -49,7 +48,7 @@ class AdminViewModel extends ChangeNotifier {
   bool catalogLoading(String kind) => _catalogLoading[kind] ?? false;
   String? catalogError(String kind) => _catalogErrors[kind];
 
-  Future<void> loadUsers({String? query}) async {
+  Future<void> _fetchUsers({String? query}) async {
     if (query != null) _userQuery = query;
     final request = ++_usersRequest;
     _usersLoading = true;
@@ -70,6 +69,16 @@ class AdminViewModel extends ChangeNotifier {
       }
     }
   }
+  Future<void> loadUsers({String? query}) => runLoad(() async {
+    await _fetchUsers(query: query);
+  });
+
+  Future<void> refreshUsers() async {
+    try {
+      await _fetchUsers();
+      notifyListeners();
+    } catch (_) {}
+  }
 
   Future<void> setUserActive(User user, bool active) => _save(() async {
     await _adminService.setActive(user, active);
@@ -81,7 +90,7 @@ class AdminViewModel extends ChangeNotifier {
     await loadUsers();
   });
 
-  Future<void> loadCatalog(String kind) async {
+  Future<void> _fetchCatalog(String kind) async {
     final request = (_catalogRequests[kind] ?? 0) + 1;
     _catalogRequests[kind] = request;
     _catalogLoading[kind] = true;
@@ -101,6 +110,17 @@ class AdminViewModel extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  Future<void> loadCatalog(String kind) => runLoad(() async {
+    await _fetchCatalog(kind);
+  });
+
+  Future<void> refreshCatalog(String kind) async {
+    try {
+      await _fetchCatalog(kind);
+      notifyListeners();
+    } catch (_) {}
   }
 
   Future<void> createCatalog(String kind, String name) => _save(() async {

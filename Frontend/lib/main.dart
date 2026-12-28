@@ -8,6 +8,7 @@ import './features/auth/session_service.dart';
 import 'bootstrap/app_dependencies.dart';
 import './features/auth/login_page.dart';
 import './core/main_layout.dart';
+import 'core/push_notification_service.dart';
 import 'core/utils/app_colors.dart';
 import 'core/utils/theme.dart';
 import 'core/theme_service.dart';
@@ -27,7 +28,8 @@ void main() {
 
 Future<void> _initApp() async {
   await initializeDateFormatting('vi', null); // Nên truyền null ở tham số thứ 2 cho an toàn
-  
+  await PushNotificationService.instance.init();
+
   // Ép kiểu tường minh để MultiProvider không bị crash
   final List<SingleChildWidget> providers = await createDependencies();
   

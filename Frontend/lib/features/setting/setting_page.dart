@@ -1,18 +1,20 @@
-import 'package:di_cho_tien_loi/core/widgets/buttons/primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import '../user/profile_page.dart';
 import '../user/user.dart';
+import '../admin/admin_users_page.dart';
+import '../admin/admin_catalog_page.dart';
+import '../admin/admin_logs_page.dart';
 import '../auth/session_service.dart';
-import '../admin/admin_page.dart';
 import '../food/food_lists_page.dart';
 import '../group/group_page.dart';
 import '../recipe/recipe_lists_page.dart';
 import '../recipe/recipe_suggestions_page.dart';
 import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_theme_colors.dart';
+import '../../core/widgets/buttons/primary_button.dart';
 import '../../core/widgets/confirm_dialog.dart';
-import '../user/profile_page.dart';
 import '../../core/widgets/widgets_common.dart';
 import '../stats/stats_page.dart';
 import '../auth/login_page.dart';
@@ -178,12 +180,34 @@ class SettingPage extends StatelessWidget {
                 ),
               ],
             ),
-            child: _buildSettingItem(
-              context,
-              LucideIcons.shieldCogCorner,
-              'Quản trị hệ thống',
-              const AdminPage(),
-            ),
+            child: Column(children: [
+              _buildSettingItem(
+                context,
+                LucideIcons.userCog,
+                'Quản lý người dùng',
+                const AdminUsersPage(),
+              ),
+              Divider(
+                height: 25,
+                color: AppThemeColors.divider.resolve(context),
+              ),
+              _buildSettingItem(
+                context,
+                LucideIcons.archive,
+                'Danh mục & đơn vị',
+                const AdminCatalogPage(),
+              ),
+              Divider(
+                height: 25,
+                color: AppThemeColors.divider.resolve(context),
+              ),
+              _buildSettingItem(
+                context,
+                LucideIcons.clipboardList,
+                'Nhật ký hoạt động',
+                const AdminLogsPage(),
+              ),
+            ]),
           ),
         ],
       ),
