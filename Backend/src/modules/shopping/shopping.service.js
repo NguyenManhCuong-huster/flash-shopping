@@ -68,10 +68,12 @@ async function notifyShoppingAssignee(db, groupId, userId, sessionId, sessionNam
   const dedupeKey = `shopping:${action}:${sessionId}:${userId}`;
   const titles = {
     create: 'Bạn được giao phiên mua sắm mới',
+    duplicate: 'Bạn được giao phiên mua sắm mới',
     update: 'Phiên mua sắm đã được cập nhật',
   };
   const bodies = {
     create: `Bạn có phiên mua sắm mới: "${sessionName}". Hãy kiểm tra và xác nhận mua.`,
+    duplicate: `Bạn có phiên mua sắm mới (được nhân bản): "${sessionName}". Hãy kiểm tra và xác nhận mua.`,
     update: `Phiên mua sắm "${sessionName}" đã được thay đổi. Hãy kiểm tra lại phiên mua sắm.`,
   };
 

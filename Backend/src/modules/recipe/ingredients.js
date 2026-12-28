@@ -24,7 +24,7 @@ export async function loadRecipeRequirements(db, groupId, recipeIds) {
   return map;
 }
 
-/** Tồn kho tủ lạnh theo thực phẩm: Map<foodId, {quantity, useWithin, expiring}> */
+/** Tồn kho tủ lạnh theo thực phẩm (cộng dồn tất cả các lô còn hạn): Map<foodId, {quantity, useWithin, expiring, expired}> */
 export async function loadFridgeStock(db, groupId) {
   const { rows } = await db.query(
     `SELECT food_id, quantity, use_within,
@@ -33,7 +33,29 @@ export async function loadFridgeStock(db, groupId) {
        FROM fridge_items WHERE group_id = $1`,
     [groupId, env.expiryReminderDays],
   );
-  return new Map(rows.map((r) => [r.food_id, { quantity: r.quantity, useWithin: r.use_within, expiring: r.expiring, expired: r.expired }]));
+  const stock = new Map();
+  for (const r of rows) {
+    const qty = Number(r.quantity);
+    const cur = stock.get(r.food_id);
+    if (!cur) {
+      stock.set(r.food_id, {
+        quantity: r.expired ? 0 : qty,
+        useWithin: r.use_within,
+        expiring: !r.expired && r.expiring,
+        expired: r.expired,
+      });
+      continue;
+    }
+    if (!r.expired) {
+      cur.quantity = round3(cur.quantity + qty);
+      cur.expired = false;
+      cur.expiring = cur.expiring || r.expiring;
+      if (!cur.useWithin || new Date(r.use_within) < new Date(cur.useWithin)) {
+        cur.useWithin = r.use_within;
+      }
+    }
+  }
+  return stock;
 }
 
 /**

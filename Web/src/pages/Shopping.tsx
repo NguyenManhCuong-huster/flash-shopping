@@ -52,15 +52,42 @@ export function ShoppingPage() {
   );
 }
 
-/** Tạo/sửa phiên (trưởng nhóm). Người được giao chỉ chọn trong thành viên cùng nhóm. */
-function SessionForm({ session, onClose, onSaved }: { session?: ShoppingSession; onClose: () => void; onSaved: (id: number) => void }) {
+/** Tạo/sửa hoặc nhân bản phiên (trưởng nhóm). Người được giao chỉ chọn trong thành viên cùng nhóm. */
+function SessionForm({
+  session,
+  mode = 'edit',
+  onClose,
+  onSaved,
+}: {
+  session?: ShoppingSession;
+  mode?: 'edit' | 'duplicate';
+  onClose: () => void;
+  onSaved: (id: number) => void;
+}) {
+  const me = useSession().user;
   const { run, busy } = useAction();
   const members = useLoad(() => groupApi.get().then((g) => g.group.members), []);
-  const [f, setF] = useState({ name: session?.name ?? 'Đi chợ', assignee: session?.assignedTo?.username ?? '', note: session?.note ?? '' });
+  const isDuplicate = mode === 'duplicate' && !!session;
+  const isEdit = mode === 'edit' && !!session;
+  const [f, setF] = useState({
+    name: isDuplicate ? `${session.name} (bản sao)` : (session?.name ?? 'Đi chợ'),
+    assignee: session?.assignedTo?.username ?? me?.username ?? '',
+    note: session?.note ?? '',
+  });
   const [err, setErr] = useState('');
   async function save() {
     if (!f.name.trim()) return setErr('Tên danh sách không được để trống');
-    if (session) {
+    if (isDuplicate) {
+      const targetAssignee = f.assignee || me?.username || members.data?.find((m) => m.username)?.username || '';
+      if (!targetAssignee) return setErr('Hãy chọn người phụ trách mua');
+      const r = await run(
+        () => shoppingApi.duplicate(session.id, { name: f.name.trim(), assignToUsername: targetAssignee, note: f.note || undefined }),
+        'Đã nhân bản danh sách mua sắm',
+      );
+      if (r) onSaved(r.data.sessionId);
+      return;
+    }
+    if (isEdit) {
       const body: { newName?: string; newAssignToUsername?: string; newNote?: string } = {};
       if (f.name.trim() !== session.name) body.newName = f.name.trim();
       // Backend không cho bỏ giao (chuỗi rỗng) khi sửa => chỉ gửi khi chọn người mới
@@ -69,17 +96,22 @@ function SessionForm({ session, onClose, onSaved }: { session?: ShoppingSession;
       if (!Object.keys(body).length) return onClose();
       if (await run(() => shoppingApi.update(session.id, body), 'Đã cập nhật danh sách')) onSaved(session.id);
     } else {
-      const r = await run(() => shoppingApi.create({ name: f.name.trim(), assignToUsername: f.assignee || undefined, note: f.note || undefined }), 'Đã tạo danh sách. Hãy thêm món cần mua.');
+      const r = await run(
+        () => shoppingApi.create({ name: f.name.trim(), assignToUsername: f.assignee || undefined, note: f.note || undefined }),
+        'Đã tạo danh sách. Hãy thêm món cần mua.',
+      );
       if (r) onSaved(r.data.sessionId);
     }
   }
+  const title = isDuplicate ? 'Nhân bản danh sách mua sắm' : isEdit ? 'Sửa danh sách' : 'Tạo danh sách mua sắm';
+  const submitLabel = isDuplicate ? 'Nhân bản' : isEdit ? 'Lưu' : 'Tạo và thêm món';
   return (
-    <Modal title={session ? 'Sửa danh sách' : 'Tạo danh sách mua sắm'} onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <div className="stack">
-        <Field label="Tên danh sách" error={err}><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
+        <Field label="Tên danh sách" error={err}><input value={f.name} onChange={(e) => { setF({ ...f, name: e.target.value }); setErr(''); }} autoFocus /></Field>
         <Field label="Giao cho" hint="Chỉ chọn được thành viên cùng nhóm đã đặt tên người dùng">
           <select value={f.assignee} onChange={(e) => setF({ ...f, assignee: e.target.value })}>
-            {(!session || !session.assignedTo) && <option value="">Chưa giao</option>}
+            {!isEdit && !isDuplicate && <option value="">Mặc định (bạn)</option>}
             {members.data?.filter((m) => m.username).map((m) => <option key={m.id} value={m.username!}>{m.name} (@{m.username})</option>)}
           </select>
         </Field>
@@ -87,7 +119,7 @@ function SessionForm({ session, onClose, onSaved }: { session?: ShoppingSession;
       </div>
       <div className="row end">
         <button className="ghost" onClick={onClose}>Hủy</button>
-        <button onClick={save} disabled={busy}>{session ? 'Lưu' : 'Tạo và thêm món'}</button>
+        <button onClick={save} disabled={busy}>{submitLabel}</button>
       </div>
     </Modal>
   );
@@ -99,27 +131,51 @@ export function ShoppingDetail() {
   const nav = useNavigate();
   const confirm = useConfirm();
   const { run } = useAction();
-  const [modal, setModal] = useState<'add' | 'edit' | 'buy' | 'fridge' | null>(new URLSearchParams(location.search).get('add') ? 'add' : null);
+  const [modal, setModal] = useState<'add' | 'edit' | 'duplicate' | 'buy' | 'fridge' | null>(new URLSearchParams(location.search).get('add') ? 'add' : null);
+  const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
+  const [groupByCategory, setGroupByCategory] = useState(true);
   const { data: session, loading, error, reload } = useLoad(() => shoppingApi.get(id), [id]);
   const pending = session?.items.filter((t) => t.status === 'pending') ?? [];
   const bought = session?.items.filter((t) => t.status === 'bought') ?? [];
   const inFridge = session?.items.filter((t) => t.status === 'in_fridge') ?? [];
   const canBuy = !!session && (me.isLeader || session.assignedTo?.id === me.user?.id) && pending.length > 0;
 
-  async function editQty(t: ShoppingItem) {
-    const v = prompt(`Số lượng ${t.food.name} (${t.food.unit.name})`, String(t.quantity));
-    if (v === null) return;
-    const q = parseQty(v);
-    if (!(q > 0)) return alert('Số lượng phải là số lớn hơn 0');
-    await run(() => shoppingApi.updateItem(id, t.id, { newQuantity: q }), 'Đã cập nhật');
-    reload();
-  }
+  const pendingByCategory = useMemo(() => {
+    const map = new Map<string, ShoppingItem[]>();
+    for (const item of pending) {
+      const cat = item.food.category.name;
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat)!.push(item);
+    }
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b, 'vi'));
+  }, [pending]);
+
+  const pendingRow = (t: ShoppingItem) => (
+    <div key={t.id} className="item">
+      <span>⬜</span>
+      <div className="grow">
+        <div className="title">{t.food.name}</div>
+        {!groupByCategory && <div className="sub">{t.food.category.name}</div>}
+      </div>
+      <span className="num">{qtyUnit(t.quantity, t.food.unit.name)}</span>
+      {me.isLeader && (
+        <>
+          <button className="small ghost" onClick={() => setEditingItem(t)}>Sửa SL</button>
+          <button className="small ghost" onClick={async () => {
+            if (await confirm(`Xóa ${t.food.name} khỏi danh sách?`)) { await run(() => shoppingApi.removeItem(id, t.id), 'Đã xóa'); reload(); }
+          }}>Xóa</button>
+        </>
+      )}
+    </div>
+  );
 
   const purchasedRow = (t: ShoppingItem, icon: string) => (
     <div key={t.id} className="item">
       <span>{icon}</span>
-      <div className="grow"><div className="title">{t.food.name}</div>
-        <div className="sub">{t.purchasedBy?.name}{t.purchasedAt ? ` · ${fmtDate(t.purchasedAt)}` : ''}</div></div>
+      <div className="grow">
+        <div className="title">{t.food.name}</div>
+        <div className="sub">{t.food.category.name}{t.purchasedBy?.name ? ` · ${t.purchasedBy.name}` : ''}{t.purchasedAt ? ` · ${fmtDate(t.purchasedAt)}` : ''}</div>
+      </div>
       <span className="num">{qtyUnit(t.purchasedQuantity ?? t.quantity, t.food.unit.name)}</span>
     </div>
   );
@@ -135,6 +191,7 @@ export function ShoppingDetail() {
             {me.isLeader && (
               <>
                 <button className="ghost" onClick={() => setModal('add')}>+ Thêm món</button>
+                <button className="ghost" onClick={() => setModal('duplicate')}>📋 Nhân bản</button>
                 <button className="ghost" onClick={() => setModal('edit')}>Sửa</button>
                 <button className="ghost" onClick={async () => {
                   if (await confirm(`Xóa "${session.name}" và toàn bộ món trong danh sách?`)) {
@@ -149,25 +206,28 @@ export function ShoppingDetail() {
             {session.completedAt && ` · Hoàn tất ${fmtDate(session.completedAt)}`}
             {session.note && <><br />📝 {session.note}</>}
           </p>
-          <h2>Cần mua ({pending.length})</h2>
-          <div className="list">
-            {pending.length === 0 && <div className="item muted">Không còn món nào cần mua.</div>}
-            {pending.map((t) => (
-              <div key={t.id} className="item">
-                <span>⬜</span>
-                <div className="grow"><div className="title">{t.food.name}</div><div className="sub">{t.food.category.name}</div></div>
-                <span className="num">{qtyUnit(t.quantity, t.food.unit.name)}</span>
-                {me.isLeader && (
-                  <>
-                    <button className="small ghost" onClick={() => editQty(t)}>Sửa SL</button>
-                    <button className="small ghost" onClick={async () => {
-                      if (await confirm(`Xóa ${t.food.name} khỏi danh sách?`)) { await run(() => shoppingApi.removeItem(id, t.id), 'Đã xóa'); reload(); }
-                    }}>Xóa</button>
-                  </>
-                )}
-              </div>
-            ))}
+          <div className="row" style={{ marginTop: 14, marginBottom: 8 }}>
+            <h2 style={{ margin: 0, flex: 1 }}>Cần mua ({pending.length})</h2>
+            {pending.length > 1 && (
+              <button className={`chip ${groupByCategory ? 'on' : ''}`} onClick={() => setGroupByCategory(!groupByCategory)}>
+                🗂️ Nhóm theo danh mục
+              </button>
+            )}
           </div>
+          {pending.length === 0 ? (
+            <div className="list"><div className="item muted">Không còn món nào cần mua.</div></div>
+          ) : groupByCategory ? (
+            <div className="stack">
+              {pendingByCategory.map(([cat, list]) => (
+                <div key={cat}>
+                  <div className="muted" style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{cat} ({list.length})</div>
+                  <div className="list">{list.map(pendingRow)}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="list">{pending.map(pendingRow)}</div>
+          )}
           {bought.length > 0 && (
             <>
               <h2>Đã mua, chưa nhập tủ lạnh ({bought.length})</h2>
@@ -181,12 +241,43 @@ export function ShoppingDetail() {
             </>
           )}
           {modal === 'add' && <AddItems sessionId={session.id} onClose={() => { setModal(null); reload(); }} />}
-          {modal === 'edit' && <SessionForm session={session} onClose={() => setModal(null)} onSaved={() => { setModal(null); reload(); }} />}
+          {modal === 'edit' && <SessionForm session={session} mode="edit" onClose={() => setModal(null)} onSaved={() => { setModal(null); reload(); }} />}
+          {modal === 'duplicate' && <SessionForm session={session} mode="duplicate" onClose={() => setModal(null)} onSaved={(newId) => { setModal(null); nav(`/shopping/${newId}`); }} />}
           {modal === 'buy' && <Purchase session={session} onClose={(ok) => { setModal(null); if (ok) reload(); }} />}
           {modal === 'fridge' && <ToFridge session={session} onClose={(ok) => { setModal(null); if (ok) reload(); }} />}
+          {editingItem && (
+            <EditQtyModal
+              sessionId={session.id}
+              item={editingItem}
+              onClose={(saved) => { setEditingItem(null); if (saved) reload(); }}
+            />
+          )}
         </>
       )}
     </Async>
+  );
+}
+
+function EditQtyModal({ sessionId, item, onClose }: { sessionId: number; item: ShoppingItem; onClose: (saved: boolean) => void }) {
+  const { run, busy } = useAction();
+  const [qty, setQty] = useState(String(item.quantity));
+  const [err, setErr] = useState('');
+  async function save() {
+    const q = parseQty(qty);
+    if (!(q > 0)) return setErr('Số lượng phải là số lớn hơn 0');
+    const ok = await run(() => shoppingApi.updateItem(sessionId, item.id, { newQuantity: q }), 'Đã cập nhật số lượng');
+    if (ok) onClose(true);
+  }
+  return (
+    <Modal title={`Sửa số lượng: ${item.food.name}`} onClose={() => onClose(false)}>
+      <Field label={`Số lượng (${item.food.unit.name})`} error={err}>
+        <input className="num-input" value={qty} onChange={(e) => { setQty(e.target.value); setErr(''); }} autoFocus />
+      </Field>
+      <div className="row end">
+        <button className="ghost" onClick={() => onClose(false)}>Hủy</button>
+        <button onClick={save} disabled={busy}>Lưu</button>
+      </div>
+    </Modal>
   );
 }
 
@@ -303,31 +394,62 @@ function Purchase({ session, onClose }: { session: ShoppingSession; onClose: (ok
   );
 }
 
-/** Nhập các món đã mua vào tủ lạnh: hạn dùng + vị trí cho từng món (mỗi món thành một lô riêng). */
+/** Nhập từng món đã mua vào tủ lạnh: hạn dùng + vị trí cho từng món (mỗi món 1 request có Idempotency-Key riêng). */
 function ToFridge({ session, onClose }: { session: ShoppingSession; onClose: (ok: boolean) => void }) {
   const toast = useToast();
   const defaultExpiry = isoDate(addDays(today(), 3));
   const bought = useMemo(() => session.items.filter((t) => t.status === 'bought'), [session]);
   const [items, setItems] = useState(() =>
-    Object.fromEntries(bought.map((t) => [t.id, { on: true, useWithin: defaultExpiry, location: 'cool' as Location }])),
+    Object.fromEntries(bought.map((t) => [t.id, { on: true, useWithin: defaultExpiry, location: 'cool' as Location, note: '' }])),
   );
-  const key = useRef(newKey());
+  // Mỗi item giữ một khóa chống lặp riêng; thay đổi dữ liệu của item nào chỉ làm mới khóa của item đó
+  const keys = useRef<Record<number, string>>(Object.fromEntries(bought.map((t) => [t.id, newKey()])));
   const [busy, setBusy] = useState(false);
   const upd = (id: number, patch: Partial<(typeof items)[number]>) => {
-    key.current = newKey();
+    keys.current[id] = newKey();
     setItems({ ...items, [id]: { ...items[id], ...patch } });
   };
   async function submit() {
     const chosen = bought.filter((t) => items[t.id].on);
     if (!chosen.length) return toast({ text: 'Hãy chọn ít nhất một món', error: true });
+    for (const t of chosen) {
+      if (!items[t.id].useWithin) return toast({ text: `Hãy chọn hạn sử dụng cho ${t.food.name}`, error: true });
+    }
     setBusy(true);
+    let okCount = 0;
+    const failed: string[] = [];
+    let networkErr = false;
     try {
-      await shoppingApi.toFridge(session.id, chosen.map((t) => ({ itemId: t.id, useWithin: items[t.id].useWithin, location: items[t.id].location })), key.current);
-      toast({ text: `Đã nhập ${chosen.length} món vào tủ lạnh` });
-      onClose(true);
-    } catch (e) {
-      const err = e as { message: string; network?: boolean };
-      toast({ text: err.message, error: true, retry: err.network ? submit : undefined });
+      for (const t of chosen) {
+        const d = items[t.id];
+        try {
+          await shoppingApi.toFridge(
+            session.id,
+            { itemId: t.id, useWithin: d.useWithin, location: d.location, note: d.note.trim() || undefined },
+            keys.current[t.id],
+          );
+          okCount += 1;
+        } catch (e) {
+          const ae = e as ApiError;
+          if (ae.network) {
+            networkErr = true;
+            failed.push(`${t.food.name}: ${ae.message}`);
+            break;
+          }
+          failed.push(`${t.food.name}: ${ae.message}`);
+        }
+      }
+      if (!failed.length) {
+        toast({ text: `Đã nhập ${okCount} món vào tủ lạnh` });
+        onClose(true);
+      } else {
+        toast({
+          text: `${okCount ? `Đã nhập ${okCount} món. ` : ''}Chưa nhập được:\n${failed.map((x) => `• ${x}`).join('\n')}`,
+          error: true,
+          retry: networkErr ? submit : undefined,
+        });
+        if (okCount > 0) onClose(true);
+      }
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { aiApi, fridgeApi, mealApi, shoppingApi } from '../api/endpoints';
+import { MEAL_LABELS } from '../api/types';
 import { Async, Img, NeedGroup, Pill, toneOf, useAction, useLoad } from '../components/ui';
 import { fmtDate, isoDate, qtyUnit, statusLabel, today } from '../lib/format';
 import { useSession } from '../lib/session';
@@ -81,7 +82,7 @@ export function Dashboard() {
                     {data.meals.map((m) => (
                       <div key={m.id} className="item">
                         <span>🍲</span>
-                        <div className="grow"><div className="title">{m.recipe?.name ?? "Công thức đã bị xóa"}</div><div className="sub">Bữa {m.mealName}</div></div>
+                        <div className="grow"><div className="title">{m.recipe?.name ?? 'Công thức đã bị xóa'}</div><div className="sub">Bữa {MEAL_LABELS[m.mealPeriod] ?? m.mealPeriod}</div></div>
                       </div>
                     ))}
                   </div>

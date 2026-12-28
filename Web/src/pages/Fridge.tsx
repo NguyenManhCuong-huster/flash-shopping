@@ -182,18 +182,41 @@ export function FridgeItemPage() {
               }
             }}>Xóa</button>
           </div>
-          <div className="card" style={{ maxWidth: 520 }}>
-            <table>
-              <tbody>
-                <tr><td className="muted">Số lượng</td><td className="n"><b>{qtyUnit(item.quantity, item.food.unit.name)}</b></td></tr>
-                <tr><td className="muted">Hạn sử dụng</td><td className="n">{fmtDateTime(item.useWithin)}</td></tr>
-                <tr><td className="muted">Vị trí</td><td className="n">{LOCATIONS[item.location]}</td></tr>
-                {item.note && <tr><td className="muted">Ghi chú</td><td className="n">{item.note}</td></tr>}
-              </tbody>
-            </table>
-            <div className="row" style={{ marginTop: 14 }}>
-              <button onClick={() => { setQty(String(item.quantity)); setNote(''); setMode('consume'); }}>🍳 Đã dùng</button>
-              <button className="danger-btn" onClick={() => { setQty(String(item.quantity)); setNote(''); setMode('discard'); }}>🗑️ Bỏ đi / hỏng</button>
+          <div className="grid-2">
+            <div className="card">
+              <table>
+                <tbody>
+                  <tr><td className="muted">Số lượng</td><td className="n"><b>{qtyUnit(item.quantity, item.food.unit.name)}</b></td></tr>
+                  <tr><td className="muted">Hạn sử dụng</td><td className="n">{fmtDateTime(item.useWithin)}</td></tr>
+                  <tr><td className="muted">Vị trí</td><td className="n">{LOCATIONS[item.location]}</td></tr>
+                  {item.purchasedAt && <tr><td className="muted">Ngày mua</td><td className="n">{fmtDateTime(item.purchasedAt)}</td></tr>}
+                  {item.storedAt && <tr><td className="muted">Ngày cất tủ</td><td className="n">{fmtDateTime(item.storedAt)}</td></tr>}
+                  {item.note && <tr><td className="muted">Ghi chú</td><td className="n">{item.note}</td></tr>}
+                </tbody>
+              </table>
+              <div className="row" style={{ marginTop: 14 }}>
+                <button onClick={() => { setQty(String(item.quantity)); setNote(''); setMode('consume'); }}>🍳 Đã dùng</button>
+                <button className="danger-btn" onClick={() => { setQty(String(item.quantity)); setNote(''); setMode('discard'); }}>🗑️ Bỏ đi / hỏng</button>
+              </div>
+            </div>
+            <div className="card">
+              <h3 style={{ marginBottom: 10 }}>Lịch sử sử dụng lô này</h3>
+              {!item.usageHistory?.length ? (
+                <p className="muted" style={{ margin: 0 }}>Chưa có lần sử dụng nào cho lô thực phẩm này.</p>
+              ) : (
+                <table>
+                  <thead><tr><th>Thời gian</th><th className="n">Đã dùng</th><th className="n">Còn lại</th></tr></thead>
+                  <tbody>
+                    {item.usageHistory.map((h, idx) => (
+                      <tr key={idx}>
+                        <td>{fmtDateTime(h.occurredAt)}</td>
+                        <td className="n" style={{ color: 'var(--bad)' }}>−{qtyUnit(h.quantity, h.unitName)}</td>
+                        <td className="n">{h.remainingQuantity != null ? qtyUnit(h.remainingQuantity, h.unitName) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
           {(mode === 'consume' || mode === 'discard') && (

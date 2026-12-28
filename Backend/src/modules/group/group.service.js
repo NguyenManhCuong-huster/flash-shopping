@@ -135,13 +135,28 @@ export async function renameGroup(ctx, body = {}) {
 export async function addMember(ctx, body = {}) {
   ensure(isPresent(body.username), '00101');
   const groupId = requireLeader(ctx, '00096', '00104');
+  ensure(!ctx.groupIsPersonal, '00096');
   const username = String(body.username).trim();
   try {
     await withTx(async (db) => {
       const target = await findUserByUsername(db, username);
       ensure(target, '00007');
-      const exists = await db.query('SELECT 1 FROM group_members WHERE user_id = $1', [target.id]);
-      ensure(!exists.rowCount, '00099');
+      const cur = (await db.query(
+        `SELECT gm.group_id, g.is_personal
+           FROM group_members gm
+           JOIN groups g ON g.id = gm.group_id
+          WHERE gm.user_id = $1
+          FOR UPDATE`,
+        [target.id],
+      )).rows[0];
+      if (cur) {
+        ensure(cur.is_personal, '00099');
+        await db.query('DELETE FROM group_members WHERE group_id = $1 AND user_id = $2', [cur.group_id, target.id]);
+        const empty = await db.query('SELECT count(*)::int AS n FROM group_members WHERE group_id = $1', [cur.group_id]);
+        if (empty.rows[0].n === 0) {
+          await db.query('DELETE FROM groups WHERE id = $1', [cur.group_id]);
+        }
+      }
       await db.query(`INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'member')`, [
         groupId,
         target.id,
