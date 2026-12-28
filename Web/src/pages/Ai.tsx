@@ -12,6 +12,9 @@ const TOOL_LABELS: Record<string, string> = {
   list_foods: 'Đang tra danh sách thực phẩm', list_shopping_sessions: 'Đang xem danh sách mua sắm', get_meal_plans: 'Đang xem lịch bữa ăn',
   check_meal_ingredients: 'Đang kiểm tra nguyên liệu', get_recipes: 'Đang tìm công thức', get_recipe_detail: 'Đang đọc công thức',
   suggest_recipes: 'Đang gợi ý món', get_group_members: 'Đang xem thành viên nhóm', read_attachment: 'Đang xem ảnh',
+  list_diet_profiles: 'Đang mở hướng dẫn chế độ ăn', get_diet_guideline: 'Đang đọc chỉ số dinh dưỡng',
+  get_family_diets: 'Đang xem chế độ ăn gia đình', check_recipe_diet: 'Đang kiểm tra món theo chế độ ăn',
+  suggest_diet_recipes: 'Đang xếp hạng món theo chế độ ăn', get_stats: 'Đang xem thống kê',
 };
 
 interface Live {

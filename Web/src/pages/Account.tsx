@@ -1,34 +1,87 @@
 import { useState } from 'react';
 import { groupApi, userApi } from '../api/endpoints';
 import type { Member } from '../api/types';
-import { Async, Field, Img, Pill, useAction, useConfirm, useLoad } from '../components/ui';
+import { Async, Field, Img, Modal, Pill, useAction, useConfirm, useLoad, useToast } from '../components/ui';
 import { useSession } from '../lib/session';
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{4,14}$/;
+const GROUP_CODE_RE = /^[A-Z0-9]{6,8}$/;
 
-/** UC02 - Quản lý nhóm gia đình. */
+/** UC02 - Quản lý nhóm gia đình (hỗ trợ nhóm cá nhân ngầm và mã mời nhóm). */
 export function GroupPage() {
   const s = useSession();
   const confirm = useConfirm();
+  const toast = useToast();
   const { run, busy } = useAction();
   const [name, setName] = useState('');
+  const [joinCode, setJoinCode] = useState('');
   const [username, setUsername] = useState('');
-  const { data, loading, error, reload } = useLoad(() => (s.hasGroup ? groupApi.get() : Promise.resolve(null)), [s.hasGroup]);
+  const [renaming, setRenaming] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const { data, loading, error, reload } = useLoad(() => (s.hasGroup ? groupApi.get() : Promise.resolve(null)), [s.hasGroup, s.isPersonalGroup]);
   const after = async () => {
     await s.refresh();
     reload();
   };
 
-  if (!s.hasGroup) {
+  const isPersonal = !s.hasGroup || s.isPersonalGroup || !!data?.group.isPersonal;
+
+  if (isPersonal) {
     return (
-      <div className="card" style={{ maxWidth: 480 }}>
-        <h1>Tạo nhóm gia đình</h1>
-        <p className="muted">Người tạo nhóm là trưởng nhóm, có thể thêm thành viên bằng tên người dùng.</p>
-        <Field label="Tên nhóm (tùy chọn)"><input value={name} onChange={(e) => setName(e.target.value)} placeholder={`Gia đình ${s.user?.name}`} /></Field>
-        <div className="row end"><button disabled={busy} onClick={async () => { if (await run(() => groupApi.create(name.trim() || undefined), 'Đã tạo nhóm')) after(); }}>Tạo nhóm</button></div>
-        <p className="muted">
-          Muốn tham gia nhóm có sẵn? {s.user?.username ? <>Gửi tên người dùng <b>@{s.user.username}</b> cho trưởng nhóm.</> : 'Hãy đặt tên người dùng trong Hồ sơ rồi gửi cho trưởng nhóm.'}
+      <div className="stack">
+        <div className="page-head">
+          <h1>Nhóm gia đình</h1>
+          {s.isPersonalGroup && <Pill tone="info">Đang ở chế độ cá nhân</Pill>}
+        </div>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Bạn đang sử dụng không gian cá nhân. Hãy tạo nhóm gia đình (giữ nguyên toàn bộ dữ liệu hiện có) hoặc nhập mã mời để tham gia nhóm cùng người thân.
         </p>
+        <div className="grid-2">
+          <div className="card stack">
+            <h2>Tạo nhóm gia đình</h2>
+            <p className="muted" style={{ margin: 0 }}>
+              Bạn sẽ là trưởng nhóm, có mã nhóm để mời thành viên và phân công đi chợ.
+            </p>
+            <Field label="Tên nhóm (tùy chọn)">
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`Gia đình ${s.user?.name}`} />
+            </Field>
+            <div className="row end">
+              <button disabled={busy} onClick={async () => {
+                if (await run(() => groupApi.create(name.trim() || undefined), 'Đã tạo nhóm gia đình')) {
+                  setName('');
+                  after();
+                }
+              }}>Tạo nhóm</button>
+            </div>
+          </div>
+
+          <div className="card stack">
+            <h2>Tham gia nhóm bằng mã mời</h2>
+            <p className="muted" style={{ margin: 0 }}>
+              Nhập mã nhóm 6–8 ký tự do trưởng nhóm chia sẻ, hoặc gửi tên người dùng{' '}
+              {s.user?.username ? <b>@{s.user.username}</b> : '(chưa đặt trong Hồ sơ)'} cho trưởng nhóm thêm trực tiếp.
+            </p>
+            <Field label="Mã nhóm">
+              <input
+                value={joinCode}
+                maxLength={8}
+                placeholder="VD: AB3D9K2P"
+                style={{ textTransform: 'uppercase', letterSpacing: 2 }}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+              />
+            </Field>
+            <div className="row end">
+              <button disabled={busy} onClick={async () => {
+                const code = joinCode.trim().toUpperCase();
+                if (!GROUP_CODE_RE.test(code)) return toast({ text: 'Mã nhóm gồm 6–8 ký tự chữ hoa và số', error: true });
+                if (await run(() => groupApi.join(code), 'Đã tham gia nhóm gia đình')) {
+                  setJoinCode('');
+                  after();
+                }
+              }}>Tham gia nhóm</button>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -45,52 +98,85 @@ export function GroupPage() {
     }
   };
 
+  async function copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast({ text: `Đã sao chép mã nhóm: ${code}` });
+    } catch {
+      toast({ text: `Mã nhóm của bạn: ${code}` });
+    }
+  }
+
   return (
     <Async loading={loading} error={error} empty={!data} onRetry={reload}>
-      <div className="page-head">
-        <h1>{data?.group.name}</h1>
-        {s.isLeader && (
-          <button className="ghost" onClick={async () => {
-            const n = prompt('Tên nhóm mới', data?.group.name);
-            if (n?.trim()) { await run(() => groupApi.rename(n.trim()), 'Đã đổi tên nhóm'); after(); }
-          }}>Đổi tên</button>
-        )}
-      </div>
-      <p className="muted">Thành viên chia sẻ chung danh sách mua sắm, tủ lạnh, công thức và kế hoạch bữa ăn.</p>
-      {s.isLeader && (
-        <div className="row" style={{ marginBottom: 12, maxWidth: 480 }}>
-          <input style={{ flex: 1 }} placeholder="Tên người dùng cần thêm" value={username} onChange={(e) => setUsername(e.target.value)} />
-          <button disabled={busy} onClick={async () => {
-            if (!USERNAME_RE.test(username.trim())) return alert('Tên người dùng 4-14 ký tự: chữ không dấu, số, dấu chấm, gạch dưới');
-            if (await run(() => groupApi.add(username.trim()), `Đã thêm ${username}`)) { setUsername(''); after(); }
-          }}>+ Thêm thành viên</button>
-        </div>
-      )}
-      <div className="list">
-        {members.map((m) => (
-          <div key={m.id} className="item">
-            <Img src={m.imageUrl} round />
-            <div className="grow">
-              <div className="title">{m.name}{m.id === s.user?.id && ' (bạn)'} {m.role === 'admin' && <Pill>Trưởng nhóm</Pill>}</div>
-              <div className="sub">{m.username ? `@${m.username}` : 'Chưa đặt username'}</div>
-            </div>
-            {s.isLeader && m.id !== s.user?.id && m.username && (
-              <>
-                <button className="small ghost" onClick={() => memberAction(m, 'leader')}>Chuyển trưởng nhóm</button>
-                <button className="small ghost" onClick={() => memberAction(m, 'remove')}>Xóa</button>
-              </>
+      {data && (
+        <>
+          <div className="page-head">
+            <h1>{data.group.name}</h1>
+            {data.group.groupCode && (
+              <button className="ghost" title="Sao chép mã mời nhóm" onClick={() => copyCode(data.group.groupCode)}>
+                🔑 Mã nhóm: <b>{data.group.groupCode}</b>
+              </button>
+            )}
+            {s.isLeader && (
+              <button className="ghost" onClick={() => { setNewGroupName(data.group.name); setRenaming(true); }}>Đổi tên</button>
             )}
           </div>
-        ))}
-      </div>
-      <div className="row end">
-        <button className="danger-btn" onClick={async () => {
-          const alone = members.length <= 1;
-          if (await confirm(alone ? 'Bạn là thành viên cuối cùng. Rời nhóm sẽ GIẢI TÁN nhóm và xóa toàn bộ dữ liệu của nhóm.' : 'Bạn sẽ không còn xem được dữ liệu của nhóm.', { title: 'Rời nhóm', ok: 'Rời nhóm' })) {
-            if (await run(() => groupApi.leave(), 'Đã rời nhóm')) after();
-          }
-        }}>Rời nhóm</button>
-      </div>
+          <p className="muted">Thành viên chia sẻ chung danh sách mua sắm, tủ lạnh, công thức và kế hoạch bữa ăn.</p>
+          {s.isLeader && (
+            <div className="row" style={{ marginBottom: 12, maxWidth: 480 }}>
+              <input style={{ flex: 1 }} placeholder="Tên người dùng cần thêm" value={username} onChange={(e) => setUsername(e.target.value)} />
+              <button disabled={busy} onClick={async () => {
+                if (!USERNAME_RE.test(username.trim())) return toast({ text: 'Tên người dùng 4–14 ký tự: chữ không dấu, số, dấu chấm, gạch dưới', error: true });
+                if (await run(() => groupApi.add(username.trim()), `Đã thêm ${username}`)) { setUsername(''); after(); }
+              }}>+ Thêm thành viên</button>
+            </div>
+          )}
+          <div className="list">
+            {members.map((m) => (
+              <div key={m.id} className="item">
+                <Img src={m.imageUrl} round />
+                <div className="grow">
+                  <div className="title">{m.name}{m.id === s.user?.id && ' (bạn)'} {m.role === 'leader' && <Pill>Trưởng nhóm</Pill>}</div>
+                  <div className="sub">{m.username ? `@${m.username}` : 'Chưa đặt username'}</div>
+                </div>
+                {s.isLeader && m.id !== s.user?.id && m.username && (
+                  <>
+                    <button className="small ghost" onClick={() => memberAction(m, 'leader')}>Chuyển trưởng nhóm</button>
+                    <button className="small ghost" onClick={() => memberAction(m, 'remove')}>Xóa</button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="row end">
+            <button className="danger-btn" onClick={async () => {
+              const alone = members.length <= 1;
+              if (await confirm(alone ? 'Bạn là thành viên cuối cùng. Rời nhóm sẽ GIẢI TÁN nhóm và đưa bạn về chế độ cá nhân.' : 'Bạn sẽ rời khỏi nhóm gia đình và chuyển về chế độ cá nhân.', { title: 'Rời nhóm', ok: 'Rời nhóm' })) {
+                if (await run(() => groupApi.leave(), 'Đã rời nhóm')) after();
+              }
+            }}>Rời nhóm</button>
+          </div>
+          {renaming && (
+            <Modal title="Đổi tên nhóm" onClose={() => setRenaming(false)}>
+              <Field label="Tên nhóm mới">
+                <input value={newGroupName} maxLength={100} onChange={(e) => setNewGroupName(e.target.value)} autoFocus />
+              </Field>
+              <div className="row end">
+                <button className="ghost" onClick={() => setRenaming(false)}>Hủy</button>
+                <button disabled={busy} onClick={async () => {
+                  const trimmed = newGroupName.trim();
+                  if (!trimmed) return toast({ text: 'Tên nhóm không được để trống', error: true });
+                  if (await run(() => groupApi.rename(trimmed), 'Đã đổi tên nhóm')) {
+                    setRenaming(false);
+                    after();
+                  }
+                }}>Lưu</button>
+              </div>
+            </Modal>
+          )}
+        </>
+      )}
     </Async>
   );
 }
@@ -101,6 +187,7 @@ const TIMEZONES = ['Asia/Ho_Chi_Minh', 'Asia/Bangkok', 'Asia/Singapore', 'Asia/T
 export function ProfilePage() {
   const s = useSession();
   const confirm = useConfirm();
+  const toast = useToast();
   const { run, busy } = useAction();
   const u = s.user!;
   const [f, setF] = useState({ name: u.name, username: u.username ?? '', language: u.language, timezone: u.timezone });
@@ -150,8 +237,8 @@ export function ProfilePage() {
           <Field label="Mật khẩu mới (6-20 ký tự)"><input type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></Field>
           <div className="row end">
             <button disabled={busy} onClick={async () => {
-              if (pw.next.length < 6 || pw.next.length > 20) return alert('Mật khẩu mới cần 6-20 ký tự');
-              if (pw.next === pw.old) return alert('Mật khẩu mới phải khác mật khẩu cũ');
+              if (pw.next.length < 6 || pw.next.length > 20) return toast({ text: 'Mật khẩu mới cần 6–20 ký tự', error: true });
+              if (pw.next === pw.old) return toast({ text: 'Mật khẩu mới phải khác mật khẩu cũ', error: true });
               if (await run(() => userApi.changePassword(pw.old, pw.next), 'Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất.')) setPw({ old: '', next: '' });
             }}>Đổi mật khẩu</button>
           </div>

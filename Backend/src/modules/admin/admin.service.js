@@ -1,9 +1,216 @@
+import { env } from '../../config/env.js';
 import { query, withTx } from '../../db/pool.js';
 import { result } from '../../common/errors.js';
 import { ensure, isoDate, isPresent, pageMeta, parsePage, toId } from '../../common/validate.js';
 import { audit } from '../../common/audit.js';
 import { revokeAllSessions } from '../auth/token.service.js';
 import { toUserDto } from '../user/user.mapper.js';
+import { aiConfigured } from '../ai/llm.gateway.js';
+import { getPushProvider } from '../notification/push.provider.js';
+
+/** GET admin/monitoring/?days=7|14|30 - Tổng quan giám sát hệ thống, AI, Push và nhật ký (không lộ dữ liệu riêng gia đình). */
+export async function getMonitoring(ctx, q = {}) {
+  const rawDays = Number.parseInt(q.days, 10);
+  const days = Number.isFinite(rawDays) ? Math.min(90, Math.max(1, rawDays)) : 14;
+  const tz = ctx.timezone || 'Asia/Ho_Chi_Minh';
+
+  const dbStart = Date.now();
+  await query('SELECT 1');
+  const dbLatencyMs = Date.now() - dbStart;
+
+  const [
+    usersRes,
+    groupsRes,
+    sessionsRes,
+    auditSourceRes,
+    auditTopRes,
+    auditDailyRes,
+    aiConvRes,
+    aiDailyRes,
+    aiActionStatusRes,
+    aiTopToolsRes,
+    notifStatusRes,
+    notifTypeRes,
+    devicesRes,
+  ] = await Promise.all([
+    query(
+      `SELECT count(*)::int AS total,
+              count(*) FILTER (WHERE is_active)::int AS active,
+              count(*) FILTER (WHERE NOT is_active)::int AS locked,
+              count(*) FILTER (WHERE email_verified_at IS NOT NULL)::int AS verified,
+              count(*) FILTER (WHERE system_role = 'admin')::int AS admins,
+              count(*) FILTER (WHERE created_at >= now() - make_interval(days => $1::int))::int AS new_in_period
+         FROM users`,
+      [days],
+    ),
+    query(
+      `SELECT count(*)::int AS total,
+              count(*) FILTER (WHERE NOT is_personal)::int AS family,
+              count(*) FILTER (WHERE is_personal)::int AS personal,
+              COALESCE((
+                SELECT round(avg(cnt)::numeric, 2)::float8
+                  FROM (
+                    SELECT count(*) AS cnt
+                      FROM group_members gm
+                      JOIN groups g2 ON g2.id = gm.group_id
+                     WHERE NOT g2.is_personal
+                     GROUP BY gm.group_id
+                  ) s
+              ), 0) AS avg_members_per_family
+         FROM groups`,
+    ),
+    query(`SELECT count(*)::int AS active FROM auth_sessions WHERE revoked_at IS NULL AND expires_at > now()`),
+    query(
+      `SELECT source, count(*)::int AS n
+         FROM audit_logs
+        WHERE occurred_at >= now() - make_interval(days => $1::int)
+        GROUP BY source`,
+      [days],
+    ),
+    query(
+      `SELECT action, count(*)::int AS n
+         FROM audit_logs
+        WHERE occurred_at >= now() - make_interval(days => $1::int)
+        GROUP BY action
+        ORDER BY n DESC, action
+        LIMIT 10`,
+      [days],
+    ),
+    query(
+      `SELECT to_char((occurred_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS day,
+              count(*) FILTER (WHERE source = 'app')::int AS app,
+              count(*) FILTER (WHERE source = 'ai')::int AS ai,
+              count(*) FILTER (WHERE source = 'system')::int AS system
+         FROM audit_logs
+        WHERE occurred_at >= now() - make_interval(days => $1::int)
+        GROUP BY 1
+        ORDER BY 1`,
+      [days, tz],
+    ),
+    query(`SELECT count(*)::int AS total FROM ai_conversations`),
+    query(
+      `SELECT to_char(usage_date, 'YYYY-MM-DD') AS day,
+              COALESCE(sum(request_count), 0)::bigint AS requests,
+              COALESCE(sum(input_tokens), 0)::bigint AS input_tokens,
+              COALESCE(sum(output_tokens), 0)::bigint AS output_tokens
+         FROM ai_usage_daily
+        WHERE usage_date >= (now() AT TIME ZONE $2)::date - ($1::int - 1)
+        GROUP BY 1
+        ORDER BY 1`,
+      [days, tz],
+    ),
+    query(
+      `SELECT status, count(*)::int AS n
+         FROM ai_actions
+        WHERE created_at >= now() - make_interval(days => $1::int)
+        GROUP BY status`,
+      [days],
+    ),
+    query(
+      `SELECT tool_name,
+              count(*)::int AS total,
+              count(*) FILTER (WHERE status = 'failed')::int AS failed
+         FROM ai_actions
+        WHERE created_at >= now() - make_interval(days => $1::int)
+        GROUP BY tool_name
+        ORDER BY total DESC, tool_name
+        LIMIT 10`,
+      [days],
+    ),
+    query(
+      `SELECT push_status, count(*)::int AS n
+         FROM notifications
+        WHERE created_at >= now() - make_interval(days => $1::int)
+        GROUP BY push_status`,
+      [days],
+    ),
+    query(
+      `SELECT type, count(*)::int AS n
+         FROM notifications
+        WHERE created_at >= now() - make_interval(days => $1::int)
+        GROUP BY type
+        ORDER BY n DESC, type`,
+      [days],
+    ),
+    query(`SELECT count(*)::int AS active FROM device_tokens WHERE is_active`),
+  ]);
+
+  const bySource = { app: 0, ai: 0, system: 0 };
+  for (const r of auditSourceRes.rows) if (r.source in bySource) bySource[r.source] = r.n;
+
+  const actionsByStatus = { proposed: 0, executing: 0, executed: 0, rejected: 0, failed: 0, expired: 0 };
+  for (const r of aiActionStatusRes.rows) actionsByStatus[r.status] = r.n;
+
+  const byPushStatus = { pending: 0, sent: 0, failed: 0, skipped: 0 };
+  for (const r of notifStatusRes.rows) if (r.push_status in byPushStatus) byPushStatus[r.push_status] = r.n;
+
+  const dailyUsage = aiDailyRes.rows.map((r) => ({
+    date: r.day,
+    requests: Number(r.requests),
+    inputTokens: Number(r.input_tokens),
+    outputTokens: Number(r.output_tokens),
+  }));
+
+  const mem = process.memoryUsage();
+  const toMb = (b) => Math.round((b / 1048576) * 10) / 10;
+  const u = usersRes.rows[0];
+  const g = groupsRes.rows[0];
+
+  return result('00565', {
+    days,
+    generatedAt: new Date().toISOString(),
+    system: {
+      status: 'ok',
+      dbConnected: true,
+      dbLatencyMs,
+      nodeVersion: process.version,
+      env: env.nodeEnv,
+      uptimeSeconds: Math.floor(process.uptime()),
+      memoryMb: { rss: toMb(mem.rss), heapUsed: toMb(mem.heapUsed), heapTotal: toMb(mem.heapTotal) },
+      ai: { configured: aiConfigured(), provider: env.ai.provider, model: env.ai.model },
+      push: { provider: getPushProvider().name },
+      expiryReminderDays: env.expiryReminderDays,
+    },
+    users: {
+      total: u.total,
+      active: u.active,
+      locked: u.locked,
+      verified: u.verified,
+      admins: u.admins,
+      newInPeriod: u.new_in_period,
+    },
+    groups: {
+      total: g.total,
+      family: g.family,
+      personal: g.personal,
+      avgMembersPerFamily: Number(g.avg_members_per_family),
+    },
+    sessions: {
+      activeAuthSessions: sessionsRes.rows[0].active,
+    },
+    activity: {
+      totalAuditLogsInPeriod: bySource.app + bySource.ai + bySource.system,
+      bySource,
+      topActions: auditTopRes.rows.map((r) => ({ action: r.action, count: r.n })),
+      dailyAudit: auditDailyRes.rows.map((r) => ({ date: r.day, app: r.app, ai: r.ai, system: r.system })),
+    },
+    ai: {
+      totalConversations: aiConvRes.rows[0].total,
+      requestsInPeriod: dailyUsage.reduce((s, d) => s + d.requests, 0),
+      inputTokensInPeriod: dailyUsage.reduce((s, d) => s + d.inputTokens, 0),
+      outputTokensInPeriod: dailyUsage.reduce((s, d) => s + d.outputTokens, 0),
+      dailyUsage,
+      actionsByStatus,
+      topTools: aiTopToolsRes.rows.map((r) => ({ tool: r.tool_name, total: r.total, failed: r.failed })),
+    },
+    notifications: {
+      totalInPeriod: byPushStatus.pending + byPushStatus.sent + byPushStatus.failed + byPushStatus.skipped,
+      byPushStatus,
+      byType: notifTypeRes.rows.map((r) => ({ type: r.type, count: r.n })),
+      activeDevices: devicesRes.rows[0].active,
+    },
+  });
+}
 
 /** GET admin/logs/?page&limit&action&userId&source&from&to */
 export async function getLogs(ctx, q = {}) {

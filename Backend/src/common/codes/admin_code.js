@@ -20,4 +20,5 @@ export const adminCodes = {
     '00138': [404, 'Không tìm thấy danh mục thực phẩm phù hợp. Vui lòng thử lại.'],
     '00141': [200, 'Cập nhật danh mục thực phẩm thành công.'],
     '00144': [200, 'Xóa danh mục thực phẩm thành công.'],
+    '00565': [200, 'Tải dữ liệu giám sát hệ thống thành công.'],
 };

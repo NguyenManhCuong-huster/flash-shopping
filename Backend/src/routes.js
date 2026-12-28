@@ -63,6 +63,7 @@ r.post('/admin/unit', admin, h((req) => UnitService.create(req.ctx, req.body?.un
 r.put('/admin/unit', admin, h((req) => UnitService.rename(req.ctx, req.body?.oldName, req.body?.newName)));
 r.delete('/admin/unit', admin, h((req) => UnitService.remove(req.ctx, req.body?.unitName)));
 r.get('/admin/logs', admin, h((req) => Admin.getLogs(req.ctx, req.query)));
+r.get('/admin/monitoring', admin, h((req) => Admin.getMonitoring(req.ctx, req.query)));
 r.get('/admin/users', admin, h((req) => Admin.listUsers(req.ctx, req.query)));
 r.put('/admin/users', admin, h((req) => Admin.updateUser(req.ctx, req.body)));
 

@@ -12,6 +12,8 @@ export interface Paged {
   totalPages: number;
 }
 
+export type GroupRole = 'leader' | 'member';
+
 export interface User {
   id: number;
   email: string;
@@ -21,8 +23,10 @@ export interface User {
   timezone: string;
   imageUrl: string | null;
   isActive: boolean;
+  emailVerified?: boolean;
   systemRole: 'user' | 'admin';
-  group?: { id: number; name: string; role: 'admin' | 'member' } | null;
+  createdAt?: string;
+  group?: { id: number; name: string; role: GroupRole; isPersonal?: boolean } | null;
   groupId?: number | null;
   groupRole?: string | null;
 }
@@ -32,13 +36,16 @@ export interface Member {
   name: string;
   username: string | null;
   imageUrl: string | null;
-  role: 'admin' | 'member';
+  role: GroupRole;
   joinedAt: string;
 }
 
 export interface Group {
   id: number;
   name: string;
+  groupCode: string;
+  isPersonal?: boolean;
+  createdAt?: string;
   members: Member[];
 }
 
@@ -53,6 +60,13 @@ export interface Food {
 export type Location = 'cool' | 'freezer' | 'other';
 export const LOCATIONS: Record<Location, string> = { cool: 'Ngăn mát', freezer: 'Ngăn đông', other: 'Khác' };
 
+export interface FridgeUsageEntry {
+  quantity: number;
+  remainingQuantity: number | null;
+  unitName: string;
+  occurredAt: string;
+}
+
 export interface FridgeItem {
   id: number;
   food: Food;
@@ -63,6 +77,10 @@ export interface FridgeItem {
   version: number;
   status: 'fresh' | 'expiring' | 'expired';
   daysLeft: number;
+  storedAt?: string;
+  purchasedAt?: string | null;
+  batchCode?: string | null;
+  usageHistory?: FridgeUsageEntry[];
 }
 
 export interface FridgeSummary {
@@ -103,15 +121,21 @@ export interface FoodRef {
   imageUrl?: string | null;
 }
 
-export type MealName = 'breakfast' | 'lunch' | 'dinner';
-export const MEALS: MealName[] = ['breakfast', 'lunch', 'dinner'];
+export type MealPeriod = 'breakfast' | 'lunch' | 'dinner';
+export type MealName = MealPeriod;
+export const MEALS: MealPeriod[] = ['breakfast', 'lunch', 'dinner'];
+export const MEAL_LABELS: Record<MealPeriod, string> = {
+  breakfast: 'Sáng',
+  lunch: 'Trưa',
+  dinner: 'Tối',
+};
 
 export interface MealPlan {
   id: number;
-  date: string;
   plannedAt: string;
-  mealName: MealName;
-  recipe: { id: number; name: string } | null;
+  mealPeriod: MealPeriod;
+  recipe: { id: number; name: string; cookingTimeMinutes?: number; servings?: number } | null;
+  ingredients?: IngredientStatus[];
 }
 
 export interface IngredientStatus {
@@ -129,13 +153,23 @@ export interface RecipeStep {
   description: string;
 }
 
+export interface RecipeIngredient {
+  foodId: number;
+  foodName: string;
+  unit: string;
+  quantity: number | null;
+  isMainIngredient?: boolean;
+}
+
 export interface Recipe {
   id: number;
   name: string;
   description: string;
+  cookingTimeMinutes: number;
+  servings: number;
   createdById: number;
   createdByName: string;
-  ingredients: { foodId: number; foodName: string; unit: string; quantity: number | null }[];
+  ingredients: RecipeIngredient[];
   steps: RecipeStep[];
 }
 
@@ -153,7 +187,7 @@ export interface Notification {
   type: string;
   title: string;
   body: string;
-  data: { fridgeItemId?: number; foodName?: string };
+  data: { fridgeItemId?: number; foodName?: string; sessionId?: number; screen?: string; action?: string };
   read: boolean;
   createdAt: string;
 }
@@ -187,7 +221,82 @@ export interface AuditLog {
   entityId: number | null;
   occurredAt: string;
   source: string;
+  metadata?: Record<string, unknown>;
+  aiActionId?: number | null;
   actor: { id: number; email: string; name: string } | null;
+}
+
+export interface AdminAiActionLog {
+  actionId: number;
+  conversationId: number;
+  tool: string;
+  riskLevel: 'read' | 'write' | 'destructive';
+  summary: string;
+  arguments: Record<string, unknown>;
+  status: string;
+  dependsOn: number | null;
+  resultCode: string | null;
+  result: unknown;
+  expiresAt: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  executedAt: string | null;
+  user: { id: number; email: string; name: string };
+}
+
+export interface AdminMonitoringData {
+  days: number;
+  generatedAt: string;
+  system: {
+    status: string;
+    dbConnected: boolean;
+    dbLatencyMs: number;
+    nodeVersion: string;
+    env: string;
+    uptimeSeconds: number;
+    memoryMb: { rss: number; heapUsed: number; heapTotal: number };
+    ai: { configured: boolean; provider: string; model: string };
+    push: { provider: string };
+    expiryReminderDays: number;
+  };
+  users: {
+    total: number;
+    active: number;
+    locked: number;
+    verified: number;
+    admins: number;
+    newInPeriod: number;
+  };
+  groups: {
+    total: number;
+    family: number;
+    personal: number;
+    avgMembersPerFamily: number;
+  };
+  sessions: {
+    activeAuthSessions: number;
+  };
+  activity: {
+    totalAuditLogsInPeriod: number;
+    bySource: { app: number; ai: number; system: number };
+    topActions: { action: string; count: number }[];
+    dailyAudit: { date: string; app: number; ai: number; system: number }[];
+  };
+  ai: {
+    totalConversations: number;
+    requestsInPeriod: number;
+    inputTokensInPeriod: number;
+    outputTokensInPeriod: number;
+    dailyUsage: { date: string; requests: number; inputTokens: number; outputTokens: number }[];
+    actionsByStatus: Record<string, number>;
+    topTools: { tool: string; total: number; failed: number }[];
+  };
+  notifications: {
+    totalInPeriod: number;
+    byPushStatus: { pending: number; sent: number; failed: number; skipped: number };
+    byType: { type: string; count: number }[];
+    activeDevices: number;
+  };
 }
 
 export interface AiConversation {

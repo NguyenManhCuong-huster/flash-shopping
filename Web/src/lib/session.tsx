@@ -7,6 +7,7 @@ interface Session {
   user: User | null;
   ready: boolean;
   hasGroup: boolean;
+  isPersonalGroup: boolean;
   isLeader: boolean;
   isAdmin: boolean;
   unread: number;
@@ -72,7 +73,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user,
       ready,
       hasGroup: !!user?.group,
-      isLeader: user?.group?.role === 'admin',
+      isPersonalGroup: !!user?.group?.isPersonal,
+      isLeader: user?.group?.role === 'leader',
       isAdmin: user?.systemRole === 'admin',
       unread,
       expiredMessage,

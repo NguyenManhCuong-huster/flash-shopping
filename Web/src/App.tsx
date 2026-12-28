@@ -49,12 +49,16 @@ export default function App() {
           {MORE.map((n) => (
             <NavLink key={n.to} to={n.to}>{n.icon} {n.label}</NavLink>
           ))}
-          {s.isAdmin && <NavLink to="/admin">🛡️ Quản trị</NavLink>}
+          {s.isAdmin && <NavLink to="/admin">🛡️ Quản trị & Giám sát</NavLink>}
           <div className="sep" />
           <div className="pad muted" style={{ fontSize: 13 }}>
             {s.user.name}
             <br />
-            {s.user.group ? `${s.user.group.name} · ${s.isLeader ? 'Trưởng nhóm' : 'Thành viên'}` : 'Chưa có nhóm'}
+            {s.user.group
+              ? s.isPersonalGroup
+                ? 'Chế độ cá nhân'
+                : `${s.user.group.name} · ${s.isLeader ? 'Trưởng nhóm' : 'Thành viên'}`
+              : 'Chưa có nhóm'}
           </div>
           <a href="#" onClick={(e) => { e.preventDefault(); s.logout(); }}>🚪 Đăng xuất</a>
         </nav>

@@ -4,7 +4,15 @@ import { Async, useAction, useLoad } from '../components/ui';
 import { relativeTime } from '../lib/format';
 import { useSession } from '../lib/session';
 
-/** UC06 - hộp thư nhắc hạn sử dụng; bấm thông báo => mở chi tiết thực phẩm. */
+function iconOf(type: string) {
+  if (type === 'food_expired') return '⛔';
+  if (type === 'food_expiring') return '⏰';
+  if (type === 'shopping_session_complete' || type === 'purchase_complete') return '✅';
+  if (type === 'shopping_session_assigned') return '🛒';
+  return '🔔';
+}
+
+/** UC06 - hộp thư thông báo; bấm thông báo => mở chi tiết thực phẩm hoặc phiên mua sắm. */
 export function NotificationsPage() {
   const s = useSession();
   const nav = useNavigate();
@@ -21,7 +29,7 @@ export function NotificationsPage() {
           reload();
         }}>Đánh dấu đã đọc tất cả</button>
       </div>
-      <Async loading={loading} error={error} empty={!items.length} onRetry={reload} emptyText="Chưa có thông báo. Ứng dụng sẽ nhắc trước khi thực phẩm hết hạn 3 ngày.">
+      <Async loading={loading} error={error} empty={!items.length} onRetry={reload} emptyText="Chưa có thông báo. Ứng dụng sẽ nhắc trước khi thực phẩm hết hạn 3 ngày hoặc khi có phiên mua sắm mới.">
         <div className="list">
           {items.map((n) => (
             <div key={n.id} className="item click" style={{ background: n.read ? undefined : 'var(--primary-soft)' }} onClick={async () => {
@@ -29,10 +37,11 @@ export function NotificationsPage() {
                 await insightApi.markRead([n.id]).catch(() => {});
                 s.refreshUnread();
               }
-              if (n.data.fridgeItemId) nav(`/fridge/${n.data.fridgeItemId}`);
+              if (n.data?.fridgeItemId) nav(`/fridge/${n.data.fridgeItemId}`);
+              else if (n.data?.sessionId) nav(`/shopping/${n.data.sessionId}`);
               else reload();
             }}>
-              <span style={{ fontSize: 20 }}>{n.type === 'food_expired' ? '⛔' : '⏰'}</span>
+              <span style={{ fontSize: 20 }}>{iconOf(n.type)}</span>
               <div className="grow">
                 <div className="title" style={{ fontWeight: n.read ? 'normal' : 'bold' }}>{n.title}</div>
                 <div className="sub">{n.body}</div>
