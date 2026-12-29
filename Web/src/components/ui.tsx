@@ -117,7 +117,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, [onClose]);
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${wide ? 'wide' : ''}`}>
+      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h3>{title}</h3>
           <button className="icon" onClick={onClose} aria-label="Đóng">✕</button>
@@ -214,7 +214,12 @@ export function FoodPicker({ value, onChange, placeholder = 'Tìm thực phẩm.
       />
       {open && (
         <div className="picker-list">
-          {items.length === 0 && <div className="muted pad">Không có thực phẩm phù hợp — thêm ở mục Thực phẩm.</div>}
+          {items.length === 0 && (
+            <div className="muted pad">
+              Không có thực phẩm phù hợp.{' '}
+              <Link to="/foods" onMouseDown={(e) => e.preventDefault()}>Mở Thực phẩm để thêm món hoặc chọn danh mục phổ biến</Link>
+            </div>
+          )}
           {items.map((f) => (
             <div key={f.id} className="picker-item" onMouseDown={() => onChange(f)}>
               <Img src={f.imageUrl} size={28} /> {f.name} <span className="muted">· {f.category.name} · {f.unit.name}</span>
