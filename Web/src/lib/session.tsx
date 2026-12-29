@@ -84,8 +84,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await refresh();
       },
       logout: async () => {
-        await authApi.logout();
-        setUser(null);
+        try {
+          await authApi.logout();
+        } finally {
+          setUser(null);
+          setUnread(0);
+        }
       },
       refresh,
       setUser,

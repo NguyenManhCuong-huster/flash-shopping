@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { authApi } from '../api/endpoints';
+import { Icon } from '../components/Icon';
 import { Field, useToast } from '../components/ui';
 import { useSession } from '../lib/session';
 
@@ -126,6 +127,19 @@ export function AuthPage() {
     }
   }
 
+  const title =
+    mode.kind === 'login'
+      ? 'Chào mừng trở lại'
+      : mode.kind === 'register'
+        ? 'Tạo tài khoản'
+        : mode.kind === 'verify'
+          ? 'Xác minh email'
+          : mode.kind === 'forgot'
+            ? 'Quên mật khẩu'
+            : mode.kind === 'forgot-verify'
+              ? 'Xác minh mã OTP'
+              : 'Đặt mật khẩu mới';
+
   const subtitle =
     mode.kind === 'login'
       ? 'Mua sắm, tủ lạnh và bữa ăn cho cả nhà'
@@ -152,82 +166,102 @@ export function AuthPage() {
 
   return (
     <div className="auth">
-      <form className="card stack" onSubmit={submit} noValidate>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 46 }}>🧺</div>
-          <h1>Đi chợ tiện lợi</h1>
-          <p className="muted">{subtitle}</p>
+      <aside className="auth-story">
+        <div className="auth-brand"><Icon name="basket" size={28} /> Đi chợ tiện lợi</div>
+        <div className="auth-intro">
+          <span className="auth-kicker">MỘT GÓC BẾP, CẢ GIA ĐÌNH</span>
+          <h2>Đi chợ gọn hơn.<br />Bữa ăn vui hơn.</h2>
+          <p>Cùng lên danh sách, chăm chút tủ lạnh và chuẩn bị những bữa ăn đủ đầy.</p>
         </div>
-        {session.expiredMessage && mode.kind === 'login' && <p className="danger">{session.expiredMessage}</p>}
+        <div className="pantry-illustration" aria-hidden="true">
+          <div className="pantry-shelf">
+            <Icon name="foods" size={56} />
+            <Icon name="diet" size={60} />
+            <Icon name="fridge" size={70} />
+          </div>
+          <span>Từ danh sách nhỏ đến bữa cơm nhà</span>
+        </div>
+        <div className="auth-story-footer">Mua đúng thứ cần. Dùng hết thứ có.</div>
+      </aside>
+      <div className="auth-form-area">
+        <form className="card stack" onSubmit={submit} noValidate>
+          <div style={{ textAlign: 'center' }}>
+            <div className="login-symbol"><Icon name="basket" size={30} /></div>
+            <h1>{title}</h1>
+            <p className="muted">{subtitle}</p>
+          </div>
+          {session.expiredMessage && mode.kind === 'login' && <p className="danger">{session.expiredMessage}</p>}
 
-        {(mode.kind === 'verify' || mode.kind === 'forgot-verify') && (
-          <Field label="Mã xác minh" error={errors.code} hint="Môi trường dev: xem email tại http://localhost:8025">
-            <input value={form.code} onChange={set('code')} maxLength={6} inputMode="numeric" autoFocus style={{ fontSize: 22, letterSpacing: 8, textAlign: 'center' }} />
-          </Field>
-        )}
-
-        {mode.kind === 'forgot' && (
-          <Field label="Email tài khoản" error={errors.email}>
-            <input type="email" value={form.email} onChange={set('email')} autoComplete="email" autoFocus />
-          </Field>
-        )}
-
-        {mode.kind === 'forgot-reset' && (
-          <>
-            <Field label="Mật khẩu mới (6–20 ký tự)" error={errors.password}>
-              <input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" autoFocus />
+          {(mode.kind === 'verify' || mode.kind === 'forgot-verify') && (
+            <Field label="Mã xác minh" error={errors.code} hint="Môi trường dev: xem email tại http://localhost:8025">
+              <input value={form.code} onChange={set('code')} maxLength={6} inputMode="numeric" autoFocus style={{ fontSize: 22, letterSpacing: 8, textAlign: 'center' }} />
             </Field>
-            <Field label="Nhập lại mật khẩu mới" error={errors.confirm}>
-              <input type="password" value={form.confirm} onChange={set('confirm')} autoComplete="new-password" />
-            </Field>
-          </>
-        )}
+          )}
 
-        {(mode.kind === 'login' || mode.kind === 'register') && (
-          <>
-            {mode.kind === 'register' && (
-              <Field label="Họ tên" error={errors.name}>
-                <input value={form.name} onChange={set('name')} autoFocus />
-              </Field>
-            )}
-            <Field label="Tên người dùng" error={errors.username} hint={mode.kind === 'register' ? 'Dùng để đăng nhập và để trưởng nhóm thêm bạn vào nhóm' : undefined}>
-              <input value={form.username} onChange={set('username')} autoComplete="username" autoFocus={mode.kind === 'login'} />
+          {mode.kind === 'forgot' && (
+            <Field label="Email tài khoản" error={errors.email}>
+              <input type="email" value={form.email} onChange={set('email')} autoComplete="email" autoFocus />
             </Field>
-            {mode.kind === 'register' && (
-              <Field label="Email" error={errors.email}>
-                <input type="email" value={form.email} onChange={set('email')} autoComplete="email" />
-              </Field>
-            )}
-            <Field label="Mật khẩu" error={errors.password}>
-              <input type="password" value={form.password} onChange={set('password')} autoComplete={mode.kind === 'login' ? 'current-password' : 'new-password'} />
-            </Field>
-            {mode.kind === 'register' && (
-              <Field label="Nhập lại mật khẩu" error={errors.confirm}>
-                <input type="password" value={form.confirm} onChange={set('confirm')} />
-              </Field>
-            )}
-          </>
-        )}
+          )}
 
-        <button type="submit" disabled={busy} style={{ width: '100%', justifyContent: 'center', padding: 11 }}>
-          {busy && <span className="spinner" />} {submitLabel}
-        </button>
-        <div className="row" style={{ justifyContent: 'center', gap: 14 }}>
-          {mode.kind === 'login' ? (
+          {mode.kind === 'forgot-reset' && (
             <>
-              <button type="button" className="link" onClick={() => switchMode({ kind: 'register' })}>Chưa có tài khoản? Đăng ký</button>
-              <button type="button" className="link" onClick={() => switchMode({ kind: 'forgot' })}>Quên mật khẩu?</button>
-            </>
-          ) : (
-            <>
-              {(mode.kind === 'verify' || mode.kind === 'forgot-verify') && (
-                <button type="button" className="link" onClick={resend}>Gửi lại mã</button>
-              )}
-              <button type="button" className="link" onClick={() => switchMode({ kind: 'login' })}>Quay lại đăng nhập</button>
+              <Field label="Mật khẩu mới (6–20 ký tự)" error={errors.password}>
+                <input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" autoFocus />
+              </Field>
+              <Field label="Nhập lại mật khẩu mới" error={errors.confirm}>
+                <input type="password" value={form.confirm} onChange={set('confirm')} autoComplete="new-password" />
+              </Field>
             </>
           )}
-        </div>
-      </form>
+
+          {(mode.kind === 'login' || mode.kind === 'register') && (
+            <>
+              {mode.kind === 'register' && (
+                <Field label="Họ tên" error={errors.name}>
+                  <input value={form.name} onChange={set('name')} autoFocus />
+                </Field>
+              )}
+              <Field label="Tên người dùng" error={errors.username} hint={mode.kind === 'register' ? 'Dùng để đăng nhập và để trưởng nhóm thêm bạn vào nhóm' : undefined}>
+                <input value={form.username} onChange={set('username')} autoComplete="username" autoFocus={mode.kind === 'login'} />
+              </Field>
+              {mode.kind === 'register' && (
+                <Field label="Email" error={errors.email}>
+                  <input type="email" value={form.email} onChange={set('email')} autoComplete="email" />
+                </Field>
+              )}
+              <Field label="Mật khẩu" error={errors.password}>
+                <input type="password" value={form.password} onChange={set('password')} autoComplete={mode.kind === 'login' ? 'current-password' : 'new-password'} />
+              </Field>
+              {mode.kind === 'register' && (
+                <Field label="Nhập lại mật khẩu" error={errors.confirm}>
+                  <input type="password" value={form.confirm} onChange={set('confirm')} />
+                </Field>
+              )}
+            </>
+          )}
+
+          <button type="submit" disabled={busy} style={{ width: '100%', justifyContent: 'center', padding: 11 }}>
+            {busy && <span className="spinner" />} {submitLabel}
+          </button>
+          <div className="row" style={{ justifyContent: 'center', gap: 14 }}>
+            {mode.kind === 'login' ? (
+              <>
+                <button type="button" className="link" onClick={() => switchMode({ kind: 'register' })}>Chưa có tài khoản? Đăng ký</button>
+                <button type="button" className="link" onClick={() => switchMode({ kind: 'forgot' })}>Quên mật khẩu?</button>
+              </>
+            ) : (
+              <>
+                {(mode.kind === 'verify' || mode.kind === 'forgot-verify') && (
+                  <button type="button" className="link" onClick={resend}>Gửi lại mã</button>
+                )}
+                <button type="button" className="link" onClick={() => switchMode({ kind: 'login' })}>Quay lại đăng nhập</button>
+              </>
+            )}
+          </div>
+        </form>
+        <p className="auth-bottom">Đi chợ tiện lợi · Không gian bếp của gia đình bạn</p>
+      </div>
     </div>
   );
 }
