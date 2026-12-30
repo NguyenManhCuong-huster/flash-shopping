@@ -11,6 +11,13 @@ ALTER TABLE meal_plans
 ALTER TABLE meal_plans
     DROP CONSTRAINT IF EXISTS meal_plans_meal_name_check;
 
+-- 3b. Chuyển dữ liệu cũ (sáng/trưa/tối) sang giá trị mới trước khi áp ràng buộc
+UPDATE meal_plans SET meal_period = CASE meal_period
+    WHEN 'sáng' THEN 'breakfast'
+    WHEN 'trưa' THEN 'lunch'
+    WHEN 'tối'  THEN 'dinner'
+    ELSE meal_period END;
+
 -- 4. Tạo CHECK constraint mới
 ALTER TABLE meal_plans
     ADD CONSTRAINT meal_plans_meal_period_check
@@ -21,3 +28,6 @@ ALTER TABLE meal_plans
 -- 5. Bổ sung cột date
 ALTER TABLE meal_plans
     ADD COLUMN IF NOT EXISTS date DATE NOT NULL DEFAULT CURRENT_DATE;
+
+-- 5b. Dòng cũ: lấy ngày từ planned_at thay vì ngày chạy migration
+UPDATE meal_plans SET date = (planned_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date WHERE planned_at IS NOT NULL;

@@ -53,7 +53,7 @@ export async function generateSuggestions({ groupId = null, force = false } = {}
         {
           foodName: it.name,
           useWithin: it.use_within,
-          actions: recipe ? [{ tool: 'create_meal_plan', arguments: { recipeName: recipe.name, timestamp: today, name: 'tối' } }] : [],
+          actions: recipe ? [{ tool: 'create_meal_plan', arguments: { recipeName: recipe.name, timestamp: today, name: 'dinner' } }] : [],
         },
         it.use_within,
       );

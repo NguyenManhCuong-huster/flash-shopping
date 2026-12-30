@@ -109,7 +109,7 @@ async function main() {
   const C = await newUser('out');
 
   section('UC02 Nhóm gia đình');
-  expect('B xem nhóm khi chưa có nhóm', await call('GET', '/user/group', { token: B.token }), '00096');
+  expect('B chưa vào gia đình => có nhóm cá nhân', await call('GET', '/user/group', { token: B.token }), '00097', (d) => d.group.isPersonal === true);
   expect('A tạo nhóm', await call('POST', '/user/group', { token: A.token, body: { name: 'Nhà A' } }), '00095');
   expect('A tạo nhóm lần 2', await call('POST', '/user/group', { token: A.token }), '00093');
   expect('A thêm B', await call('POST', '/user/group/add', { token: A.token, body: { username: B.username } }), '00102');
@@ -168,7 +168,7 @@ async function main() {
   expect('Giao cho người nhóm khác', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'Đi chợ', assignToUsername: C.username } }), '00104');
   expect('Thiếu tên danh sách', await call('POST', '/shopping/sessions', { token: A.token, body: { name: '' } }), '00005');
   expect('Tên danh sách quá dài', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'x'.repeat(151) } }), '00239');
-  const un = expect('Tạo danh sách chưa giao ai', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'Nháp' } }), '00249', (d) => d.session.assignedTo.id === null);
+  const un = expect('Tạo danh sách không chọn người => giao cho người tạo', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'Nháp' } }), '00249', (d) => d.session.assignedTo?.username === A.username);
   expect('Xóa danh sách nháp', await call('DELETE', S(un.data.sessionId), { token: A.token, body: { sessionId: un.data.sessionId } }), '00275');
   const sl = expect('A tạo danh sách giao cho B', await call('POST', '/shopping/sessions', { token: A.token, body: { name: 'Đi chợ sáng', assignToUsername: B.username } }), '00249');
   const sessionId = sl.data.sessionId;
@@ -232,8 +232,8 @@ async function main() {
   );
   expect('Công thức thiếu bước làm', await call('POST', '/recipe', { token: B.token, body: { name: 'Thiếu bước', description: 'abc', steps: [] } }), '00539');
   const recipeId = rc.data.recipe.id;
-  expect('C sửa công thức nhóm A', await call('PUT', '/recipe', { token: C.token, body: { recipeId, newName: 'Hack' } }), '00365');
-  expect('A (trưởng nhóm) sửa công thức của B', await call('PUT', '/recipe', { token: A.token, body: { recipeId, newDescription: 'Món hầm mềm' } }), '00370');
+  expect('C sửa công thức nhóm A', await call('PUT', `/recipe/${recipeId}`, { token: C.token, body: { newName: 'Hack' } }), '00365');
+  expect('A (trưởng nhóm) sửa công thức của B', await call('PUT', `/recipe/${recipeId}`, { token: A.token, body: { newDescription: 'Món hầm mềm' } }), '00370');
   expect('Gợi ý món từ tủ lạnh', await call('GET', '/recipe/suggest', { token: B.token }), '00530', (d) => {
     const s = d.suggestions[0];
     return s && !s.canCook && s.missing.some((m) => m.food.name === 'Hành lá') && s.missing.some((m) => m.food.name === 'Cà chua' && m.missingQuantity === 0.5);
@@ -242,15 +242,15 @@ async function main() {
 
   section('UC08 Kế hoạch bữa ăn');
   const tomorrow = new Date(Date.now() + 86400_000).toISOString().slice(0, 10);
-  expect('B lập kế hoạch (không phải trưởng nhóm)', await call('POST', '/meal', { token: B.token, body: { recipeId, timestamp: tomorrow, name: 'tối' } }), '00104');
-  expect('Bữa không hợp lệ', await call('POST', '/meal', { token: A.token, body: { recipeId, timestamp: tomorrow, name: 'khuya' } }), '00316');
-  expect('Thiếu công thức', await call('POST', '/meal', { token: A.token, body: { timestamp: tomorrow, name: 'tối' } }), '00538');
-  const mp = expect('A lập bữa tối ngày mai theo công thức', await call('POST', '/meal', { token: A.token, body: { recipeId, timestamp: tomorrow, name: 'tối' } }), '00322', (d) => d.plan.date === tomorrow);
-  expect('Xem chi tiết kế hoạch', await call('GET', `/meal/${mp.data.plan.id}`, { token: B.token }), '00348');
+  expect('B lập kế hoạch (không phải trưởng nhóm)', await call('POST', '/meal', { token: B.token, body: { recipeId, plannedAt: tomorrow, mealPeriod: 'dinner' } }), '00104');
+  expect('Bữa không hợp lệ', await call('POST', '/meal', { token: A.token, body: { recipeId, plannedAt: tomorrow, mealPeriod: 'khuya' } }), '00316');
+  expect('Công thức không thuộc nhóm', await call('POST', '/meal', { token: A.token, body: { recipeId: 999999, plannedAt: tomorrow, mealPeriod: 'dinner' } }), '00538');
+  const mp = expect('A lập bữa tối ngày mai theo công thức', await call('POST', '/meal', { token: A.token, body: { recipeId, plannedAt: tomorrow, mealPeriod: 'dinner' } }), '00322', (d) => d.mealPlan.recipe?.id === recipeId);
+  expect('Xem chi tiết kế hoạch', await call('GET', `/meal/${mp.data.mealPlan.id}`, { token: B.token }), '00348');
   expect('B xem lịch ngày mai', await call('GET', `/meal?date=${tomorrow}`, { token: B.token }), '00348', (d) => d.plans.length === 1);
-  expect('Kiểm tra nguyên liệu', await call('GET', `/meal/ingredients?planId=${mp.data.plan.id}`, { token: B.token }), '00535', (d) => d.missing.length === 2);
+  expect('Kiểm tra nguyên liệu', await call('GET', `/meal/ingredients?planId=${mp.data.mealPlan.id}`, { token: B.token }), '00535', (d) => d.missing.length === 2);
   const itemsBefore = (await call('GET', S(sessionId), { token: A.token })).data.session.items.length;
-  expect('Thêm nguyên liệu thiếu vào danh sách', await call('POST', '/meal/missing-to-shopping', { token: A.token, body: { planId: mp.data.plan.id, sessionId } }), '00536', (d) => d.session.items.length === itemsBefore + 1);
+  expect('Thêm nguyên liệu thiếu vào danh sách', await call('POST', '/meal/missing-to-shopping', { token: A.token, body: { planId: mp.data.mealPlan.id, sessionId } }), '00536', (d) => d.session.items.length === itemsBefore + 1);
 
   section('Thực đơn đặc biệt (skill diet)');
   expect('Danh sách chế độ ăn', await call('GET', '/diet/profiles', { token: B.token }), '00600', (d) => d.profiles.length === 6);
@@ -258,14 +258,6 @@ async function main() {
   expect('Mã chế độ ăn không có', await call('PUT', '/diet/me', { token: B.token, body: { profiles: ['khong_co'] } }), '00605');
   expect('A xem chế độ ăn cả nhà', await call('GET', '/diet/group', { token: A.token }), '00603', (d) => d.profilesInUse.includes('tieu_duong'));
   expect('C không thấy chế độ ăn nhóm A', await call('GET', '/diet/group', { token: C.token }), '00603', (d) => !d.profilesInUse.includes('tieu_duong'));
-  expect('Đánh giá công thức theo chế độ ăn gia đình', await call('GET', '/diet/recipes', { token: A.token }), '00606', (d) => d.recipes.length === 1 && d.profiles.some((x) => x.code === 'tieu_duong'));
-
-  section('Thực đơn đặc biệt (skill diet)');
-  expect('Danh sách chế độ ăn', await call('GET', '/diet/profiles', { token: B.token }), '00600', (d) => d.profiles.length === 6);
-  expect('B khai báo chế độ ăn', await call('PUT', '/diet/me', { token: B.token, body: { profiles: ['tieu_duong'], note: 'Bố' } }), '00604');
-  expect('Mã chế độ ăn không có', await call('PUT', '/diet/me', { token: B.token, body: { profiles: ['khong_co'] } }), '00605');
-  expect('A xem chế độ ăn cả nhà', await call('GET', '/diet/family', { token: A.token }), '00603', (d) => d.profilesInUse.includes('tieu_duong'));
-  expect('C không thấy chế độ ăn nhóm A', await call('GET', '/diet/family', { token: C.token }), '00603', (d) => !d.profilesInUse.includes('tieu_duong'));
   expect('Đánh giá công thức theo chế độ ăn gia đình', await call('GET', '/diet/recipes', { token: A.token }), '00606', (d) => d.recipes.length === 1 && d.profiles.some((x) => x.code === 'tieu_duong'));
 
   section('UC10 Thống kê');
@@ -314,12 +306,12 @@ async function main() {
 
   section('Rời nhóm / xóa tài khoản');
   expect('B rời nhóm (danh sách được giao tự bỏ giao)', await call('POST', '/user/group/leave', { token: B.token }), '00500');
-  expect('Danh sách không còn người được giao', await call('GET', S(sessionId), { token: A.token }), '00570', (d) => d.session.assignedTo.id === null);
-  expect('B không còn thấy dữ liệu nhóm', await call('GET', '/fridge', { token: B.token }), '00096');
+  expect('Danh sách không còn người được giao', await call('GET', S(sessionId), { token: A.token }), '00570', (d) => d.session.assignedTo === null);
+  expect('B về nhóm cá nhân, không còn thấy tủ lạnh nhóm A', await call('GET', '/fridge', { token: B.token }), '00190', (d) => d.total === 0);
   const C2 = await call('POST', '/user/login', { body: { username: C.username, password: 'secret123' } });
   expect('C xóa tài khoản (nhóm của C bị giải tán)', await call('DELETE', '/user', { token: C2.data.accessToken }), '00092');
   expect('A (một mình) rời nhóm => giải tán nhóm', await call('POST', '/user/group/leave', { token: A.token }), '00500');
-  expect('A không còn nhóm', await call('GET', '/user/group', { token: A.token }), '00096');
+  expect('A về nhóm cá nhân sau khi giải tán', await call('GET', '/user/group', { token: A.token }), '00097', (d) => d.group.isPersonal === true);
 
   console.log(`\nKết quả: ${passed} đạt, ${failed} lỗi`);
   process.exit(failed ? 1 : 0);

@@ -56,7 +56,7 @@ const cShoppingSession = (ss) => ({
   assignedTo: ss.assignedTo?.username ?? null,
   items: ss.items.map((t) => ({ food: t.food.name, quantity: t.quantity, unit: t.food.unit.name, status: t.status })),
 });
-const cPlan = (p) => ({ date: p.date, meal: p.mealName, recipe: p.recipe?.name ?? null });
+const cPlan = (p) => ({ plannedAt: p.plannedAt, meal: p.mealPeriod, recipe: p.recipe?.name ?? null });
 /** Ghép các bước nấu thành văn bản cho AI: "1. Tiêu đề: mô tả". */
 const instructionsFromSteps = (steps = []) =>
   steps.map((s) => `${s.stepNumber}. ${s.title ? `${s.title}: ` : ''}${s.description}`).join('\n');
@@ -123,7 +123,7 @@ async function addItems(ctx, sessionId, items) {
       continue;
     }
     try {
-      await Shopping.createShoppingItem(ctx, { sessionId, foodName: it.foodName, quantity: it.quantity });
+      await Shopping.createShoppingItem(ctx, sessionId, { foodName: it.foodName, quantity: it.quantity });
       created++;
     } catch (err) {
       if (!(err instanceof AppError)) throw err;
@@ -355,7 +355,7 @@ const TOOLS = [
       const created = await Shopping.createShoppingSession(ctx, { name: a.name, assignToUsername: a.assignToUsername, note: a.note });
       if (!a.items?.length) return created;
       const { failed } = await addItems(ctx, created.data.sessionId, a.items);
-      const session = (await Shopping.getShoppingSessionById(ctx, created.data.sessionId)).data.session;
+      const session = (await Shopping.shoppingSession(ctx, created.data.sessionId)).data.session;
       return { code: failed.length ? '00507' : created.code, data: { sessionId: created.data.sessionId, session, failed } };
     },
     compact: (d) => ({ ...cShoppingSession(d.session), failed: d.failed ?? [] }),
@@ -371,7 +371,7 @@ const TOOLS = [
       const sessionId = await sessionIdByName(ctx, a.sessionName, a.sessionDate);
       const { created, failed } = await addItems(ctx, sessionId, a.items);
       if (!created) throw new AppError('00151', { failed });
-      const session = (await Shopping.getShoppingSessionById(ctx, sessionId)).data.session;
+      const session = (await Shopping.shoppingSession(ctx, sessionId)).data.session;
       return { code: failed.length ? '00507' : '00287', data: { session, failed } };
     },
     compact: (d) => ({ ...cShoppingSession(d.session), failed: d.failed }),
@@ -383,10 +383,10 @@ const TOOLS = [
     schema: obj({ recipeName: str(), timestamp: when, name: meal }, ['recipeName', 'timestamp', 'name']),
     run: async (ctx, a) => Meal.createPlan(ctx, {
       recipeId: await recipeIdByName(ctx, a.recipeName),
-      timestamp: a.timestamp,
-      name: a.name,
+      plannedAt: a.timestamp,
+      mealPeriod: a.name,
     }),
-    compact: (d) => cPlan(d.plan),
+    compact: (d) => cPlan(d.mealPlan),
     summary: (a) => `Lên bữa ${a.name} ${String(a.timestamp).slice(0, 10)}: ${a.recipeName}`,
   },
   {
